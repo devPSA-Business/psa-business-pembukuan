@@ -37,7 +37,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const notify = useCallback(
     (text: string, tone: ToastMessage['tone'] = 'success', action?: ToastAction) => {
       const id = generateId('toast');
-      setToasts((prev) => [...prev.slice(-2), { id, text, tone, action }]);
+      setToasts((prev) => [...prev.slice(-1), { id, text, tone, action }]);
       const duration = action ? 6000 : tone === 'error' ? 5600 : 3800;
       const timer = window.setTimeout(() => {
         timersRef.current.delete(id);

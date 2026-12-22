@@ -536,7 +536,7 @@ function AppShell() {
 
       {toasts.length > 0 && (
         <div
-          className="fixed right-4 top-[calc(4.25rem+env(safe-area-inset-top))] z-[60] flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2 lg:bottom-6 lg:right-6 lg:top-auto"
+          className="fixed right-4 top-[calc(4.25rem+env(safe-area-inset-top))] z-40 flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2 lg:bottom-6 lg:right-6 lg:top-auto"
           aria-live="polite"
         >
           {toasts.map((toast) => (
