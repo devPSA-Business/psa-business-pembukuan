@@ -560,7 +560,7 @@ describe('Smart Merge (offline-first sync tanpa server)', () => {
     expect(getAccountBalance(res.mergedState, 'acc_cash')).toBe(1_200_000);
   });
 
-  it('15. konflik paralel edit qty (A) vs void (B) memberi warning edit_void_stock_conflict', () => {
+  it('15. konflik paralel edit qty (A) vs void (B) diluruskan dan diberi peringatan', () => {
     const a = baseState();
     const b = baseState();
     const initialSale = {
@@ -602,7 +602,8 @@ describe('Smart Merge (offline-first sync tanpa server)', () => {
 
     const res = mergeBackups(a, b, { nowIso: '2026-12-05T00:00:00.000Z' });
     expect(res.mergedState.transactions[0].voided).toBe(true);
-    expect(res.warnings.some((w) => w.code === 'edit_void_stock_conflict')).toBe(true);
+    expect(res.warnings.some((w) => w.code === 'stock_corrected')).toBe(true);
+    expect(res.mergedState.inventory[0].stock).toBe(10);
     expect(res.hasErrors).toBe(false);
   });
 
@@ -632,7 +633,7 @@ describe('Smart Merge (offline-first sync tanpa server)', () => {
     ];
 
     const res = mergeBackups(a, a, { nowIso: '2026-12-05T00:00:00.000Z' });
-    expect(res.warnings.some((w) => w.code === 'edit_void_stock_conflict')).toBe(false);
+    expect(res.warnings.some((w) => w.code === 'stock_corrected')).toBe(false);
     expect(res.mergedState.inventory[0].stock).toBe(10);
   });
 });

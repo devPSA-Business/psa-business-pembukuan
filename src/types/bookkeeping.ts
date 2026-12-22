@@ -114,7 +114,8 @@ export type StockMovementReason =
   | 'opname'
   | 'void_reversal'
   | 'edit_reversal'
-  | 'manual_edit';
+  | 'manual_edit'
+  | 'merge_fix';
 
 export interface StockMovement {
   id: string;

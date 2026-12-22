@@ -19,7 +19,8 @@ import {
   isMonthClosedEntry,
   monthKeyOf,
 } from '../../utils/format';
-import { recomputeInventoryStocks } from './stock';
+import { getStockDeltaForTransaction } from './reducer';
+import { buildStockCorrections, recomputeInventoryStocks } from './stock';
 
 const EPOCH_ISO = '1970-01-01T00:00:00.000Z';
 const CLOCK_SKEW_MS = 10 * 60 * 1000;
@@ -39,7 +40,7 @@ export type MergeWarningCode =
   | 'dangling_ref'
   | 'integrity_error'
   | 'tie_conflict'
-  | 'edit_void_stock_conflict';
+  | 'stock_corrected';
 
 export interface MergeWarning {
   code: MergeWarningCode;
@@ -528,54 +529,7 @@ export function mergeBackups(
     if (!incomingMvIds.has(mv.id)) localOnlyItemIds.add(mv.itemId);
   }
 
-  const mergedStockMovements = byIdAsc(Array.from(mvMap.values())).sort(
-    (a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id)
-  );
-
-  // Recompute exact stock = openingStock + sum(stockMovements v4+)
-  const mergedInventory = recomputeInventoryStocks(
-    byIdAsc(Array.from(invMap.values())),
-    mergedStockMovements
-  );
-  warnDuplicateMasterNames(mergedInventory, 'item stok', newInvIds, warnings);
-
-  // Detect multi-device stock mutations & negative stock warnings
-  const devicesByItem = new Map<string, Set<string>>();
-  for (const mv of mergedStockMovements) {
-    if (!mv.deviceId) continue;
-    const set = devicesByItem.get(mv.itemId) || new Set<string>();
-    set.add(mv.deviceId);
-    devicesByItem.set(mv.itemId, set);
-  }
-
-  const multiDeviceItems: string[] = [];
-  const negativeItems: string[] = [];
-  for (const item of mergedInventory) {
-    const devCount = devicesByItem.get(item.id)?.size ?? 0;
-    const mutatedBothSides = localOnlyItemIds.has(item.id) && incomingOnlyItemIds.has(item.id);
-    if (mutatedBothSides || (devCount >= 2 && incomingOnlyItemIds.has(item.id))) {
-      multiDeviceItems.push(item.name);
-    }
-    if (isActiveRecord(item) && item.stock < 0) {
-      negativeItems.push(`${item.name} (${item.stock} ${item.unit})`);
-    }
-  }
-  if (multiDeviceItems.length > 0 && localMvIds.size > 0) {
-    warnings.push({
-      code: 'multi_device_stock',
-      severity: 'warning',
-      title: `${multiDeviceItems.length} item stok berubah dari dua perangkat`,
-      detail: `Periksa jumlah fisik untuk: ${multiDeviceItems.slice(0, 4).join(', ')}${multiDeviceItems.length > 4 ? ', dll.' : ''}.`,
-    });
-  }
-  if (negativeItems.length > 0) {
-    warnings.push({
-      code: 'negative_stock',
-      severity: 'warning',
-      title: `Stok menjadi minus pada ${negativeItems.length} item`,
-      detail: `${negativeItems.slice(0, 4).join(', ')}${negativeItems.length > 4 ? ', dll.' : ''}. Kemungkinan barang terakhir terjual di dua perangkat saat offline; segera lakukan opname fisik.`,
-    });
-  }
+  const unionStockMovements = Array.from(mvMap.values());
 
   // 7. Transactions (append-only union, voided always wins)
   const { merged: mergedTransactions, newlyAddedIds: newTxIds } = mergeTransactions(
@@ -704,72 +658,66 @@ export function mergeBackups(
     (a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id)
   );
 
-  // 9b. Deteksi konflik stok: transaksi di-edit di satu perangkat dan di-void di perangkat lain.
-  const txMovementsByTx = new Map<string, StockMovement[]>();
-  for (const mv of mergedStockMovements) {
-    if (!mv.txId) continue;
-    const arr = txMovementsByTx.get(mv.txId) || [];
-    arr.push(mv);
-    txMovementsByTx.set(mv.txId, arr);
-  }
-  const editVoidConflictItems = new Set<string>();
-  for (const [txId, movs] of txMovementsByTx.entries()) {
-    const linkedTx = txById.get(txId);
-    if (!linkedTx || !linkedTx.voided) continue;
-    const hasEditRev = movs.some((m) => m.reason === 'edit_reversal');
-    const hasVoidRev = movs.some((m) => m.reason === 'void_reversal');
-    if (!hasEditRev || !hasVoidRev) continue;
+  // 9b. Luruskan stok: dampak tiap transaksi harus sama dengan versi akhirnya.
+  const corrections = buildStockCorrections(unionStockMovements, txById, (tx, itemId) =>
+    !tx.voided && tx.inventoryItemId === itemId ? getStockDeltaForTransaction(tx) : 0
+  );
+  const mergedStockMovements = byIdAsc([...unionStockMovements, ...corrections]).sort(
+    (a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id)
+  );
 
-    const byItem = new Map<string, StockMovement[]>();
-    for (const m of movs) {
-      const arr = byItem.get(m.itemId) || [];
-      arr.push(m);
-      byItem.set(m.itemId, arr);
-    }
-    for (const [itemId, itemMovs] of byItem.entries()) {
-      const actions = itemMovs.filter(
-        (m) => m.reason === 'sale' || m.reason === 'purchase' || m.reason === 'return'
-      );
-      const editRevs = itemMovs.filter((m) => m.reason === 'edit_reversal');
-      const voidRevs = itemMovs.filter((m) => m.reason === 'void_reversal');
-      const lastAction = actions[actions.length - 1];
-      const lastEditRev = editRevs[editRevs.length - 1];
-      const voidRevSum = voidRevs.reduce((s, m) => s + m.delta, 0);
-      const itemName = invMap.get(itemId)?.name || itemId;
+  // Recompute exact stock = openingStock + sum(stockMovements v4+)
+  const mergedInventory = recomputeInventoryStocks(
+    byIdAsc(Array.from(invMap.values())),
+    mergedStockMovements
+  );
+  warnDuplicateMasterNames(mergedInventory, 'item stok', newInvIds, warnings);
 
-      if (voidRevs.length > 1) {
-        editVoidConflictItems.add(itemName);
-      } else if (voidRevs.length === 1) {
-        if (!lastAction) {
-          if (editRevs.length > 0 && voidRevSum === editRevs[0].delta) {
-            editVoidConflictItems.add(itemName);
-          }
-        } else if (voidRevSum !== -lastAction.delta) {
-          editVoidConflictItems.add(itemName);
-        } else if (
-          lastEditRev &&
-          lastEditRev.createdAt > lastAction.createdAt &&
-          voidRevSum !== 0
-        ) {
-          // Kasus ganti item (A -> B) bersamaan dengan void pada item A
-          editVoidConflictItems.add(itemName);
-        }
-      } else if (
-        lastAction &&
-        (!lastEditRev || lastEditRev.createdAt < lastAction.createdAt)
-      ) {
-        // Kasus item tujuan swap (B) tidak mendapat void_reversal
-        editVoidConflictItems.add(itemName);
-      }
-    }
-  }
-  if (editVoidConflictItems.size > 0) {
-    const names = Array.from(editVoidConflictItems);
+  if (corrections.length > 0) {
+    const names = Array.from(new Set(corrections.map((m) => invMap.get(m.itemId)?.name || m.itemId)));
     warnings.push({
-      code: 'edit_void_stock_conflict',
+      code: 'stock_corrected',
       severity: 'warning',
-      title: `Periksa stok fisik: konflik edit & batal pada ${names.length} item`,
-      detail: `Transaksi untuk ${names.slice(0, 4).join(', ')}${names.length > 4 ? ', dll.' : ''} diubah di satu perangkat dan dibatalkan di perangkat lain secara bersamaan. Status batal tetap menang; segera cocokkan jumlah fisik di menu Stok (opname).`,
+      title: `Stok ${names.length} item diluruskan otomatis`,
+      detail: `Transaksi yang sama diubah atau dibatalkan di dua perangkat: ${names.slice(0, 4).join(', ')}${names.length > 4 ? ', dll.' : ''}. Cocokkan dengan jumlah fisik.`,
+    });
+  }
+
+  // Detect multi-device stock mutations & negative stock warnings
+  const devicesByItem = new Map<string, Set<string>>();
+  for (const mv of mergedStockMovements) {
+    if (!mv.deviceId) continue;
+    const set = devicesByItem.get(mv.itemId) || new Set<string>();
+    set.add(mv.deviceId);
+    devicesByItem.set(mv.itemId, set);
+  }
+
+  const multiDeviceItems: string[] = [];
+  const negativeItems: string[] = [];
+  for (const item of mergedInventory) {
+    const devCount = devicesByItem.get(item.id)?.size ?? 0;
+    const mutatedBothSides = localOnlyItemIds.has(item.id) && incomingOnlyItemIds.has(item.id);
+    if (mutatedBothSides || (devCount >= 2 && incomingOnlyItemIds.has(item.id))) {
+      multiDeviceItems.push(item.name);
+    }
+    if (isActiveRecord(item) && item.stock < 0) {
+      negativeItems.push(`${item.name} (${item.stock} ${item.unit})`);
+    }
+  }
+  if (multiDeviceItems.length > 0 && localMvIds.size > 0) {
+    warnings.push({
+      code: 'multi_device_stock',
+      severity: 'warning',
+      title: `${multiDeviceItems.length} item stok berubah dari dua perangkat`,
+      detail: `Periksa jumlah fisik untuk: ${multiDeviceItems.slice(0, 4).join(', ')}${multiDeviceItems.length > 4 ? ', dll.' : ''}.`,
+    });
+  }
+  if (negativeItems.length > 0) {
+    warnings.push({
+      code: 'negative_stock',
+      severity: 'warning',
+      title: `Stok menjadi minus pada ${negativeItems.length} item`,
+      detail: `${negativeItems.slice(0, 4).join(', ')}${negativeItems.length > 4 ? ', dll.' : ''}. Kemungkinan barang terakhir terjual di dua perangkat saat offline; segera lakukan opname fisik.`,
     });
   }
 

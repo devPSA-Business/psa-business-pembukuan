@@ -155,6 +155,7 @@ export const stockMovementSchema = z.object({
     'void_reversal',
     'edit_reversal',
     'manual_edit',
+    'merge_fix',
   ]),
   txId: z.string().optional(),
   note: z.string().optional(),
