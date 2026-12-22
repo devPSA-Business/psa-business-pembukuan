@@ -353,7 +353,7 @@ export function TransactionEntryForm({
               <button
                 type="button"
                 onClick={onOpenStock}
-                className="ml-1 font-semibold text-[#0F5C4D] underline underline-offset-2"
+                className="btn-inline ml-1 font-semibold text-[#0F5C4D] underline underline-offset-2"
               >
                 Perbarui jumlah di menu Stok
               </button>
