@@ -111,7 +111,7 @@ export function HistoryView({ onOpenQuickEntry }: HistoryViewProps) {
       {/* Calm compact toolbar */}
       <div className="rounded-xl border border-[#E4E2DA] bg-white p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="no-scrollbar flex gap-1 overflow-x-auto rounded-lg bg-[#F0EFE9] p-1">
+          <div className="no-scrollbar flex gap-1 flex-wrap overflow-x-auto rounded-lg bg-[#F0EFE9] p-1">
             {(
               [
                 ['hari_ini', 'Hari Ini'],
@@ -257,7 +257,7 @@ export function HistoryView({ onOpenQuickEntry }: HistoryViewProps) {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[620px] border-collapse text-left">
+            <table className="kartu-hp kartu-riwayat w-full min-w-[620px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-[#E4E2DA] bg-[#FAF9F6] text-xs font-medium text-[#5A6169]">
                   <th className="px-5 py-3">Tanggal</th>

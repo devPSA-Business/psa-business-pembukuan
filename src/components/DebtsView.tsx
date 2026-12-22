@@ -96,7 +96,7 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
 
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div
-          className="no-scrollbar flex gap-1 overflow-x-auto rounded-lg bg-[#E9E7DF] p-1"
+          className="no-scrollbar flex flex-wrap gap-1 overflow-x-auto rounded-lg bg-[#E9E7DF] p-1"
           role="tablist"
           aria-label="Filter daftar hutang dan piutang"
         >

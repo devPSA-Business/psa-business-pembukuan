@@ -88,7 +88,7 @@ export function FixedAssetsSection({ addTrigger }: FixedAssetsSectionProps) {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] border-collapse text-left">
+            <table className="kartu-hp kartu-aset w-full min-w-[640px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-[#E4E2DA] bg-[#FAF9F6] text-xs font-medium text-[#5A6169]">
                   <th className="px-5 py-3">Nama Peralatan</th>

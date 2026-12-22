@@ -156,7 +156,7 @@ export function ContactsSection({ addTrigger }: ContactsSectionProps) {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[660px] border-collapse text-left">
+            <table className="kartu-hp kartu-kontak w-full min-w-[660px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-[#E4E2DA] bg-[#FAF9F6] text-xs font-medium text-[#5A6169]">
                   <th className="px-5 py-3">Nama &amp; Catatan</th>
