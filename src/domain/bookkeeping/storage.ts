@@ -168,8 +168,8 @@ export function markMergeDone(isoDate: string = new Date().toISOString()): void 
 }
 
 /** Menghapus SELURUH data aplikasi di perangkat ini (buku, cadangan darurat, PIN). Tidak bisa dibatalkan. */
-export function wipeAllLocalData(): void {
-  const keys = [
+export function wipeAllLocalData(): Promise<void> {
+  return book.wipeBookStore([
     STORAGE_KEY,
     BACKUP_RAW_KEY,
     LAST_BACKUP_KEY,
@@ -177,14 +177,7 @@ export function wipeAllLocalData(): void {
     PRE_RESTORE_KEY,
     storageKey('pin_v1'),
     storageKey('pin_attempts_v1'),
-  ];
-  for (const key of keys) {
-    try {
-      book.removeItem(key);
-    } catch {
-      // diabaikan
-    }
-  }
+  ]);
 }
 
 /** Ukuran buku tersimpan dalam KB (perkiraan). null bila tak terbaca. */

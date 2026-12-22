@@ -5,6 +5,7 @@
 import { storageKey } from '../../utils/namespace';
 
 const MARKER = storageKey('idb_v1');
+const WIPE_PENDING = storageKey('wipe_pending_v1');
 let mode: 'local' | 'idb' | 'broken' = 'local';
 const cache = new Map<string, string>();
 let db: IDBDatabase;
@@ -89,11 +90,27 @@ function run<T>(kind: IDBTransactionMode, op: (s: IDBObjectStore) => IDBRequest<
   });
 }
 
+function clearStore(): Promise<void> {
+  return run('readwrite', (s) => s.clear()).then(() => undefined);
+}
+
 export async function initBookStore(keys: string[]): Promise<void> {
   let migrated = false;
+  let wipePending = false;
+  cache.clear();
+  stray = null;
   try {
-    migrated = localStorage.getItem(MARKER) !== null;
+    wipePending = localStorage.getItem(WIPE_PENDING) === '1';
+    migrated = !wipePending && localStorage.getItem(MARKER) !== null;
     db = await open();
+    if (wipePending) {
+      // Hapus total sempat tertunda karena IndexedDB mati: bersihkan sebelum membaca apa pun.
+      await clearStore();
+      for (const key of keys) localStorage.removeItem(key);
+      localStorage.removeItem(MARKER);
+      localStorage.removeItem(WIPE_PENDING);
+      migrated = false;
+    }
     for (const key of keys) {
       // Sebelum ditandai pindah, localStorage adalah sumber yang benar.
       const legacy = migrated ? null : localStorage.getItem(key);
@@ -119,11 +136,13 @@ export async function initBookStore(keys: string[]): Promise<void> {
       for (const key of keys.slice(1)) localStorage.removeItem(key);
     }
     mode = 'idb';
+    channel?.close();
     if (typeof BroadcastChannel !== 'undefined') channel = new BroadcastChannel(storageKey('book'));
   } catch {
-    // Sudah pindah tetapi IndexedDB gagal: jangan pakai salinan lama yang usang.
-    mode = migrated ? 'broken' : 'local';
+    // Sudah pindah atau masih ada hapus tertunda, tetapi IndexedDB gagal: jangan pakai salinan lama.
+    mode = migrated || wipePending ? 'broken' : 'local';
     cache.clear();
+    stray = null;
   }
 }
 
@@ -214,6 +233,48 @@ export async function writeBatch(puts: Record<string, string>, deletes: string[]
 
   for (const k of deletes) cache.delete(k);
   for (const [k, v] of entries) cache.set(k, v);
+}
+
+/**
+ * Menghapus seluruh isi object store dan penyimpanan lokal. Bila IndexedDB tidak bisa dibersihkan sekarang,
+ * penanda WIPE_PENDING tetap disimpan agar buku lama tidak pernah terbaca setelah dimuat ulang.
+ */
+export async function wipeBookStore(keys: string[]): Promise<void> {
+  let hadIdbData = mode !== 'local';
+  try { hadIdbData = hadIdbData || localStorage.getItem(MARKER) !== null; } catch { /* abaikan */ }
+  const clearLocal = () => {
+    for (const key of [...keys, MARKER]) {
+      try { localStorage.removeItem(key); } catch { /* abaikan */ }
+    }
+  };
+  const rememberWipe = () => {
+    try { localStorage.setItem(WIPE_PENDING, '1'); } catch { /* abaikan */ }
+  };
+
+  rememberWipe();
+  try {
+    if (typeof indexedDB === 'undefined') {
+      if (hadIdbData) throw new Error('IndexedDB sedang tidak dapat diakses');
+    } else {
+      await enqueue(async () => {
+        if (mode !== 'idb') db = await open();
+        await clearStore();
+      }, false);
+    }
+    clearLocal();
+    try { localStorage.removeItem(WIPE_PENDING); } catch { /* abaikan */ }
+    cache.clear();
+    stray = null;
+    mode = typeof indexedDB === 'undefined' ? 'local' : 'idb';
+  } catch {
+    // PIN dan data lokal tetap dihapus; flag menjaga agar isi IndexedDB lama tidak dipercaya lagi.
+    clearLocal();
+    rememberWipe();
+    cache.clear();
+    stray = null;
+    mode = 'broken';
+  }
+  channel?.postMessage('changed');
 }
 
 export function removeItem(key: string): void {

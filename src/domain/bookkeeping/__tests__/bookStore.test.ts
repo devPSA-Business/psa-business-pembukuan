@@ -144,4 +144,36 @@ describe('bookStore', () => {
     expect(b.getItem('pra')).toBeNull();
   });
 
+  it('hapus total saat IndexedDB mati tetap menghapus PIN dan mencegah buku lama muncul lagi', async () => {
+    const factory = indexedDB as IDBFactory;
+    const a = await launch();
+    a.setItem('buku', 'buku-rahasia');
+    map.set('pin', 'hash-pin');
+    await a.flushBookStore();
+
+    vi.stubGlobal('indexedDB', undefined);
+    const b = await launch();
+    await b.wipeBookStore(['buku', 'pra', 'pin']);
+    expect(map.has('buku')).toBe(false);
+    expect(map.has('pin')).toBe(false);
+    expect(() => b.getItem('buku')).toThrow();
+
+    // IndexedDB pulih setelah aplikasi dimuat ulang: isi lama harus dibersihkan dulu, bukan ditampilkan.
+    vi.stubGlobal('indexedDB', factory);
+    const c = await launch();
+    expect(c.getItem('buku')).toBeNull();
+    expect([...map.keys()].some((k) => k.includes('wipe_pending'))).toBe(false);
+  });
+
+  it('hapus total pada mode localStorage tanpa IndexedDB langsung bersih dan bisa dipakai lagi', async () => {
+    vi.stubGlobal('indexedDB', undefined);
+    const a = await launch();
+    a.setItem('buku', 'data-lokal');
+    await a.wipeBookStore(['buku', 'pra', 'pin']);
+    expect(a.getItem('buku')).toBeNull();
+    const b = await launch();
+    expect(b.getItem('buku')).toBeNull();
+    b.setItem('buku', 'mulai-baru');
+    expect((await launch()).getItem('buku')).toBe('mulai-baru');
+  });
 });
