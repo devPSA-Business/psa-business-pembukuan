@@ -47,7 +47,7 @@ export function ReconciliationTab() {
     <section className="rounded-xl border border-[#E4E2DA] bg-white p-6">
       <div className="border-b border-[#E4E2DA] pb-4">
         <h2 className="text-base font-semibold text-[#14171A]">
-          Cocokkan Kas (Cocokkan Kas)
+          Cocokkan Kas
         </h2>
         <p className="mt-0.5 text-xs text-[#5A6169]">
           Cocokkan saldo di aplikasi dengan bukti fisik di laci atau mutasi rekening bank. Selisih

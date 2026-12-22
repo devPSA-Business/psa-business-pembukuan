@@ -6,6 +6,8 @@ export interface Account {
   type: AccountType;
   openingBalance: number;
   note?: string;
+  updatedAt?: string;
+  deviceId?: string;
 }
 
 export type TransactionKind = 'masuk' | 'keluar' | 'transfer' | 'modal' | 'prive';
@@ -31,6 +33,8 @@ export interface Transaction {
   voidReason?: string;
   voidedAt?: string;
   createdAt: string;
+  updatedAt?: string;
+  deviceId?: string;
 }
 
 export type ContactType = 'pelanggan' | 'supplier';
@@ -41,6 +45,9 @@ export interface Contact {
   name: string;
   phone?: string;
   note?: string;
+  updatedAt?: string;
+  deletedAt?: string;
+  deviceId?: string;
 }
 
 export type DebtDirection = 'piutang' | 'hutang'; // piutang = orang berhutang ke kita, hutang = kita berhutang
@@ -56,6 +63,8 @@ export interface DebtPayment {
   note?: string;
   voided?: boolean;
   voidedAt?: string;
+  updatedAt?: string;
+  deviceId?: string;
 }
 
 export interface DebtItem {
@@ -72,6 +81,9 @@ export interface DebtItem {
   status?: DebtStatus;
   cancelledAt?: string;
   cancelReason?: string;
+  updatedAt?: string;
+  deletedAt?: string;
+  deviceId?: string;
 }
 
 export type InventoryGroup = 'barang_dagangan' | 'bahan_perawatan' | 'kemasan';
@@ -81,13 +93,40 @@ export interface InventoryItem {
   name: string;
   sku?: string;
   group: InventoryGroup;
-  stock: number;
+  stock: number; // cached recomputed value = openingStock + sum(stockMovements v4+)
+  openingStock?: number; // deterministic baseline captured on v3->v4 migration or item creation
   unit: string;
   minStock: number;
   costPrice: number; // harga modal beli (untuk nilai aset jujur)
   sellPrice?: number; // harga jual opsional (untuk estimasi margin)
   lastMovedDate: string; // YYYY-MM-DD (deteksi stok mengendap)
   note?: string;
+  updatedAt?: string;
+  deletedAt?: string;
+  deviceId?: string;
+}
+
+export type StockMovementReason =
+  | 'sale'
+  | 'purchase'
+  | 'return'
+  | 'adjust'
+  | 'opname'
+  | 'void_reversal'
+  | 'edit_reversal'
+  | 'manual_edit'
+  | 'merge_fix';
+
+export interface StockMovement {
+  id: string;
+  itemId: string;
+  date: string; // YYYY-MM-DD
+  delta: number; // non-zero stock delta
+  reason: StockMovementReason;
+  txId?: string;
+  note?: string;
+  deviceId?: string;
+  createdAt: string; // ISO-8601 UTC
 }
 
 export interface FixedAsset {
@@ -98,6 +137,9 @@ export interface FixedAsset {
   purchasePrice: number;
   condition: 'Baik' | 'Perlu Servis' | 'Tidak Aktif';
   note?: string;
+  updatedAt?: string;
+  deletedAt?: string;
+  deviceId?: string;
 }
 
 export interface ReconciliationLog {
@@ -109,12 +151,19 @@ export interface ReconciliationLog {
   difference: number;
   reason: string;
   adjustmentTxId?: string;
+  deviceId?: string;
+  createdAt?: string;
 }
+
+export type MonthClosureStatus = 'closed' | 'open';
 
 export interface MonthClosure {
   monthKey: string; // YYYY-MM
   closedAt: string;
   note?: string;
+  status?: MonthClosureStatus;
+  updatedAt?: string;
+  deviceId?: string;
 }
 
 export interface BookkeepingState {
@@ -123,6 +172,7 @@ export interface BookkeepingState {
   transactions: Transaction[];
   debts: DebtItem[];
   inventory: InventoryItem[];
+  stockMovements?: StockMovement[];
   fixedAssets: FixedAsset[];
   reconciliations: ReconciliationLog[];
   closedMonths: MonthClosure[];
@@ -130,7 +180,7 @@ export interface BookkeepingState {
   usingSampleData: boolean;
 }
 
-export const CURRENT_SCHEMA_VERSION = 3;
+export const CURRENT_SCHEMA_VERSION = 4;
 
 export interface PersistedBookkeepingData {
   schemaVersion: number;

@@ -8,7 +8,14 @@ import {
   Transaction,
 } from '../types/bookkeeping';
 import { createEmptyState, createSampleState } from '../data/seedData';
-import { downloadFile, monthKeyOf, shareFile, toDateInputValue } from '../utils/format';
+import {
+  downloadFile,
+  isActiveRecord,
+  isMonthClosedEntry,
+  monthKeyOf,
+  shareFile,
+  toDateInputValue,
+} from '../utils/format';
 import {
   BusinessReminder,
   buildBusinessReminders,
@@ -36,7 +43,9 @@ import {
   STORAGE_KEY,
   loadStateFromStorage,
   markBackupDone,
+  markMergeDone,
   readLastBackupDate,
+  readLastMergeDate,
   saveStateToStorage,
 } from '../domain/bookkeeping/storage';
 import { writeEntryDraft } from '../utils/entryDraft';
@@ -76,6 +85,7 @@ interface BookkeepingContextValue {
   externalChange: boolean;
   isFirstRun: boolean;
   lastBackupAt: string | null;
+  lastMergeAt: string | null;
   dispatch: (action: BookkeepingAction) => { ok: boolean; error?: string; createdId?: string };
   notify: (text: string, tone?: 'success' | 'warning' | 'error', action?: ToastAction) => void;
   isMonthClosed: (monthKey: string) => boolean;
@@ -96,8 +106,12 @@ interface BookkeepingContextValue {
   // Inventory
   addInventoryItem: (item: Omit<InventoryItem, 'id'>) => boolean;
   updateInventoryItem: (id: string, patch: Partial<Omit<InventoryItem, 'id'>>) => boolean;
-  adjustInventoryStock: (id: string, delta: number) => void;
-  deleteInventoryItem: (id: string) => void;
+  adjustInventoryStock: (
+    id: string,
+    delta: number,
+    options?: { reason?: 'adjust' | 'opname'; note?: string }
+  ) => boolean;
+  deleteInventoryItem: (id: string) => boolean;
 
   // Fixed Assets
   addFixedAsset: (asset: Omit<FixedAsset, 'id'>) => boolean;
@@ -124,6 +138,8 @@ interface BookkeepingContextValue {
   shareBackupJSON: () => Promise<void>;
   /** Mengganti seluruh buku dengan cadangan yang sudah dikonfirmasi. */
   restoreBackup: (next: BookkeepingState) => { ok: boolean; error?: string };
+  /** Menerapkan hasil penggabungan Smart Merge dengan snapshot preRestore otomatis. */
+  mergeBackup: (merged: BookkeepingState) => { ok: boolean; error?: string };
   preRestoreAt: string | null;
   undoRestore: () => void;
   /** Terisi bila data asli tidak bisa dibaca (mode pemulihan). */
@@ -151,6 +167,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
 
   const [isFirstRun, setIsFirstRun] = useState<boolean>(initialRef.current.isFirstRun);
   const [lastBackupAt, setLastBackupAt] = useState<string | null>(() => readLastBackupDate());
+  const [lastMergeAt, setLastMergeAt] = useState<string | null>(() => readLastMergeDate());
   const [storageWarning, setStorageWarning] = useState<string | null>(null);
   const [externalChange, setExternalChange] = useState(false);
   const externalChangeRef = useRef(false);
@@ -223,7 +240,8 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
   );
 
   const isMonthClosed = useCallback(
-    (monthKey: string) => state.closedMonths.some((m) => m.monthKey === monthKey),
+    (monthKey: string) =>
+      state.closedMonths.some((m) => m.monthKey === monthKey && isMonthClosedEntry(m)),
     [state.closedMonths]
   );
 
@@ -238,7 +256,9 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
       totalCash + totalInventoryValue + totalReceivables + totalFixedAssetsValue - totalPayables;
     const reminders = buildBusinessReminders(state);
     const urgentRemindersCount = reminders.filter((r) => r.urgency === 'mendesak').length;
-    const lowStockCount = state.inventory.filter((i) => i.stock <= i.minStock).length;
+    const lowStockCount = state.inventory.filter(
+      (i) => isActiveRecord(i) && i.stock <= i.minStock
+    ).length;
     const dueDebtsCount = reminders.filter(
       (r) => r.id === 'rem_overdue_rec' || r.id === 'rem_due_pay'
     ).length;
@@ -310,16 +330,23 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
   );
 
   const adjustInventoryStock = useCallback(
-    (id: string, delta: number) => {
-      dispatch({ type: 'inventory/adjustStock', id, delta });
-    },
+    (
+      id: string,
+      delta: number,
+      options?: { reason?: 'adjust' | 'opname'; note?: string }
+    ) =>
+      dispatch({
+        type: 'inventory/adjustStock',
+        id,
+        delta,
+        reason: options?.reason,
+        note: options?.note,
+      }).ok,
     [dispatch]
   );
 
   const deleteInventoryItem = useCallback(
-    (id: string) => {
-      dispatch({ type: 'inventory/delete', id });
-    },
+    (id: string) => dispatch({ type: 'inventory/delete', id }).ok,
     [dispatch]
   );
 
@@ -559,6 +586,28 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
     [isFirstRun, leaveRecovery, notify, replaceBook]
   );
 
+  const mergeBackup = useCallback(
+    (merged: BookkeepingState): { ok: boolean; error?: string } => {
+      if (externalChangeRef.current) return { ok: false, error: STALE_MESSAGE };
+      if (!isFirstRun && !recoveryRef.current) {
+        if (!savePreRestore(stateRef.current)) {
+          const error =
+            'Penyimpanan tidak cukup untuk menyimpan salinan data sekarang. Penggabungan dibatalkan.';
+          notify(error, 'error');
+          return { ok: false, error };
+        }
+        setPreRestoreAt(new Date().toISOString());
+      }
+      replaceBook(merged);
+      const now = new Date().toISOString();
+      markMergeDone(now);
+      setLastMergeAt(now);
+      notify('Data berhasil digabungkan. Salinan sebelum gabung disimpan otomatis untuk Urungkan.');
+      return { ok: true };
+    },
+    [isFirstRun, notify, replaceBook]
+  );
+
   const undoRestore = useCallback(() => {
     const previous = readPreRestore();
     if (!previous) {
@@ -598,6 +647,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
       externalChange,
       isFirstRun,
       lastBackupAt,
+      lastMergeAt,
       dispatch,
       notify,
       isMonthClosed,
@@ -629,6 +679,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
       exportBackupJSON,
       shareBackupJSON,
       restoreBackup,
+      mergeBackup,
       preRestoreAt,
       undoRestore,
       recovery,
@@ -643,6 +694,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
       externalChange,
       isFirstRun,
       lastBackupAt,
+      lastMergeAt,
       dispatch,
       notify,
       isMonthClosed,
@@ -674,6 +726,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
       exportBackupJSON,
       shareBackupJSON,
       restoreBackup,
+      mergeBackup,
       preRestoreAt,
       undoRestore,
       recovery,

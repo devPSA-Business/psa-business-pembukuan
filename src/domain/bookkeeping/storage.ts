@@ -6,6 +6,7 @@ import { createBackupEnvelope, parseAndMigrateBookkeepingData } from './migratio
 export const STORAGE_KEY = storageKey('bookkeeping_v1');
 export const BACKUP_RAW_KEY = storageKey('bookkeeping_raw_corrupt');
 export const LAST_BACKUP_KEY = storageKey('last_backup_at');
+export const LAST_MERGE_KEY = storageKey('last_merge_at');
 export const PRE_RESTORE_KEY = storageKey('before_restore');
 
 export interface LoadStorageResult {
@@ -150,12 +151,29 @@ export function markBackupDone(isoDate: string = new Date().toISOString()): void
   }
 }
 
+export function readLastMergeDate(): string | null {
+  try {
+    return localStorage.getItem(LAST_MERGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function markMergeDone(isoDate: string = new Date().toISOString()): void {
+  try {
+    localStorage.setItem(LAST_MERGE_KEY, isoDate);
+  } catch {
+    // Non-blocking best-effort metadata
+  }
+}
+
 /** Menghapus SELURUH data aplikasi di perangkat ini (buku, cadangan darurat, PIN). Tidak bisa dibatalkan. */
 export function wipeAllLocalData(): void {
   const keys = [
     STORAGE_KEY,
     BACKUP_RAW_KEY,
     LAST_BACKUP_KEY,
+    LAST_MERGE_KEY,
     PRE_RESTORE_KEY,
     storageKey('pin_v1'),
     storageKey('pin_attempts_v1'),

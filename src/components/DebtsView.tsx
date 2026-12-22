@@ -9,7 +9,6 @@ import {
   getDebtPaidAmount,
   isDebtActive,
 } from '../utils/format';
-import { hasLinkedTransactionsForDebt } from '../domain/bookkeeping/validators';
 import { ConfirmDialog } from './ConfirmDialog';
 import { DebtFormModal } from './debts/DebtFormModal';
 import { DebtPaymentModal } from './debts/DebtPaymentModal';
@@ -40,7 +39,7 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
   const settled = debts.filter(
     (d) => isDebtActive(d) && d.totalAmount - getDebtPaidAmount(d.payments) <= 0
   );
-  const archived = debts.filter((d) => !isDebtActive(d));
+  const archived = debts.filter((d) => !d.deletedAt && !isDebtActive(d));
 
   const totalPiutang = openPiutang.reduce(
     (s, d) => s + (d.totalAmount - getDebtPaidAmount(d.payments)),
@@ -59,18 +58,7 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
   ).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
 
   const hasLinks = (debt: DebtItem) =>
-    hasLinkedTransactionsForDebt(debt.id, {
-      businessName: '',
-      accounts,
-      transactions,
-      debts,
-      inventory: [],
-      fixedAssets: [],
-      reconciliations: [],
-      closedMonths: [],
-      contacts: [],
-      usingSampleData: false,
-    });
+    debt.payments.length > 0 || transactions.some((t) => t.debtId === debt.id);
 
   return (
     <div className="space-y-6">

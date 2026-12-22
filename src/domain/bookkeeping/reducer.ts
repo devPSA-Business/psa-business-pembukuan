@@ -6,14 +6,25 @@ import {
   FixedAsset,
   InventoryItem,
   ReconciliationLog,
+  StockMovement,
+  StockMovementReason,
   Transaction,
 } from '../../types/bookkeeping';
-import { formatRp, generateId, getDebtPaidAmount, toDateInputValue } from '../../utils/format';
+import {
+  formatRp,
+  generateId,
+  getDebtPaidAmount,
+  isMonthClosedEntry,
+  toDateInputValue,
+} from '../../utils/format';
+import { getLocalDeviceId } from '../../utils/deviceId';
 import { getAccountBalance } from '../../utils/analytics';
+import { recomputeInventoryStocks } from './stock';
 import {
   AddDebtInput,
   ReconcileAccountInput,
   RecordDebtPaymentInput,
+  hasActiveTransactionsForInventory,
   hasLinkedTransactionsForDebt,
   validateAccount,
   validateContact,
@@ -47,19 +58,69 @@ export function getStockDeltaForTransaction(
   return 0;
 }
 
+interface StockChangeEntry {
+  itemId: string | undefined;
+  delta: number;
+  reason: StockMovementReason;
+  txId?: string;
+  note?: string;
+  /** Jika true (mis. opname), tanggal pergerakan jual/beli tidak direset. */
+  skipLastMovedUpdate?: boolean;
+}
+
+function getTxStockReason(
+  tx: Pick<Transaction, 'kind' | 'category' | 'isReturn'>
+): StockMovementReason {
+  if (tx.kind === 'masuk') return 'sale';
+  if (tx.isReturn || tx.category === 'Retur & Refund Pelanggan') return 'return';
+  return 'purchase';
+}
+
 /**
- * Menerapkan perubahan stok secara bersih (neto per barang). Ditolak bila stok akan menjadi minus,
- * karena stok yang dipangkas ke 0 akan "bertambah sendiri" saat transaksinya dibatalkan.
+ * Menerapkan perubahan stok secara bersih (neto per barang) melalui append-only `stockMovements`
+ * lalu menghitung ulang `item.stock` dari `openingStock + sum(stockMovements)`.
+ * Ditolak bila stok akan menjadi minus, karena stok yang dipangkas ke 0 akan "bertambah sendiri"
+ * saat transaksinya dibatalkan.
  */
 function applyStockChanges(
   inventory: InventoryItem[],
-  changes: [itemId: string | undefined, delta: number][],
-  date: string
-): { ok: true; inventory: InventoryItem[] } | { ok: false; error: string } {
+  existingMovements: StockMovement[] | undefined,
+  changes: StockChangeEntry[],
+  date: string,
+  nowIso: string,
+  deviceId: string
+):
+  | { ok: true; inventory: InventoryItem[]; stockMovements: StockMovement[]; skippedMissingIds: string[] }
+  | { ok: false; error: string } {
+  const inventoryIds = new Set(inventory.map((i) => i.id));
   const net = new Map<string, number>();
-  for (const [itemId, delta] of changes) {
-    if (itemId && delta !== 0) net.set(itemId, (net.get(itemId) ?? 0) + delta);
+  const moveLastMoved = new Set<string>();
+  const newMovements: StockMovement[] = [];
+  const skippedMissingIds: string[] = [];
+
+  for (const ch of changes) {
+    if (!ch.itemId || ch.delta === 0) continue;
+    // Jangan catat mutasi stok untuk master barang yang sudah tidak ada (mis. dihapus permanen di v3),
+    // supaya validateReferentialIntegrity() tidak mengunci buku di RecoveryScreen saat reload.
+    if (!inventoryIds.has(ch.itemId)) {
+      if (!skippedMissingIds.includes(ch.itemId)) skippedMissingIds.push(ch.itemId);
+      continue;
+    }
+    net.set(ch.itemId, (net.get(ch.itemId) ?? 0) + ch.delta);
+    if (!ch.skipLastMovedUpdate) moveLastMoved.add(ch.itemId);
+    newMovements.push({
+      id: generateId('mv'),
+      itemId: ch.itemId,
+      date,
+      delta: ch.delta,
+      reason: ch.reason,
+      txId: ch.txId,
+      note: ch.note?.trim() || undefined,
+      deviceId,
+      createdAt: nowIso,
+    });
   }
+
   for (const item of inventory) {
     const delta = net.get(item.id) ?? 0;
     if (delta < 0 && item.stock + delta < 0) {
@@ -69,13 +130,27 @@ function applyStockChanges(
       };
     }
   }
+
+  const baseMovements = Array.isArray(existingMovements) ? existingMovements : [];
+  const nextMovements = newMovements.length > 0 ? [...baseMovements, ...newMovements] : baseMovements;
+
+  // Pastikan `openingStock` terinisialisasi deterministik pada item legacy sebelum recompute.
+  const preparedInventory = inventory.map((item) => {
+    if (!net.has(item.id)) return item;
+    return {
+      ...item,
+      openingStock: item.openingStock ?? item.stock,
+      lastMovedDate: moveLastMoved.has(item.id) ? date : item.lastMovedDate,
+      updatedAt: nowIso,
+      deviceId,
+    };
+  });
+
   return {
     ok: true,
-    inventory: inventory.map((item) =>
-      net.has(item.id)
-        ? { ...item, stock: item.stock + (net.get(item.id) ?? 0), lastMovedDate: date }
-        : item
-    ),
+    inventory: recomputeInventoryStocks(preparedInventory, nextMovements),
+    stockMovements: nextMovements,
+    skippedMissingIds,
   };
 }
 
@@ -91,7 +166,14 @@ export type BookkeepingAction =
   | { type: 'debt/delete'; id: string }
   | { type: 'inventory/add'; item: Omit<InventoryItem, 'id'> }
   | { type: 'inventory/update'; id: string; patch: Partial<Omit<InventoryItem, 'id'>> }
-  | { type: 'inventory/adjustStock'; id: string; delta: number; date?: string }
+  | {
+      type: 'inventory/adjustStock';
+      id: string;
+      delta: number;
+      date?: string;
+      reason?: 'adjust' | 'opname';
+      note?: string;
+    }
   | { type: 'inventory/delete'; id: string }
   | { type: 'asset/add'; asset: Omit<FixedAsset, 'id'> }
   | { type: 'asset/update'; id: string; patch: Partial<Omit<FixedAsset, 'id'>> }
@@ -121,6 +203,7 @@ export function applyBookkeepingAction(
   action: BookkeepingAction
 ): { state: BookkeepingState; feedback: ActionFeedback } {
   const nowIso = new Date().toISOString();
+  const deviceId = getLocalDeviceId();
 
   switch (action.type) {
     case 'state/replace':
@@ -159,14 +242,28 @@ export function applyBookkeepingAction(
           : undefined,
         isReturn: action.input.isReturn || action.input.category === 'Retur & Refund Pelanggan' || undefined,
         createdAt: nowIso,
+        updatedAt: nowIso,
+        deviceId,
       };
       const delta = getStockDeltaForTransaction(newTx);
-      const stock = applyStockChanges(state.inventory, [[newTx.inventoryItemId, delta]], newTx.date);
+      const stock = applyStockChanges(
+        state.inventory,
+        state.stockMovements,
+        [{ itemId: newTx.inventoryItemId, delta, reason: getTxStockReason(newTx), txId: newTx.id }],
+        newTx.date,
+        nowIso,
+        deviceId
+      );
       if (!stock.ok) {
         return { state, feedback: { ok: false, tone: 'error', message: stock.error } };
       }
       return {
-        state: { ...state, transactions: [newTx, ...state.transactions], inventory: stock.inventory },
+        state: {
+          ...state,
+          transactions: [newTx, ...state.transactions],
+          inventory: stock.inventory,
+          stockMovements: stock.stockMovements,
+        },
         feedback: { ok: true, tone: 'success', createdId: newTx.id },
       };
     }
@@ -216,6 +313,11 @@ export function applyBookkeepingAction(
       const linkedItem = merged.inventoryItemId
         ? state.inventory.find((i) => i.id === merged.inventoryItemId)
         : undefined;
+      const keepingOrphanLegacyRef = Boolean(
+        !linkedItem &&
+          merged.inventoryItemId &&
+          existing.inventoryItemId === merged.inventoryItemId
+      );
 
       const updatedTx: Transaction = {
         ...existing,
@@ -225,9 +327,23 @@ export function applyBookkeepingAction(
         counterparty: merged.counterparty?.trim() || undefined,
         reference: merged.reference?.trim() || undefined,
         note: merged.note?.trim() || undefined,
-        inventoryItemId: linkedItem ? linkedItem.id : undefined,
-        quantity: linkedItem && merged.quantity ? merged.quantity : undefined,
-        unitCost: linkedItem ? merged.unitCost ?? linkedItem.costPrice : undefined,
+        inventoryItemId: linkedItem
+          ? linkedItem.id
+          : keepingOrphanLegacyRef
+            ? existing.inventoryItemId
+            : undefined,
+        quantity: linkedItem
+          ? merged.quantity || undefined
+          : keepingOrphanLegacyRef
+            ? existing.quantity
+            : undefined,
+        unitCost: linkedItem
+          ? merged.unitCost ?? linkedItem.costPrice
+          : keepingOrphanLegacyRef
+            ? existing.unitCost
+            : undefined,
+        updatedAt: nowIso,
+        deviceId,
       };
 
       // Revert old stock impact and apply updated stock impact cleanly
@@ -235,11 +351,24 @@ export function applyBookkeepingAction(
       const newDelta = getStockDeltaForTransaction(updatedTx);
       const stock = applyStockChanges(
         state.inventory,
+        state.stockMovements,
         [
-          [existing.inventoryItemId, -oldDelta],
-          [updatedTx.inventoryItemId, newDelta],
+          {
+            itemId: existing.inventoryItemId,
+            delta: -oldDelta,
+            reason: 'edit_reversal',
+            txId: existing.id,
+          },
+          {
+            itemId: updatedTx.inventoryItemId,
+            delta: newDelta,
+            reason: getTxStockReason(updatedTx),
+            txId: updatedTx.id,
+          },
         ],
-        updatedTx.date
+        updatedTx.date,
+        nowIso,
+        deviceId
       );
       if (!stock.ok) {
         return { state, feedback: { ok: false, tone: 'error', message: stock.error } };
@@ -251,6 +380,8 @@ export function applyBookkeepingAction(
             d.id === existing.debtId
               ? {
                   ...d,
+                  updatedAt: nowIso,
+                  deviceId,
                   payments: d.payments.map((p) =>
                     p.transactionId === existing.id
                       ? {
@@ -258,6 +389,8 @@ export function applyBookkeepingAction(
                           amount: updatedTx.amount,
                           date: updatedTx.date,
                           accountId: updatedTx.accountId,
+                          updatedAt: nowIso,
+                          deviceId,
                         }
                       : p
                   ),
@@ -271,6 +404,7 @@ export function applyBookkeepingAction(
           ...state,
           transactions: state.transactions.map((t) => (t.id === existing.id ? updatedTx : t)),
           inventory: stock.inventory,
+          stockMovements: stock.stockMovements,
           debts: nextDebts,
         },
         feedback: { ok: true, tone: 'success', message: 'Catatan transaksi berhasil diperbarui.' },
@@ -291,9 +425,11 @@ export function applyBookkeepingAction(
             d.id === existing.debtId
               ? {
                   ...d,
+                  updatedAt: nowIso,
+                  deviceId,
                   payments: d.payments.map((p) =>
                     p.transactionId === existing.id
-                      ? { ...p, voided: true, voidedAt: nowIso }
+                      ? { ...p, voided: true, voidedAt: nowIso, updatedAt: nowIso, deviceId }
                       : p
                   ),
                 }
@@ -313,8 +449,19 @@ export function applyBookkeepingAction(
       const delta = getStockDeltaForTransaction(existing);
       const stock = applyStockChanges(
         state.inventory,
-        [[existing.inventoryItemId, -delta]],
-        existing.date
+        state.stockMovements,
+        [
+          {
+            itemId: existing.inventoryItemId,
+            delta: -delta,
+            reason: 'void_reversal',
+            txId: existing.id,
+            note: reason,
+          },
+        ],
+        existing.date,
+        nowIso,
+        deviceId
       );
       if (!stock.ok) {
         return { state, feedback: { ok: false, tone: 'error', message: stock.error } };
@@ -325,20 +472,32 @@ export function applyBookkeepingAction(
           ...state,
           transactions: state.transactions.map((t) =>
             t.id === action.id
-              ? { ...t, voided: true, voidReason: reason, voidedAt: nowIso }
+              ? {
+                  ...t,
+                  voided: true,
+                  voidReason: reason,
+                  voidedAt: nowIso,
+                  updatedAt: nowIso,
+                  deviceId,
+                }
               : t
           ),
           inventory: stock.inventory,
+          stockMovements: stock.stockMovements,
           debts: nextDebts,
         },
         feedback: {
           ok: true,
           tone: 'success',
           message: syncedDebt
-            ? 'Transaksi dibatalkan dan sisa hutang/piutang terkait otomatis diperbarui.'
-            : delta !== 0
-              ? 'Transaksi dibatalkan dan jumlah stok terkait otomatis dikembalikan.'
-              : 'Transaksi ditandai batal dan tetap tersimpan sebagai arsip koreksi.',
+            ? stock.skippedMissingIds.length > 0
+              ? 'Transaksi dibatalkan dan sisa hutang/piutang diperbarui. Stok tidak disesuaikan karena master barang lama sudah tidak ada.'
+              : 'Transaksi dibatalkan dan sisa hutang/piutang terkait otomatis diperbarui.'
+            : stock.skippedMissingIds.length > 0
+              ? 'Transaksi ditandai batal. Stok tidak disesuaikan karena master barang lama sudah tidak ada.'
+              : delta !== 0
+                ? 'Transaksi dibatalkan dan jumlah stok terkait otomatis dikembalikan.'
+                : 'Transaksi ditandai batal dan tetap tersimpan sebagai arsip koreksi.',
         },
       };
     }
@@ -370,6 +529,8 @@ export function applyBookkeepingAction(
           note: `Pembayaran awal: ${input.title.trim()}`,
           debtId,
           createdAt: nowIso,
+          updatedAt: nowIso,
+          deviceId,
         };
         payments.push({
           id: generateId('pay'),
@@ -379,6 +540,8 @@ export function applyBookkeepingAction(
           transactionId: txId,
           note: 'Pembayaran awal / DP',
           voided: false,
+          updatedAt: nowIso,
+          deviceId,
         });
       }
 
@@ -394,6 +557,8 @@ export function applyBookkeepingAction(
         note: input.note?.trim() || undefined,
         payments,
         status: 'aktif',
+        updatedAt: nowIso,
+        deviceId,
       };
 
       return {
@@ -441,6 +606,8 @@ export function applyBookkeepingAction(
         note: `${isFull ? 'Pelunasan' : 'Cicilan'}: ${debt.title}${input.note?.trim() ? ` (${input.note.trim()})` : ''}`,
         debtId: debt.id,
         createdAt: nowIso,
+        updatedAt: nowIso,
+        deviceId,
       };
 
       return {
@@ -451,6 +618,8 @@ export function applyBookkeepingAction(
             d.id === debt.id
               ? {
                   ...d,
+                  updatedAt: nowIso,
+                  deviceId,
                   payments: [
                     ...d.payments,
                     {
@@ -461,6 +630,8 @@ export function applyBookkeepingAction(
                       transactionId: txId,
                       note: input.note?.trim() || (isFull ? 'Pelunasan' : 'Cicilan'),
                       voided: false,
+                      updatedAt: nowIso,
+                      deviceId,
                     },
                   ],
                 }
@@ -493,6 +664,8 @@ export function applyBookkeepingAction(
                   status: 'dibatalkan',
                   cancelledAt: nowIso,
                   cancelReason: action.reason?.trim() || 'Dibatalkan / diarsipkan oleh pemilik',
+                  updatedAt: nowIso,
+                  deviceId,
                 }
               : d
           ),
@@ -507,7 +680,7 @@ export function applyBookkeepingAction(
 
     case 'debt/delete': {
       const debt = state.debts.find((d) => d.id === action.id);
-      if (!debt) {
+      if (!debt || debt.deletedAt) {
         return { state, feedback: { ok: false, tone: 'error', message: 'Catatan hutang/piutang tidak ditemukan.' } };
       }
       if (hasLinkedTransactionsForDebt(action.id, state)) {
@@ -523,7 +696,9 @@ export function applyBookkeepingAction(
       return {
         state: {
           ...state,
-          debts: state.debts.filter((d) => d.id !== action.id),
+          debts: state.debts.map((d) =>
+            d.id === action.id ? { ...d, deletedAt: nowIso, updatedAt: nowIso, deviceId } : d
+          ),
         },
         feedback: { ok: true, tone: 'success', message: 'Catatan hutang/piutang telah dihapus.' },
       };
@@ -534,7 +709,14 @@ export function applyBookkeepingAction(
       if (!check.ok) {
         return { state, feedback: { ok: false, tone: 'error', message: check.error } };
       }
-      const newItem: InventoryItem = { ...action.item, id: generateId('inv'), name: action.item.name.trim() };
+      const newItem: InventoryItem = {
+        ...action.item,
+        id: generateId('inv'),
+        name: action.item.name.trim(),
+        openingStock: action.item.stock,
+        updatedAt: nowIso,
+        deviceId,
+      };
       return {
         state: { ...state, inventory: [newItem, ...state.inventory] },
         feedback: { ok: true, tone: 'success', createdId: newItem.id, message: `"${newItem.name}" ditambahkan ke daftar stok.` },
@@ -542,54 +724,149 @@ export function applyBookkeepingAction(
     }
 
     case 'inventory/update': {
+      const existing = state.inventory.find((i) => i.id === action.id);
+      if (!existing || existing.deletedAt) {
+        return { state, feedback: { ok: false, tone: 'error', message: 'Item stok tidak ditemukan.' } };
+      }
       const check = validateInventoryItem(action.patch, false);
       if (!check.ok) {
         return { state, feedback: { ok: false, tone: 'error', message: check.error } };
       }
+      const { stock: patchedStock, openingStock: _ignoredOpening, ...restPatch } = action.patch;
+      let nextMovements = Array.isArray(state.stockMovements) ? state.stockMovements : [];
+      const preparedItem: InventoryItem = {
+        ...existing,
+        ...restPatch,
+        openingStock: existing.openingStock ?? existing.stock,
+        updatedAt: nowIso,
+        deviceId,
+      };
+
+      if (patchedStock !== undefined && patchedStock !== existing.stock) {
+        const delta = patchedStock - existing.stock;
+        const applied = applyStockChanges(
+          state.inventory.map((i) => (i.id === action.id ? preparedItem : i)),
+          nextMovements,
+          [
+            {
+              itemId: action.id,
+              delta,
+              reason: 'manual_edit',
+              note: 'Perubahan jumlah dari form edit stok',
+              skipLastMovedUpdate: true,
+            },
+          ],
+          toDateInputValue(),
+          nowIso,
+          deviceId
+        );
+        if (!applied.ok) {
+          return { state, feedback: { ok: false, tone: 'error', message: applied.error } };
+        }
+        return {
+          state: {
+            ...state,
+            inventory: applied.inventory,
+            stockMovements: applied.stockMovements,
+          },
+          feedback: { ok: true, tone: 'success', message: 'Data stok berhasil diperbarui.' },
+        };
+      }
+
       return {
         state: {
           ...state,
-          inventory: state.inventory.map((item) =>
-            item.id === action.id ? { ...item, ...action.patch } : item
-          ),
+          inventory: state.inventory.map((item) => (item.id === action.id ? preparedItem : item)),
         },
         feedback: { ok: true, tone: 'success', message: 'Data stok berhasil diperbarui.' },
       };
     }
 
     case 'inventory/adjustStock': {
-      if (!Number.isFinite(action.delta)) {
+      const existing = state.inventory.find((i) => i.id === action.id);
+      if (!existing || existing.deletedAt) {
+        return { state, feedback: { ok: false, tone: 'error', message: 'Item stok tidak ditemukan.' } };
+      }
+      if (!Number.isFinite(action.delta) || action.delta === 0) {
         return { state, feedback: { ok: false, tone: 'error', message: 'Perubahan stok tidak valid.' } };
       }
       const date = action.date || toDateInputValue();
+      const reason = action.reason || 'adjust';
+      const stock = applyStockChanges(
+        state.inventory,
+        state.stockMovements,
+        [
+          {
+            itemId: action.id,
+            delta: action.delta,
+            reason,
+            note: action.note,
+            skipLastMovedUpdate: reason === 'opname',
+          },
+        ],
+        date,
+        nowIso,
+        deviceId
+      );
+      if (!stock.ok) {
+        return { state, feedback: { ok: false, tone: 'error', message: stock.error } };
+      }
       return {
         state: {
           ...state,
-          inventory: state.inventory.map((item) =>
-            item.id === action.id
-              ? { ...item, stock: Math.max(0, item.stock + action.delta), lastMovedDate: date }
-              : item
-          ),
+          inventory: stock.inventory,
+          stockMovements: stock.stockMovements,
         },
-        feedback: { ok: true, tone: 'success' },
+        feedback: {
+          ok: true,
+          tone: 'success',
+          message:
+            reason === 'opname'
+              ? 'Hasil hitung fisik (opname) tersimpan.'
+              : 'Penyesuaian stok tersimpan.',
+        },
       };
     }
 
-    case 'inventory/delete':
+    case 'inventory/delete': {
+      const existing = state.inventory.find((i) => i.id === action.id);
+      if (!existing || existing.deletedAt) {
+        return { state, feedback: { ok: false, tone: 'error', message: 'Item stok tidak ditemukan.' } };
+      }
+      if (hasActiveTransactionsForInventory(action.id, state)) {
+        return {
+          state,
+          feedback: {
+            ok: false,
+            tone: 'warning',
+            message:
+              'Tidak dapat dihapus karena masih digunakan oleh transaksi aktif. Batalkan (void) transaksi terkait terlebih dahulu jika benar-benar ingin menghapus item ini.',
+          },
+        };
+      }
       return {
         state: {
           ...state,
-          inventory: state.inventory.filter((i) => i.id !== action.id),
+          inventory: state.inventory.map((i) =>
+            i.id === action.id ? { ...i, deletedAt: nowIso, updatedAt: nowIso, deviceId } : i
+          ),
         },
-        feedback: { ok: true, tone: 'success', message: 'Item stok telah dihapus.' },
+        feedback: { ok: true, tone: 'success', message: 'Item stok telah dihapus dari daftar aktif.' },
       };
+    }
 
     case 'asset/add': {
       const check = validateFixedAsset(action.asset, true);
       if (!check.ok) {
         return { state, feedback: { ok: false, tone: 'error', message: check.error } };
       }
-      const newAsset: FixedAsset = { ...action.asset, id: generateId('ast'), name: action.asset.name.trim() };
+      const newAsset: FixedAsset = {
+        ...action.asset,
+        id: generateId('ast'),
+        name: action.asset.name.trim(),
+        updatedAt: nowIso,
+        deviceId,
+      };
       return {
         state: { ...state, fixedAssets: [newAsset, ...state.fixedAssets] },
         feedback: { ok: true, tone: 'success', createdId: newAsset.id, message: `Peralatan "${newAsset.name}" berhasil dicatat.` },
@@ -605,7 +882,7 @@ export function applyBookkeepingAction(
         state: {
           ...state,
           fixedAssets: state.fixedAssets.map((a) =>
-            a.id === action.id ? { ...a, ...action.patch } : a
+            a.id === action.id ? { ...a, ...action.patch, updatedAt: nowIso, deviceId } : a
           ),
         },
         feedback: { ok: true, tone: 'success', message: 'Data peralatan diperbarui.' },
@@ -616,9 +893,11 @@ export function applyBookkeepingAction(
       return {
         state: {
           ...state,
-          fixedAssets: state.fixedAssets.filter((a) => a.id !== action.id),
+          fixedAssets: state.fixedAssets.map((a) =>
+            a.id === action.id ? { ...a, deletedAt: nowIso, updatedAt: nowIso, deviceId } : a
+          ),
         },
-        feedback: { ok: true, tone: 'success', message: 'Peralatan dihapus dari daftar.' },
+        feedback: { ok: true, tone: 'success', message: 'Peralatan dihapus dari daftar aktif.' },
       };
 
     case 'account/add': {
@@ -626,7 +905,13 @@ export function applyBookkeepingAction(
       if (!check.ok) {
         return { state, feedback: { ok: false, tone: 'error', message: check.error } };
       }
-      const newAccount: Account = { ...action.account, id: generateId('acc'), name: action.account.name.trim() };
+      const newAccount: Account = {
+        ...action.account,
+        id: generateId('acc'),
+        name: action.account.name.trim(),
+        updatedAt: nowIso,
+        deviceId,
+      };
       return {
         state: { ...state, accounts: [...state.accounts, newAccount] },
         feedback: { ok: true, tone: 'success', createdId: newAccount.id, message: `Akun "${newAccount.name}" berhasil ditambahkan.` },
@@ -642,7 +927,7 @@ export function applyBookkeepingAction(
         state: {
           ...state,
           accounts: state.accounts.map((a) =>
-            a.id === action.id ? { ...a, ...action.patch } : a
+            a.id === action.id ? { ...a, ...action.patch, updatedAt: nowIso, deviceId } : a
           ),
         },
         feedback: { ok: true, tone: 'success', message: 'Informasi akun berhasil diperbarui.' },
@@ -672,6 +957,8 @@ export function applyBookkeepingAction(
           reference: 'REKONSILIASI',
           note: `Koreksi saldo nyata: ${reason.trim() || 'Penyesuaian fisik'}`,
           createdAt: nowIso,
+          updatedAt: nowIso,
+          deviceId,
         };
       }
 
@@ -684,6 +971,8 @@ export function applyBookkeepingAction(
         difference,
         reason: reason.trim() || (difference === 0 ? 'Saldo sudah cocok' : 'Penyesuaian fisik'),
         adjustmentTxId: adjustmentTx?.id,
+        deviceId,
+        createdAt: nowIso,
       };
 
       return {
@@ -706,17 +995,35 @@ export function applyBookkeepingAction(
     }
 
     case 'month/toggleClosure': {
-      const exists = state.closedMonths.some((m) => m.monthKey === action.monthKey);
+      const existing = state.closedMonths.find((m) => m.monthKey === action.monthKey);
+      const isCurrentlyClosed = Boolean(existing && isMonthClosedEntry(existing));
+      const nextStatus: 'closed' | 'open' = isCurrentlyClosed ? 'open' : 'closed';
       return {
         state: {
           ...state,
-          closedMonths: exists
-            ? state.closedMonths.filter((m) => m.monthKey !== action.monthKey)
+          closedMonths: existing
+            ? state.closedMonths.map((m) =>
+                m.monthKey === action.monthKey
+                  ? {
+                      ...m,
+                      closedAt: nextStatus === 'closed' ? action.closedAt || toDateInputValue() : m.closedAt,
+                      note:
+                        action.note?.trim() ||
+                        (nextStatus === 'closed' ? 'Sudah diverifikasi' : m.note),
+                      status: nextStatus,
+                      updatedAt: nowIso,
+                      deviceId,
+                    }
+                  : m
+              )
             : [
                 {
                   monthKey: action.monthKey,
                   closedAt: action.closedAt || toDateInputValue(),
                   note: action.note?.trim() || 'Sudah diverifikasi',
+                  status: 'closed',
+                  updatedAt: nowIso,
+                  deviceId,
                 },
                 ...state.closedMonths,
               ],
@@ -724,7 +1031,7 @@ export function applyBookkeepingAction(
         feedback: {
           ok: true,
           tone: 'success',
-          message: exists
+          message: isCurrentlyClosed
             ? `Kunci bulan ${action.monthKey} dibuka kembali untuk koreksi.`
             : `Bulan ${action.monthKey} berhasil dikunci & ditandai Terverifikasi.`,
         },
@@ -741,6 +1048,8 @@ export function applyBookkeepingAction(
         name: action.contact.name.trim(),
         phone: action.contact.phone?.trim() || undefined,
         note: action.contact.note?.trim() || undefined,
+        updatedAt: nowIso,
+        deviceId,
       };
       return {
         state: { ...state, contacts: [newContact, ...state.contacts] },
@@ -775,6 +1084,8 @@ export function applyBookkeepingAction(
                     action.patch.note !== undefined
                       ? action.patch.note.trim() || undefined
                       : c.note,
+                  updatedAt: nowIso,
+                  deviceId,
                 }
               : c
           ),
@@ -787,9 +1098,11 @@ export function applyBookkeepingAction(
       return {
         state: {
           ...state,
-          contacts: state.contacts.filter((c) => c.id !== action.id),
+          contacts: state.contacts.map((c) =>
+            c.id === action.id ? { ...c, deletedAt: nowIso, updatedAt: nowIso, deviceId } : c
+          ),
         },
-        feedback: { ok: true, tone: 'success', message: 'Kontak dihapus dari daftar.' },
+        feedback: { ok: true, tone: 'success', message: 'Kontak dihapus dari daftar aktif.' },
       };
   }
 }

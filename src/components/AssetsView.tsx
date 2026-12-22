@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { useBookkeeping, useBookkeepingDerived } from '../context/BookkeepingContext';
-import { formatRp } from '../utils/format';
+import { formatRp, isActiveRecord } from '../utils/format';
 import { DebtsView } from './DebtsView';
 import { InfoHint } from './InfoHint';
 import { InventorySection } from './assets/InventorySection';
@@ -72,7 +72,7 @@ export function AssetsView({ section }: AssetsViewProps) {
                 <Stat
                   label="Stok (Harga Modal)"
                   value={formatRp(derived.totalInventoryValue)}
-                  note={`${state.inventory.length} jenis`}
+                  note={`${state.inventory.filter(isActiveRecord).length} jenis`}
                   hint={{
                     title: 'Stok Barang & Bahan',
                     description: 'Dihitung berdasarkan harga modal beli agar nilai kekayaan usaha tetap jujur.',
@@ -90,11 +90,11 @@ export function AssetsView({ section }: AssetsViewProps) {
                 <Stat
                   label="Peralatan (Nilai Perolehan)"
                   value={formatRp(derived.totalFixedAssetsValue)}
-                  note={`${state.fixedAssets.filter((a) => a.condition !== 'Tidak Aktif').length} alat aktif`}
+                  note={`${state.fixedAssets.filter((a) => isActiveRecord(a) && a.condition !== 'Tidak Aktif').length} alat aktif`}
                 />
                 <Stat
                   label="Perlu Servis"
-                  value={`${state.fixedAssets.filter((a) => a.condition === 'Perlu Servis').length} alat`}
+                  value={`${state.fixedAssets.filter((a) => isActiveRecord(a) && a.condition === 'Perlu Servis').length} alat`}
                 />
               </>
             )}

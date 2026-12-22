@@ -7,6 +7,7 @@ import {
   formatDateID,
   formatInputDigits,
   formatRp,
+  isActiveRecord,
   parseNumericInput,
   toDateInputValue,
 } from '../../utils/format';
@@ -73,10 +74,12 @@ export function FixedAssetsSection({ addTrigger }: FixedAssetsSectionProps) {
   useBackLayer(showModal, () => setShowModal(false));
 
 
+  const visibleAssets = state.fixedAssets.filter(isActiveRecord);
+
   return (
     <div className="space-y-4">
       <div className="overflow-hidden rounded-xl border border-[#E4E2DA] bg-white">
-        {state.fixedAssets.length === 0 ? (
+        {visibleAssets.length === 0 ? (
           <div className="px-6 py-12 text-center">
             <p className="text-sm font-medium text-[#14171A]">Belum ada peralatan usaha</p>
             <p className="mt-1 text-xs text-[#5A6169]">
@@ -96,7 +99,7 @@ export function FixedAssetsSection({ addTrigger }: FixedAssetsSectionProps) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E4E2DA]">
-                {state.fixedAssets.map((asset) => (
+                {visibleAssets.map((asset) => (
                   <tr key={asset.id} className="hover:bg-[#FAF9F6]">
                     <td className="px-5 py-3.5">
                       <p className="text-sm font-medium text-[#14171A]">{asset.name}</p>

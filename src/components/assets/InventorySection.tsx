@@ -7,6 +7,7 @@ import {
   daysFromToday,
   formatInputDigits,
   formatRp,
+  isActiveRecord,
   parseNumericInput,
   toDateInputValue,
 } from '../../utils/format';
@@ -34,6 +35,36 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
   const [sell, setSell] = useState('');
   const [note, setNote] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<InventoryItem | null>(null);
+  const [adjustDraft, setAdjustDraft] = useState<{
+    itemId: string;
+    delta: number;
+    reason: 'opname' | 'adjust';
+    note: string;
+  } | null>(null);
+
+  const stageAdjust = (item: InventoryItem, step: number) => {
+    setAdjustDraft((prev) => {
+      const currentDelta = prev && prev.itemId === item.id ? prev.delta : 0;
+      const minAllowedDelta = item.stock >= 0 ? -item.stock : 0;
+      const nextDelta = Math.max(minAllowedDelta, currentDelta + step);
+      if (nextDelta === 0) return null;
+      return {
+        itemId: item.id,
+        delta: nextDelta,
+        reason: prev && prev.itemId === item.id ? prev.reason : 'opname',
+        note: prev && prev.itemId === item.id ? prev.note : '',
+      };
+    });
+  };
+
+  const commitAdjust = (item: InventoryItem) => {
+    if (!adjustDraft || adjustDraft.itemId !== item.id || adjustDraft.delta === 0) return;
+    const ok = adjustInventoryStock(item.id, adjustDraft.delta, {
+      reason: adjustDraft.reason,
+      note: adjustDraft.note.trim() || undefined,
+    });
+    if (ok) setAdjustDraft(null);
+  };
 
   const openAdd = () => {
     setEditItem(null);
@@ -71,11 +102,12 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
-    const payload = {
+    const parsedStock = Number(stock);
+    const stockValue = Number.isFinite(parsedStock) ? parsedStock : 0;
+    const basePayload = {
       name: name.trim(),
       sku: sku.trim() || undefined,
       group,
-      stock: Math.max(0, Number(stock) || 0),
       unit: unit.trim() || 'pcs',
       minStock: Math.max(0, Number(minStock) || 0),
       costPrice: parseNumericInput(cost),
@@ -83,13 +115,20 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
       lastMovedDate: toDateInputValue(),
       note: note.trim() || undefined,
     };
-    const ok = editItem ? updateInventoryItem(editItem.id, payload) : addInventoryItem(payload);
+    const ok = editItem
+      ? updateInventoryItem(
+          editItem.id,
+          stock.trim() === String(editItem.stock)
+            ? basePayload
+            : { ...basePayload, stock: stockValue }
+        )
+      : addInventoryItem({ ...basePayload, stock: Math.max(0, stockValue) });
     if (ok) setShowModal(false);
   };
 
-  const visibleInventory = inventory.filter((item) =>
-    groupFilter === 'semua' ? true : item.group === groupFilter
-  );
+  const visibleInventory = inventory
+    .filter(isActiveRecord)
+    .filter((item) => (groupFilter === 'semua' ? true : item.group === groupFilter));
   useBackLayer(showModal, () => setShowModal(false));
 
 
@@ -168,31 +207,91 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
                         )}
                       </td>
                       <td className="px-4 py-3.5 align-top">
-                        <div className="flex items-center justify-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => adjustInventoryStock(item.id, -1)}
-                            disabled={item.stock <= 0}
-                            aria-label={`Kurangi stok ${item.name}`}
-                            className="flex h-8 w-8 items-center justify-center rounded-md border border-[#D3D0C5] text-[#14171A] hover:bg-[#F0EFE9] disabled:opacity-35"
-                          >
-                            <Minus className="h-3.5 w-3.5" />
-                          </button>
-                          <span className="num-tabular min-w-[60px] text-center text-sm font-semibold text-[#14171A]">
-                            {item.stock}{' '}
-                            <span className="font-sans text-xs font-normal text-[#5A6169]">
-                              {item.unit}
-                            </span>
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => adjustInventoryStock(item.id, 1)}
-                            aria-label={`Tambah stok ${item.name}`}
-                            className="flex h-8 w-8 items-center justify-center rounded-md border border-[#D3D0C5] text-[#14171A] hover:bg-[#F0EFE9]"
-                          >
-                            <Plus className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
+                        {(() => {
+                          const draft = adjustDraft?.itemId === item.id ? adjustDraft : null;
+                          const previewStock = item.stock + (draft?.delta ?? 0);
+                          return (
+                            <div className="flex flex-col items-center gap-1.5">
+                              <div className="flex items-center justify-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => stageAdjust(item, -1)}
+                                  disabled={previewStock <= 0}
+                                  aria-label={`Kurangi stok ${item.name}`}
+                                  className="flex h-8 w-8 items-center justify-center rounded-md border border-[#D3D0C5] text-[#14171A] hover:bg-[#F0EFE9] disabled:opacity-35"
+                                >
+                                  <Minus className="h-3.5 w-3.5" />
+                                </button>
+                                <span className="num-tabular min-w-[60px] text-center text-sm font-semibold text-[#14171A]">
+                                  {previewStock}{' '}
+                                  <span className="font-sans text-xs font-normal text-[#5A6169]">
+                                    {item.unit}
+                                  </span>
+                                  {draft && (
+                                    <span
+                                      className={`block text-[11px] font-semibold ${
+                                        draft.delta > 0 ? 'text-[#157347]' : 'text-[#B42318]'
+                                      }`}
+                                    >
+                                      {draft.delta > 0 ? `+${draft.delta}` : draft.delta}
+                                    </span>
+                                  )}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => stageAdjust(item, 1)}
+                                  aria-label={`Tambah stok ${item.name}`}
+                                  className="flex h-8 w-8 items-center justify-center rounded-md border border-[#D3D0C5] text-[#14171A] hover:bg-[#F0EFE9]"
+                                >
+                                  <Plus className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                              {draft && (
+                                <div className="w-48 space-y-1.5 rounded-lg border border-[#D9E6E2] bg-[#FAF9F6] p-2 text-left">
+                                  <select
+                                    aria-label="Alasan perubahan stok"
+                                    value={draft.reason}
+                                    onChange={(e) =>
+                                      setAdjustDraft({
+                                        ...draft,
+                                        reason: e.target.value as 'opname' | 'adjust',
+                                      })
+                                    }
+                                    className="w-full rounded border border-[#D3D0C5] bg-white px-2 py-1 text-[11px] text-[#14171A]"
+                                  >
+                                    <option value="opname">Koreksi hitung / opname</option>
+                                    <option value="adjust">Susut / rusak / keluar lain</option>
+                                  </select>
+                                  <input
+                                    type="text"
+                                    placeholder="Catatan singkat (opsional)"
+                                    value={draft.note}
+                                    onChange={(e) =>
+                                      setAdjustDraft({ ...draft, note: e.target.value })
+                                    }
+                                    className="w-full rounded border border-[#D3D0C5] bg-white px-2 py-1 text-[11px] text-[#14171A]"
+                                  />
+                                  <div className="flex justify-end gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() => setAdjustDraft(null)}
+                                      className="rounded border border-[#D3D0C5] bg-white px-2 py-1 text-[11px] font-medium text-[#5A6169]"
+                                    >
+                                      Batal
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => commitAdjust(item)}
+                                      className="rounded bg-[#0F5C4D] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#0B473B]"
+                                    >
+                                      Simpan
+                                    </button>
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })()}
                       </td>
                       <td className="num-tabular whitespace-nowrap px-4 py-3.5 text-right align-top text-sm text-[#5A6169]">
                         {formatRp(item.costPrice)}
@@ -289,11 +388,16 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
                   <label className="block text-sm font-medium text-[#14171A]">Stok</label>
                   <input
                     type="number"
-                    min="0"
+                    min={editItem && editItem.stock < 0 ? editItem.stock : 0}
                     value={stock}
                     onChange={(e) => setStock(e.target.value)}
                     className="num-tabular mt-1.5 w-full rounded-lg border border-[#D3D0C5] px-3 py-2 text-sm"
                   />
+                  {editItem && editItem.stock < 0 && stock.trim() === String(editItem.stock) && (
+                    <p className="mt-1 text-[11px] text-[#B45309]">
+                      Stok minus akibat gabung data; koreksi ke jumlah fisik saat opname.
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-[#14171A]">Satuan</label>

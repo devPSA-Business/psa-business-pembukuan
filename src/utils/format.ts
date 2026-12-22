@@ -126,8 +126,16 @@ export function getDebtPaidAmount(payments: { amount: number; voided?: boolean }
   return payments.reduce((sum, p) => (p.voided ? sum : sum + p.amount), 0);
 }
 
-export function isDebtActive(debt: { status?: string }): boolean {
-  return !debt.status || debt.status === 'aktif';
+export function isDebtActive(debt: { status?: string; deletedAt?: string }): boolean {
+  return !debt.deletedAt && (!debt.status || debt.status === 'aktif');
+}
+
+export function isActiveRecord(record: { deletedAt?: string }): boolean {
+  return !record.deletedAt;
+}
+
+export function isMonthClosedEntry(entry: { status?: 'closed' | 'open' }): boolean {
+  return entry.status !== 'open';
 }
 
 export function generateId(prefix: string): string {
