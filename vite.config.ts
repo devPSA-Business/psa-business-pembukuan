@@ -54,6 +54,8 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  // Versi pratinjau tidak boleh masuk ke cache versi asli.
+  if (url.pathname.startsWith(new URL('./preview/', self.location.href).pathname)) return;
 
   // Halaman: coba jaringan dulu (agar pembaruan cepat sampai), lalu cadangan offline.
   if (req.mode === 'navigate') {

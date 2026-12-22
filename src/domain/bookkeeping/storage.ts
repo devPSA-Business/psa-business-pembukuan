@@ -1,11 +1,12 @@
 import { BookkeepingState } from '../../types/bookkeeping';
+import { storageKey } from '../../utils/namespace';
 import { createSampleState } from '../../data/seedData';
 import { createBackupEnvelope, parseAndMigrateBookkeepingData } from './migrations';
 
-export const STORAGE_KEY = 'psa_business_bookkeeping_v1';
-export const BACKUP_RAW_KEY = 'psa_business_bookkeeping_raw_corrupt';
-export const LAST_BACKUP_KEY = 'psa_business_last_backup_at';
-export const PRE_RESTORE_KEY = 'psa_business_before_restore';
+export const STORAGE_KEY = storageKey('bookkeeping_v1');
+export const BACKUP_RAW_KEY = storageKey('bookkeeping_raw_corrupt');
+export const LAST_BACKUP_KEY = storageKey('last_backup_at');
+export const PRE_RESTORE_KEY = storageKey('before_restore');
 
 export interface LoadStorageResult {
   state: BookkeepingState;
@@ -156,8 +157,8 @@ export function wipeAllLocalData(): void {
     BACKUP_RAW_KEY,
     LAST_BACKUP_KEY,
     PRE_RESTORE_KEY,
-    'psa_business_pin_v1',
-    'psa_business_pin_attempts_v1',
+    storageKey('pin_v1'),
+    storageKey('pin_attempts_v1'),
   ];
   for (const key of keys) {
     try {

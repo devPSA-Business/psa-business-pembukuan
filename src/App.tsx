@@ -32,6 +32,7 @@ import { OnboardingModal } from './components/OnboardingModal';
 import { LockScreen } from './components/LockScreen';
 import { RecoveryScreen, ReloadScreen } from './components/BlockingScreens';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { IS_PREVIEW } from './utils/namespace';
 import { useBackLayer } from './hooks/useBackLayer';
 
 type RealTab = Exclude<ViewTab, 'aset'>;
@@ -574,6 +575,11 @@ function LockGate() {
 export default function App() {
   return (
     <ErrorBoundary>
+      {IS_PREVIEW && (
+        <p className="pointer-events-none fixed left-1/2 top-1 z-[70] -translate-x-1/2 whitespace-nowrap rounded-full bg-[#B45309] px-3 py-0.5 text-[10px] font-bold text-white">
+          PRATINJAU · data terpisah
+        </p>
+      )}
       <ToastProvider>
         <LockProvider>
           <BookkeepingProvider>

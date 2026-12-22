@@ -3,11 +3,17 @@ import '@fontsource-variable/plus-jakarta-sans';
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
+import { IS_PREVIEW } from './utils/namespace';
 
 createRoot(document.getElementById('root')!).render(<App />);
 
 // Aktifkan mode offline hanya di versi produksi.
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+if (IS_PREVIEW) {
+  document.title = `PRATINJAU · ${document.title}`;
+  document.querySelector('link[rel="manifest"]')?.remove();
+}
+
+if (import.meta.env.PROD && !IS_PREVIEW && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {
       // Tanpa service worker aplikasi tetap berfungsi normal saat online.
