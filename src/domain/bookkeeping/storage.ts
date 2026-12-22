@@ -186,3 +186,20 @@ export function wipeAllLocalData(): void {
     }
   }
 }
+
+/** Perkiraan batas localStorage; batas asli berbeda antar browser. */
+export const STORAGE_LIMIT_CHARS = 5_200_000;
+
+/** Persen pemakaian, termasuk salinan pengaman dan data lain di alamat yang sama. null bila tak terbaca. */
+export function readStorageUsagePercent(): number | null {
+  try {
+    let used = 0;
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key !== null) used += key.length + (localStorage.getItem(key)?.length ?? 0);
+    }
+    return Math.min(100, Math.round((used / STORAGE_LIMIT_CHARS) * 100));
+  } catch {
+    return null;
+  }
+}

@@ -3,6 +3,7 @@ import { Download, GitMerge, RotateCcw, Share2, Upload, X } from 'lucide-react';
 import { useBookkeeping } from '../context/BookkeepingContext';
 import { useModalA11y } from '../hooks/useModalA11y';
 import { canShareFiles, formatDateID, toDateInputValue } from '../utils/format';
+import { readStorageUsagePercent } from '../domain/bookkeeping/storage';
 import { PinSettings } from './PinSettings';
 import { ConfirmDialog } from './ConfirmDialog';
 import { useRestorePicker } from './useRestorePicker';
@@ -33,6 +34,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
   const [showUndoConfirm, setShowUndoConfirm] = useState(false);
   const mergePicker = useRestorePicker(onClose, { mode: 'merge' });
   const restore = useRestorePicker(onClose, { mode: 'replace' });
+  const usage = readStorageUsagePercent();
   const panelRef = useModalA11y(
     open &&
       !showResetConfirm &&
@@ -125,6 +127,12 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
               {lastMergeAt &&
                 ` · Terakhir digabung: ${formatDateID(toDateInputValue(new Date(lastMergeAt)))}`}
             </p>
+            {usage !== null && (
+              <p className={`mt-1 text-xs font-medium ${usage >= 70 ? 'text-red-700' : 'text-[#5A6169]'}`}>
+                Penyimpanan terpakai: sekitar {usage}%
+                {usage >= 70 && '. Hampir penuh, segera buat cadangan.'}
+              </p>
+            )}
             <div className="mt-3.5 flex flex-wrap gap-2.5">
               {canShareFiles() && (
                 <button
