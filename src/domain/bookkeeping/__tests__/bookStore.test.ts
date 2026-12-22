@@ -65,6 +65,23 @@ describe('bookStore', () => {
     expect(() => b.setItem('buku', 'x')).toThrow();
   });
 
+  it('melaporkan catatan yang ditulis versi lama setelah pindah', async () => {
+    await launch();
+    map.set('buku', 'lama+penjualan');
+    const b = await launch();
+    expect(b.readStrayCopy()).toBe('lama+penjualan');
+    expect(b.getItem('buku')).toBe('lama');
+    b.dismissStrayCopy();
+    expect((await launch()).readStrayCopy()).toBeNull();
+  });
+
+  it('tidak melapor bila versi lama hanya menyimpan ulang isi yang sama', async () => {
+    map.set('buku', JSON.stringify({ savedAt: '1', state: { a: 1 } }));
+    await launch();
+    map.set('buku', JSON.stringify({ savedAt: '2', state: { a: 1 } }));
+    expect((await launch()).readStrayCopy()).toBeNull();
+  });
+
   it('hapus total juga menghapus di IndexedDB', async () => {
     const a = await launch();
     a.removeItem('buku');

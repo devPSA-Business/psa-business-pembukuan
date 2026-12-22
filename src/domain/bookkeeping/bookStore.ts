@@ -11,6 +11,21 @@ let db: IDBDatabase;
 let queue: Promise<void> = Promise.resolve();
 let onError: () => void = () => undefined;
 let channel: BroadcastChannel | null = null;
+let stray: string | null = null;
+
+/** Sidik jari isi buku (waktu simpan diabaikan), disimpan sebagai penanda pindah. */
+function fingerprint(raw: string | null): string {
+  if (raw === null) return '';
+  let text = raw;
+  try {
+    text = JSON.stringify((JSON.parse(raw) as { state?: unknown }).state) ?? raw;
+  } catch {
+    // Bukan JSON: pakai apa adanya.
+  }
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193);
+  return `${text.length}:${hash >>> 0}`;
+}
 
 function open(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -47,13 +62,18 @@ export async function initBookStore(keys: string[]): Promise<void> {
       const value: unknown = await run('readonly', (s) => s.get(key));
       if (typeof value === 'string') cache.set(key, value);
     }
-    if (!migrated) {
+    if (migrated) {
+      // Versi lama (atau tab lama) masih menulis ke localStorage setelah pindah: jangan diabaikan diam-diam.
+      const old = localStorage.getItem(keys[0]);
+      stray = old !== null && fingerprint(old) !== localStorage.getItem(MARKER) ? old : null;
+    } else {
+      const mark = fingerprint(localStorage.getItem(keys[0]));
       // Bila penyimpanan penuh, kosongkan sumber lama (sudah terverifikasi) agar penanda muat.
       // Salinan lama buku (keys[0]) dipertahankan selama masih bisa.
       for (const key of [...keys].reverse()) {
-        try { localStorage.setItem(MARKER, '1'); break; } catch { localStorage.removeItem(key); }
+        try { localStorage.setItem(MARKER, mark); break; } catch { localStorage.removeItem(key); }
       }
-      localStorage.setItem(MARKER, '1');
+      localStorage.setItem(MARKER, mark);
       for (const key of keys.slice(1)) localStorage.removeItem(key);
     }
     mode = 'idb';
@@ -76,6 +96,16 @@ export function getItem(key: string): string | null {
 
 function enqueue(write: () => Promise<unknown>): void {
   queue = queue.then(write).then(() => channel?.postMessage('changed')).catch(() => onError());
+}
+
+/** Catatan versi lama yang belum masuk ke buku sekarang, bila ada. */
+export const readStrayCopy = (): string | null => stray;
+
+/** Dipanggil setelah pemilik menyatakan salinan lama sudah digabung. */
+export function dismissStrayCopy(): void {
+  if (stray === null) return;
+  localStorage.setItem(MARKER, fingerprint(stray));
+  stray = null;
 }
 
 export function setItem(key: string, value: string): void {

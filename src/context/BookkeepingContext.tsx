@@ -48,6 +48,7 @@ import {
   readLastMergeDate,
   saveStateToStorage,
 } from '../domain/bookkeeping/storage';
+import { readStrayCopy, watchBookStore } from '../domain/bookkeeping/bookStore';
 import { writeEntryDraft } from '../utils/entryDraft';
 import { ToastAction, useToast } from './ToastContext';
 
@@ -152,8 +153,6 @@ interface BookkeepingContextValue {
 
 const STALE_MESSAGE = 'Buku ini diubah di tab lain. Muat ulang dulu; isian ini belum disimpan.';
 
-import { watchBookStore } from '../domain/bookkeeping/bookStore';
-
 const BookkeepingContext = createContext<BookkeepingContextValue | null>(null);
 
 export function BookkeepingProvider({ children }: { children: React.ReactNode }) {
@@ -182,6 +181,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
   useEffect(() => {
     if (initNoticeShownRef.current) return;
     initNoticeShownRef.current = true;
+    if (readStrayCopy()) notify('Ada catatan dari versi lama yang belum masuk. Buka Pengaturan.', 'warning');
     const notice = initialRef.current?.notice;
     if (notice) {
       notify(notice.message, notice.tone);

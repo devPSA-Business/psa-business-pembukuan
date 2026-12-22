@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Download, GitMerge, RotateCcw, Share2, Upload, X } from 'lucide-react';
 import { useBookkeeping } from '../context/BookkeepingContext';
 import { useModalA11y } from '../hooks/useModalA11y';
-import { canShareFiles, formatDateID, toDateInputValue } from '../utils/format';
+import { canShareFiles, downloadFile, formatDateID, toDateInputValue } from '../utils/format';
+import { dismissStrayCopy, readStrayCopy } from '../domain/bookkeeping/bookStore';
 import { readBookSizeKB } from '../domain/bookkeeping/storage';
 import { PinSettings } from './PinSettings';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -35,6 +36,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
   const mergePicker = useRestorePicker(onClose, { mode: 'merge' });
   const restore = useRestorePicker(onClose, { mode: 'replace' });
   const bookKB = readBookSizeKB();
+  const [stray, setStray] = useState(readStrayCopy);
   const panelRef = useModalA11y(
     open &&
       !showResetConfirm &&
@@ -129,6 +131,33 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
             </p>
             {bookKB !== null && (
               <p className="mt-1 text-xs font-medium text-[#5A6169]">Ukuran buku: sekitar {bookKB} KB</p>
+            )}
+            {stray && (
+              <div className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+                <p>
+                  Ada catatan dari versi lama yang belum masuk ke buku ini. Unduh, lalu masukkan lewat{' '}
+                  <strong>Gabungkan Cadangan</strong>.
+                </p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => downloadFile(stray, 'psa-business-catatan-versi-lama.json', 'application/json')}
+                    className="min-h-11 rounded-lg bg-[#0F5C4D] px-4 font-semibold text-white"
+                  >
+                    Unduh catatan lama
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      dismissStrayCopy();
+                      setStray(null);
+                    }}
+                    className="min-h-11 rounded-lg border border-[#D3D0C5] bg-white px-4 text-[#14171A]"
+                  >
+                    Sudah digabung
+                  </button>
+                </div>
+              </div>
             )}
             <div className="mt-3.5 flex flex-wrap gap-2.5">
               {canShareFiles() && (
