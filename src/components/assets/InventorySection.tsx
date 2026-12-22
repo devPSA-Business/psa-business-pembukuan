@@ -11,6 +11,7 @@ import {
   toDateInputValue,
 } from '../../utils/format';
 import { ConfirmDialog } from '../ConfirmDialog';
+import { useBackLayer } from '../../hooks/useBackLayer';
 
 interface InventorySectionProps {
   addTrigger: number;
@@ -89,6 +90,8 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
   const visibleInventory = inventory.filter((item) =>
     groupFilter === 'semua' ? true : item.group === groupFilter
   );
+  useBackLayer(showModal, () => setShowModal(false));
+
 
   return (
     <div className="space-y-4">

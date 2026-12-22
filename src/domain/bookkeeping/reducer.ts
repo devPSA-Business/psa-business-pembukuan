@@ -47,18 +47,36 @@ export function getStockDeltaForTransaction(
   return 0;
 }
 
-function applyStockAdjustment(
+/**
+ * Menerapkan perubahan stok secara bersih (neto per barang). Ditolak bila stok akan menjadi minus,
+ * karena stok yang dipangkas ke 0 akan "bertambah sendiri" saat transaksinya dibatalkan.
+ */
+function applyStockChanges(
   inventory: InventoryItem[],
-  itemId: string | undefined,
-  delta: number,
+  changes: [itemId: string | undefined, delta: number][],
   date: string
-): InventoryItem[] {
-  if (!itemId || delta === 0) return inventory;
-  return inventory.map((item) =>
-    item.id === itemId
-      ? { ...item, stock: Math.max(0, item.stock + delta), lastMovedDate: date }
-      : item
-  );
+): { ok: true; inventory: InventoryItem[] } | { ok: false; error: string } {
+  const net = new Map<string, number>();
+  for (const [itemId, delta] of changes) {
+    if (itemId && delta !== 0) net.set(itemId, (net.get(itemId) ?? 0) + delta);
+  }
+  for (const item of inventory) {
+    const delta = net.get(item.id) ?? 0;
+    if (delta < 0 && item.stock + delta < 0) {
+      return {
+        ok: false,
+        error: `Stok "${item.name}" tinggal ${item.stock} ${item.unit}, perlu ${-delta}. Jika jumlah fisiknya lebih banyak, koreksi dulu lewat menu Stok.`,
+      };
+    }
+  }
+  return {
+    ok: true,
+    inventory: inventory.map((item) =>
+      net.has(item.id)
+        ? { ...item, stock: item.stock + (net.get(item.id) ?? 0), lastMovedDate: date }
+        : item
+    ),
+  };
 }
 
 export type BookkeepingAction =
@@ -143,14 +161,12 @@ export function applyBookkeepingAction(
         createdAt: nowIso,
       };
       const delta = getStockDeltaForTransaction(newTx);
-      const nextInventory = applyStockAdjustment(
-        state.inventory,
-        newTx.inventoryItemId,
-        delta,
-        newTx.date
-      );
+      const stock = applyStockChanges(state.inventory, [[newTx.inventoryItemId, delta]], newTx.date);
+      if (!stock.ok) {
+        return { state, feedback: { ok: false, tone: 'error', message: stock.error } };
+      }
       return {
-        state: { ...state, transactions: [newTx, ...state.transactions], inventory: nextInventory },
+        state: { ...state, transactions: [newTx, ...state.transactions], inventory: stock.inventory },
         feedback: { ok: true, tone: 'success', createdId: newTx.id },
       };
     }
@@ -217,18 +233,17 @@ export function applyBookkeepingAction(
       // Revert old stock impact and apply updated stock impact cleanly
       const oldDelta = getStockDeltaForTransaction(existing);
       const newDelta = getStockDeltaForTransaction(updatedTx);
-      let nextInventory = applyStockAdjustment(
+      const stock = applyStockChanges(
         state.inventory,
-        existing.inventoryItemId,
-        -oldDelta,
+        [
+          [existing.inventoryItemId, -oldDelta],
+          [updatedTx.inventoryItemId, newDelta],
+        ],
         updatedTx.date
       );
-      nextInventory = applyStockAdjustment(
-        nextInventory,
-        updatedTx.inventoryItemId,
-        newDelta,
-        updatedTx.date
-      );
+      if (!stock.ok) {
+        return { state, feedback: { ok: false, tone: 'error', message: stock.error } };
+      }
 
       // Sync linked debt payment amount/date/accountId if transaction belongs to a debt
       const nextDebts = existing.debtId
@@ -255,7 +270,7 @@ export function applyBookkeepingAction(
         state: {
           ...state,
           transactions: state.transactions.map((t) => (t.id === existing.id ? updatedTx : t)),
-          inventory: nextInventory,
+          inventory: stock.inventory,
           debts: nextDebts,
         },
         feedback: { ok: true, tone: 'success', message: 'Catatan transaksi berhasil diperbarui.' },
@@ -296,12 +311,14 @@ export function applyBookkeepingAction(
       );
 
       const delta = getStockDeltaForTransaction(existing);
-      const nextInventory = applyStockAdjustment(
+      const stock = applyStockChanges(
         state.inventory,
-        existing.inventoryItemId,
-        -delta,
+        [[existing.inventoryItemId, -delta]],
         existing.date
       );
+      if (!stock.ok) {
+        return { state, feedback: { ok: false, tone: 'error', message: stock.error } };
+      }
 
       return {
         state: {
@@ -311,7 +328,7 @@ export function applyBookkeepingAction(
               ? { ...t, voided: true, voidReason: reason, voidedAt: nowIso }
               : t
           ),
-          inventory: nextInventory,
+          inventory: stock.inventory,
           debts: nextDebts,
         },
         feedback: {

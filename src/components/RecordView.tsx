@@ -32,6 +32,7 @@ export function RecordView({ preset, onClearPreset, onNavigate }: RecordViewProp
       <div className="rounded-xl border border-[#E4E2DA] bg-white p-5 sm:p-6 lg:col-span-8">
         <TransactionEntryForm
           idPrefix="rec"
+          keepDraft
           preset={preset}
           onClearPreset={onClearPreset}
           onOpenStock={() => onNavigate('stok')}

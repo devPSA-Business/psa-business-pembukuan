@@ -10,7 +10,6 @@ import {
   Package,
   Plus,
   Receipt,
-  RefreshCw,
   Settings,
   Users,
   Wallet,
@@ -31,7 +30,9 @@ import { TransactionModal } from './components/TransactionModal';
 import { SettingsModal } from './components/SettingsModal';
 import { OnboardingModal } from './components/OnboardingModal';
 import { LockScreen } from './components/LockScreen';
+import { RecoveryScreen, ReloadScreen } from './components/BlockingScreens';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { useBackLayer } from './hooks/useBackLayer';
 
 type RealTab = Exclude<ViewTab, 'aset'>;
 
@@ -143,11 +144,38 @@ function initialTab(): RealTab {
 }
 
 function AppShell() {
-  const { state, storageWarning, externalChange, isFirstRun, exportBackupJSON } = useBookkeeping();
+  const { state, storageWarning, isFirstRun, exportBackupJSON } = useBookkeeping();
   const derived = useBookkeepingDerived();
   const { pinEnabled, lockNow } = useLock();
   const { toasts, dismissToast } = useToast();
-  const [activeTab, setActiveTab] = useState<RealTab>(initialTab);
+  // Halaman aktif beserta jejaknya, agar tombol Kembali HP mundur ke halaman sebelumnya.
+  const [{ activeTab, trail }, setPage] = useState<{ activeTab: RealTab; trail: RealTab[] }>(() => ({
+    activeTab: initialTab(),
+    trail: [],
+  }));
+  const goToTab = useCallback((target: RealTab) => {
+    setPage((page) => {
+      if (target === page.activeTab) return page;
+      if (target === 'beranda') return { activeTab: target, trail: [] };
+      const seen = page.trail.indexOf(target);
+      return {
+        activeTab: target,
+        trail: seen >= 0 ? page.trail.slice(0, seen) : [...page.trail, page.activeTab],
+      };
+    });
+  }, []);
+  useBackLayer(
+    trail.length,
+    () => {
+      setPage((page) =>
+        page.trail.length
+          ? { activeTab: page.trail[page.trail.length - 1], trail: page.trail.slice(0, -1) }
+          : page
+      );
+      window.scrollTo({ top: 0 });
+    },
+    0
+  );
   const [recordPreset, setRecordPreset] = useState<QuickEntryPreset | null>(null);
 
   const [editModalOpen, setEditModalOpen] = useState(false);
@@ -169,15 +197,15 @@ function AppShell() {
     } else {
       target = tab;
     }
-    setActiveTab(target);
+    goToTab(target);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  }, [goToTab]);
 
   const startRecord = useCallback((preset?: QuickEntryPreset) => {
     setRecordPreset(preset || null);
-    setActiveTab('catat');
+    goToTab('catat');
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  }, [goToTab]);
 
   const handleHistoryAction = useCallback(
     (preset?: QuickEntryPreset) => {
@@ -356,29 +384,6 @@ function AppShell() {
         </header>
 
         <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 pt-6 sm:px-8">
-          {externalChange && (
-            <div
-              className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#F3B5B0] bg-[#FEF2F2] px-4 py-3 text-sm text-[#991B1B]"
-              role="alert"
-            >
-              <div className="flex items-start gap-2.5">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>
-                  Buku ini diubah di jendela atau tab lain. <strong>Penyimpanan dihentikan</strong> agar data tidak
-                  tertimpa. Muat ulang halaman ini untuk melanjutkan.
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => window.location.reload()}
-                className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#991B1B] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#7F1D1D]"
-              >
-                <RefreshCw className="h-3.5 w-3.5" />
-                Muat Ulang
-              </button>
-            </div>
-          )}
-
           {storageWarning && (
             <div
               className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#F3B5B0] bg-[#FEF2F2] px-4 py-3 text-sm text-[#991B1B]"
@@ -506,7 +511,7 @@ function AppShell() {
 
       {toasts.length > 0 && (
         <div
-          className="fixed bottom-24 right-4 z-50 flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2 lg:bottom-6 lg:right-6"
+          className="fixed right-4 top-[calc(4.25rem+env(safe-area-inset-top))] z-[60] flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2 lg:bottom-6 lg:right-6 lg:top-auto"
           aria-live="polite"
         >
           {toasts.map((toast) => (
@@ -551,11 +556,19 @@ function AppShell() {
   );
 }
 
+/** Menahan aplikasi bila data tidak aman untuk ditulis. */
+function DataGate() {
+  const { externalChange, recovery } = useBookkeeping();
+  if (externalChange) return <ReloadScreen />;
+  if (recovery) return <RecoveryScreen />;
+  return <AppShell />;
+}
+
 /** Menampilkan layar kunci bila PIN aktif; isi aplikasi tidak ditampilkan selama terkunci. */
 function LockGate() {
   const { locked } = useLock();
   if (locked) return <LockScreen />;
-  return <AppShell />;
+  return <DataGate />;
 }
 
 export default function App() {

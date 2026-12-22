@@ -12,7 +12,7 @@ export function OnboardingModal() {
   const [bankInput, setBankInput] = useState('');
   const [ewalletInput, setEwalletInput] = useState('');
 
-  const modalRef = useModalA11y(isFirstRun, dismissOnboarding);
+  const modalRef = useModalA11y(isFirstRun, dismissOnboarding, { closeOnBack: false });
 
   if (!isFirstRun) return null;
 

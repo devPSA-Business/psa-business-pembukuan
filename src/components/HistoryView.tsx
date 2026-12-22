@@ -11,6 +11,7 @@ import {
   shiftMonthKey,
   toDateInputValue,
 } from '../utils/format';
+import { useBackLayer } from '../hooks/useBackLayer';
 
 interface HistoryViewProps {
   onOpenQuickEntry: (preset?: QuickEntryPreset) => void;
@@ -97,6 +98,8 @@ export function HistoryView({ onOpenQuickEntry }: HistoryViewProps) {
     setVoidTarget(null);
     setVoidReason('');
   };
+  useBackLayer(Boolean(voidTarget), () => setVoidTarget(null));
+
 
   return (
     <div className="space-y-5">
