@@ -36,12 +36,12 @@ export function ReloadScreen() {
 export function RecoveryScreen() {
   const { recovery, startEmptyFromRecovery } = useBookkeeping();
   const { notify } = useToast();
-  const restore = useRestorePicker(undefined, { onError: setErrorText });
   const [downloaded, setDownloaded] = useState(false);
   const [confirmEmpty, setConfirmEmpty] = useState(false);
   const [startingEmpty, setStartingEmpty] = useState(false);
-  // Error pemulihan harus tetap terlihat walau toast sudah hilang (layar ini darurat).
+  // Error pemulihan disimpan lokal agar tidak bergantung pada masa hidup toast.
   const [errorText, setErrorText] = useState<string | null>(null);
+  const restore = useRestorePicker(undefined, { onError: setErrorText });
   const raw = recovery?.raw;
 
   return (
