@@ -5,11 +5,14 @@ import { createBackupEnvelope, parseAndMigrateBookkeepingData } from './migratio
 export const STORAGE_KEY = 'psa_business_bookkeeping_v1';
 export const BACKUP_RAW_KEY = 'psa_business_bookkeeping_raw_corrupt';
 export const LAST_BACKUP_KEY = 'psa_business_last_backup_at';
+export const PRE_RESTORE_KEY = 'psa_business_before_restore';
 
 export interface LoadStorageResult {
   state: BookkeepingState;
   isFirstRun: boolean;
   notice?: { tone: 'warning' | 'error'; message: string };
+  /** Data asli tidak bisa dibaca: aplikasi tidak boleh menulis apa pun sampai pengguna memutuskan. */
+  recovery?: { raw: string | null; reason: string };
 }
 
 export function loadStateFromStorage(): LoadStorageResult {
@@ -31,10 +34,7 @@ export function loadStateFromStorage(): LoadStorageResult {
       return {
         state: createSampleState(),
         isFirstRun: false,
-        notice: {
-          tone: 'error',
-          message: `Data lokal lama tidak dapat dibaca (${migrated.error}). Salinan mentah disimpan aman di perangkat; gunakan tombol Pulihkan Cadangan jika Anda memiliki file JSON.`,
-        },
+        recovery: { raw, reason: migrated.error },
       };
     }
     return {
@@ -60,9 +60,9 @@ export function loadStateFromStorage(): LoadStorageResult {
     return {
       state: createSampleState(),
       isFirstRun: false,
-      notice: {
-        tone: 'error',
-        message: 'Penyimpanan lokal tidak dapat diakses atau rusak. Memuat tampilan sementara.',
+      recovery: {
+        raw,
+        reason: raw ? 'Isi file data rusak.' : 'Penyimpanan perangkat tidak dapat diakses.',
       },
     };
   }
@@ -94,6 +94,45 @@ export function readRawBackupFromStorage(): string | null {
   }
 }
 
+/** Menyimpan salinan mentah data asli. true hanya bila salinan benar-benar ada. */
+export function keepRawCopy(raw: string): boolean {
+  try {
+    if (localStorage.getItem(BACKUP_RAW_KEY) !== raw) localStorage.setItem(BACKUP_RAW_KEY, raw);
+    return localStorage.getItem(BACKUP_RAW_KEY) === raw;
+  } catch {
+    return false;
+  }
+}
+
+/** Salinan buku sebelum dipulihkan, untuk "Urungkan". */
+export function savePreRestore(state: BookkeepingState): boolean {
+  try {
+    localStorage.setItem(PRE_RESTORE_KEY, JSON.stringify(createBackupEnvelope(state)));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function readPreRestore(): { savedAt: string; state: BookkeepingState } | null {
+  try {
+    const raw = localStorage.getItem(PRE_RESTORE_KEY);
+    if (!raw) return null;
+    const result = parseAndMigrateBookkeepingData(JSON.parse(raw) as unknown);
+    return result.ok ? { savedAt: result.data.savedAt, state: result.data.state } : null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearPreRestore(): void {
+  try {
+    localStorage.removeItem(PRE_RESTORE_KEY);
+  } catch {
+    // diabaikan
+  }
+}
+
 export function readLastBackupDate(): string | null {
   try {
     return localStorage.getItem(LAST_BACKUP_KEY);
@@ -116,6 +155,7 @@ export function wipeAllLocalData(): void {
     STORAGE_KEY,
     BACKUP_RAW_KEY,
     LAST_BACKUP_KEY,
+    PRE_RESTORE_KEY,
     'psa_business_pin_v1',
     'psa_business_pin_attempts_v1',
   ];

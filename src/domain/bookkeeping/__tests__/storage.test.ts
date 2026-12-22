@@ -16,7 +16,8 @@ afterEach(() => vi.unstubAllGlobals());
 describe('loadStateFromStorage saat data rusak', () => {
   it.each(['{"terpotong":', '{"bukan":"buku"}'])('menyimpan salinan mentah: %s', (raw) => {
     const map = stubStorage(raw);
-    expect(loadStateFromStorage().notice?.tone).toBe('error');
+    expect(loadStateFromStorage().recovery?.raw).toBe(raw);
     expect(map.get(BACKUP_RAW_KEY)).toBe(raw);
+    expect(map.get(STORAGE_KEY)).toBe(raw);
   });
 });

@@ -29,12 +29,17 @@ import {
   parseAndMigrateBookkeepingData,
 } from '../domain/bookkeeping/migrations';
 import {
+  clearPreRestore,
+  keepRawCopy,
+  readPreRestore,
+  savePreRestore,
   STORAGE_KEY,
   loadStateFromStorage,
   markBackupDone,
   readLastBackupDate,
   saveStateToStorage,
 } from '../domain/bookkeeping/storage';
+import { writeEntryDraft } from '../utils/entryDraft';
 import { ToastAction, useToast } from './ToastContext';
 
 export interface BookkeepingDerived {
@@ -117,10 +122,19 @@ interface BookkeepingContextValue {
   exportTransactionsCSV: (monthFilter?: string) => void;
   exportBackupJSON: () => void;
   shareBackupJSON: () => Promise<void>;
-  importBackupJSON: (jsonText: string) => { ok: boolean; error?: string };
+  /** Mengganti seluruh buku dengan cadangan yang sudah dikonfirmasi. */
+  restoreBackup: (next: BookkeepingState) => { ok: boolean; error?: string };
+  preRestoreAt: string | null;
+  undoRestore: () => void;
+  /** Terisi bila data asli tidak bisa dibaca (mode pemulihan). */
+  recovery: { raw: string | null; reason: string } | null;
+  /** Keluar dari mode pemulihan dengan buku kosong. */
+  startEmptyFromRecovery: (rawDownloaded: boolean) => { ok: boolean; error?: string };
   loadSampleData: () => void;
   resetToEmpty: () => void;
 }
+
+const STALE_MESSAGE = 'Buku ini diubah di tab lain. Muat ulang dulu; isian ini belum disimpan.';
 
 const BookkeepingContext = createContext<BookkeepingContextValue | null>(null);
 
@@ -141,6 +155,9 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
   const [externalChange, setExternalChange] = useState(false);
   const externalChangeRef = useRef(false);
   const initNoticeShownRef = useRef(false);
+  const [recovery, setRecovery] = useState(initialRef.current.recovery ?? null);
+  const recoveryRef = useRef(recovery);
+  const [preRestoreAt, setPreRestoreAt] = useState<string | null>(() => readPreRestore()?.savedAt ?? null);
 
   // Surface migration / corrupt-storage notices once on mount
   useEffect(() => {
@@ -156,7 +173,8 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
   // Deteksi buku yang sama dibuka & diubah di tab/jendela lain.
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
-      if (e.key === STORAGE_KEY && e.newValue !== null) {
+      // Termasuk penghapusan data dari tab lain (key null = seluruh penyimpanan dikosongkan).
+      if (e.key === STORAGE_KEY || e.key === null) {
         externalChangeRef.current = true;
         setExternalChange(true);
       }
@@ -167,7 +185,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
 
   // Persist safely (skip writing until first-run choice is made so reload keeps onboarding visible)
   useEffect(() => {
-    if (isFirstRun) return;
+    if (isFirstRun || recoveryRef.current) return;
     // Jangan menimpa data yang baru disimpan dari tab lain.
     if (externalChangeRef.current) return;
     const res = saveStateToStorage(state);
@@ -178,10 +196,15 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
       setStorageWarning(null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state, isFirstRun]);
+  }, [state, isFirstRun, recovery]);
 
   const dispatch = useCallback(
     (action: BookkeepingAction): { ok: boolean; error?: string; createdId?: string } => {
+      // Jangan pernah menyatakan "tersimpan" bila penyimpanan sedang dihentikan.
+      if (externalChangeRef.current) {
+        notify(STALE_MESSAGE, 'error');
+        return { ok: false, error: STALE_MESSAGE };
+      }
       const result = applyBookkeepingAction(stateRef.current, action);
       if (result.feedback.ok) {
         stateRef.current = result.state;
@@ -493,44 +516,79 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
     setIsFirstRun(false);
   }, []);
 
-  const importBackupJSON = useCallback(
-    (jsonText: string): { ok: boolean; error?: string } => {
-      try {
-        const parsedJson = JSON.parse(jsonText) as unknown;
-        const result = parseAndMigrateBookkeepingData(parsedJson);
-        if (!result.ok) {
-          notify(result.error, 'error');
-          return { ok: false, error: result.error };
-        }
-        const restoredState: BookkeepingState = {
-          ...result.data.state,
-          usingSampleData: false,
-        };
-        dispatch({ type: 'state/replace', state: restoredState });
-        notify(
-          result.migratedFrom !== undefined
-            ? `Cadangan v${result.migratedFrom} berhasil dimigrasi & dipulihkan ke format terbaru.`
-            : 'Data cadangan berhasil divalidasi & dipulihkan.'
-        );
-        return { ok: true };
-      } catch {
-        const msg = 'File cadangan bukan JSON valid atau rusak.';
-        notify(msg, 'error');
-        return { ok: false, error: msg };
-      }
+  const leaveRecovery = useCallback((rawDownloaded: boolean): { ok: boolean; error?: string } => {
+    const current = recoveryRef.current;
+    if (current?.raw && !keepRawCopy(current.raw) && !rawDownloaded) {
+      return { ok: false, error: 'Salinan data asli belum aman. Tekan "Unduh data asli" terlebih dahulu.' };
+    }
+    recoveryRef.current = null;
+    setRecovery(null);
+    return { ok: true };
+  }, []);
+
+  const replaceBook = useCallback(
+    (next: BookkeepingState) => {
+      writeEntryDraft(null);
+      dispatch({ type: 'state/replace', state: next });
     },
-    [dispatch, notify]
+    [dispatch]
+  );
+
+  const restoreBackup = useCallback(
+    (next: BookkeepingState): { ok: boolean; error?: string } => {
+      if (externalChangeRef.current) return { ok: false, error: STALE_MESSAGE };
+      if (recoveryRef.current) {
+        // Di mode pemulihan yang tampil hanyalah data contoh, jadi yang disimpan adalah data asli mentah.
+        const left = leaveRecovery(false);
+        if (!left.ok) {
+          notify(left.error!, 'error');
+          return left;
+        }
+      } else if (!isFirstRun) {
+        if (!savePreRestore(stateRef.current)) {
+          const error = 'Penyimpanan tidak cukup untuk menyimpan salinan data sekarang. Pemulihan dibatalkan.';
+          notify(error, 'error');
+          return { ok: false, error };
+        }
+        setPreRestoreAt(new Date().toISOString());
+      }
+      replaceBook(next);
+      notify('Cadangan berhasil dipulihkan.');
+      return { ok: true };
+    },
+    [isFirstRun, leaveRecovery, notify, replaceBook]
+  );
+
+  const undoRestore = useCallback(() => {
+    const previous = readPreRestore();
+    if (!previous) {
+      notify('Salinan sebelum pemulihan tidak tersedia.', 'error');
+      return;
+    }
+    replaceBook(previous.state);
+    clearPreRestore();
+    setPreRestoreAt(null);
+    notify('Data sebelum pemulihan sudah dikembalikan.');
+  }, [notify, replaceBook]);
+
+  const startEmptyFromRecovery = useCallback(
+    (rawDownloaded: boolean) => {
+      const left = leaveRecovery(rawDownloaded);
+      if (left.ok) replaceBook(createEmptyState());
+      return left;
+    },
+    [leaveRecovery, replaceBook]
   );
 
   const loadSampleData = useCallback(() => {
-    dispatch({ type: 'state/replace', state: createSampleState() });
+    replaceBook(createSampleState());
     notify('Data contoh retail & perawatan perhiasan berhasil dimuat.');
-  }, [dispatch, notify]);
+  }, [replaceBook, notify]);
 
   const resetToEmpty = useCallback(() => {
-    dispatch({ type: 'state/replace', state: createEmptyState() });
+    replaceBook(createEmptyState());
     notify('Buku kas dikosongkan. Anda siap memulai pencatatan usaha yang baru.');
-  }, [dispatch, notify]);
+  }, [replaceBook, notify]);
 
   const value = useMemo<BookkeepingContextValue>(
     () => ({
@@ -570,7 +628,11 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
       exportTransactionsCSV,
       exportBackupJSON,
       shareBackupJSON,
-      importBackupJSON,
+      restoreBackup,
+      preRestoreAt,
+      undoRestore,
+      recovery,
+      startEmptyFromRecovery,
       loadSampleData,
       resetToEmpty,
     }),
@@ -611,7 +673,11 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
       exportTransactionsCSV,
       exportBackupJSON,
       shareBackupJSON,
-      importBackupJSON,
+      restoreBackup,
+      preRestoreAt,
+      undoRestore,
+      recovery,
+      startEmptyFromRecovery,
       loadSampleData,
       resetToEmpty,
     ]

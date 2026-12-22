@@ -1,10 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Download, RotateCcw, Share2, Upload, X } from 'lucide-react';
 import { useBookkeeping } from '../context/BookkeepingContext';
 import { useModalA11y } from '../hooks/useModalA11y';
 import { canShareFiles, formatDateID, toDateInputValue } from '../utils/format';
 import { PinSettings } from './PinSettings';
 import { ConfirmDialog } from './ConfirmDialog';
+import { useRestorePicker } from './useRestorePicker';
 
 interface SettingsModalProps {
   open: boolean;
@@ -18,7 +19,8 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
     updateBusinessName,
     exportBackupJSON,
     shareBackupJSON,
-    importBackupJSON,
+    preRestoreAt,
+    undoRestore,
     exportTransactionsCSV,
     loadSampleData,
     resetToEmpty,
@@ -27,8 +29,12 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
   const [nameInput, setNameInput] = useState(state.businessName);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [showSampleConfirm, setShowSampleConfirm] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
-  const panelRef = useModalA11y(open && !showResetConfirm && !showSampleConfirm, onClose);
+  const [showUndoConfirm, setShowUndoConfirm] = useState(false);
+  const restore = useRestorePicker(onClose);
+  const panelRef = useModalA11y(
+    open && !showResetConfirm && !showSampleConfirm && !showUndoConfirm && !restore.confirming,
+    onClose
+  );
 
   useEffect(() => {
     if (open) setNameInput(state.businessName);
@@ -39,17 +45,6 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
   const handleSaveName = (e: React.FormEvent) => {
     e.preventDefault();
     updateBusinessName(nameInput);
-  };
-
-  const handleFileImport = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      importBackupJSON(String(reader.result || ''));
-    };
-    reader.readAsText(file);
-    e.target.value = '';
   };
 
   return (
@@ -146,7 +141,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
               </button>
               <button
                 type="button"
-                onClick={() => fileRef.current?.click()}
+                onClick={restore.openPicker}
                 className="inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg border border-[#D3D0C5] bg-white px-4 py-2.5 text-sm font-medium text-[#14171A] hover:bg-[#F6F6F3]"
               >
                 <Upload className="h-4 w-4" />
@@ -160,14 +155,16 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                 <Download className="h-4 w-4" />
                 Ekspor CSV
               </button>
-              <input
-                ref={fileRef}
-                type="file"
-                accept=".json,application/json"
-                onChange={handleFileImport}
-                className="hidden"
-              />
             </div>
+            {preRestoreAt && (
+              <button
+                type="button"
+                onClick={() => setShowUndoConfirm(true)}
+                className="mt-3 text-xs font-semibold text-[#0F5C4D] underline underline-offset-2"
+              >
+                Kembalikan data sebelum pemulihan
+              </button>
+            )}
           </div>
 
           <PinSettings />
@@ -195,6 +192,22 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
           </div>
         </div>
       </div>
+
+      {restore.picker}
+
+      <ConfirmDialog
+        open={showUndoConfirm}
+        title="Kembalikan data sebelum pemulihan?"
+        description="Catatan yang dibuat setelah pemulihan akan hilang. Cadangkan dulu jika ada yang penting."
+        confirmLabel="Ya, Kembalikan"
+        destructive
+        onConfirm={() => {
+          undoRestore();
+          setShowUndoConfirm(false);
+          onClose();
+        }}
+        onCancel={() => setShowUndoConfirm(false)}
+      />
 
       <ConfirmDialog
         open={showResetConfirm}
