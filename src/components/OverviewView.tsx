@@ -182,7 +182,14 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
             onClick={() => onStartRecord({ kind: 'keluar', category: 'Belanja Stok Barang', subcategory: 'Stok Cincin & Gelang' })}
             className="whitespace-nowrap rounded-lg border border-[#D3D0C5] bg-white px-3.5 py-2.5 text-sm font-medium text-[#14171A] hover:border-[#0F5C4D] hover:text-[#0F5C4D]"
           >
-            + Uang Keluar
+            + Belanja Stok
+          </button>
+          <button
+            type="button"
+            onClick={() => onStartRecord({ kind: 'keluar', category: 'Operasional Toko', subcategory: 'Listrik & Air' })}
+            className="whitespace-nowrap rounded-lg border border-[#D3D0C5] bg-white px-3.5 py-2.5 text-sm font-medium text-[#14171A] hover:border-[#0F5C4D] hover:text-[#0F5C4D]"
+          >
+            + Listrik &amp; Air
           </button>
           <button
             type="button"

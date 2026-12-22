@@ -34,6 +34,7 @@ import { RecoveryScreen, ReloadScreen } from './components/BlockingScreens';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { IS_PREVIEW } from './utils/namespace';
 import { useBackLayer } from './hooks/useBackLayer';
+import { useKeyboardOpen } from './hooks/useKeyboardOpen';
 
 type RealTab = Exclude<ViewTab, 'aset'>;
 
@@ -147,6 +148,7 @@ function initialTab(): RealTab {
 function AppShell() {
   const { state, storageWarning, isFirstRun, exportBackupJSON } = useBookkeeping();
   const derived = useBookkeepingDerived();
+  const keyboardOpen = useKeyboardOpen();
   const { pinEnabled, lockNow } = useLock();
   const { toasts, dismissToast } = useToast();
   // Halaman aktif beserta jejaknya, agar tombol Kembali HP mundur ke halaman sebelumnya.
@@ -348,7 +350,7 @@ function AppShell() {
       </aside>
 
       {/* Area utama */}
-      <div className="flex min-w-0 flex-1 flex-col pb-28 lg:pb-10">
+      <div className={`flex min-w-0 flex-1 flex-col lg:pb-10 ${keyboardOpen ? 'pb-4' : 'pb-28'}`}>
         <header className="sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-[#E4E2DA] bg-[#F6F6F3]/95 px-4 py-3.5 backdrop-blur-sm sm:px-8">
           <div className="flex min-w-0 items-center gap-2 text-sm">
             <span className="shrink-0 font-display font-bold tracking-tight text-[#14171A] lg:font-medium lg:text-[#5A6169]">
@@ -430,7 +432,13 @@ function AppShell() {
           )}
           {activeTab === 'riwayat' && <HistoryView onOpenQuickEntry={handleHistoryAction} />}
           {activeTab === 'catat' && (
-            <RecordView preset={recordPreset} onClearPreset={clearRecordPreset} onNavigate={navigate} />
+            <RecordView
+              preset={recordPreset}
+              onClearPreset={clearRecordPreset}
+              onNavigate={navigate}
+              onOpenSettings={() => setSettingsOpen(true)}
+              keyboardOpen={keyboardOpen}
+            />
           )}
           {section && <AssetsView key={section} section={section} />}
           {activeTab === 'laporan' && <ReportsView />}
@@ -443,7 +451,9 @@ function AppShell() {
       {/* Navigasi bawah HP: Catat di tengah agar mudah dijangkau ibu jari */}
       <nav
         aria-label="Navigasi utama seluler"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 items-center border-t border-[#E4E2DA] bg-white px-1 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] lg:hidden"
+        className={`fixed inset-x-0 bottom-0 z-30 items-center border-t border-[#E4E2DA] bg-white px-1 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] lg:hidden ${
+          keyboardOpen ? 'hidden' : 'grid grid-cols-5'
+        }`}
       >
         {MOBILE_NAV.map((id) => {
           const item = NAV[id];
