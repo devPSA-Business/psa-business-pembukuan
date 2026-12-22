@@ -523,7 +523,14 @@ function AppShell() {
         }}
       />
 
-      <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <SettingsModal
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        onOpenStock={() => {
+          setSettingsOpen(false);
+          navigate('stok');
+        }}
+      />
 
       <OnboardingModal />
 

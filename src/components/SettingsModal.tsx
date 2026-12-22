@@ -12,9 +12,10 @@ import { useRestorePicker } from './useRestorePicker';
 interface SettingsModalProps {
   open: boolean;
   onClose: () => void;
+  onOpenStock?: () => void;
 }
 
-export function SettingsModal({ open, onClose }: SettingsModalProps) {
+export function SettingsModal({ open, onClose, onOpenStock }: SettingsModalProps) {
   const {
     state,
     lastBackupAt,
@@ -34,7 +35,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
   const [showSampleConfirm, setShowSampleConfirm] = useState(false);
   const [showUndoConfirm, setShowUndoConfirm] = useState(false);
   const [undoing, setUndoing] = useState(false);
-  const mergePicker = useRestorePicker(onClose, { mode: 'merge' });
+  const mergePicker = useRestorePicker(onClose, { mode: 'merge', onOpenStock });
   const restore = useRestorePicker(onClose, { mode: 'replace' });
   const bookKB = readBookSizeKB();
   const [stray, setStray] = useState(readStrayCopy);
