@@ -2,6 +2,7 @@ import { BookkeepingState } from '../../types/bookkeeping';
 import { storageKey } from '../../utils/namespace';
 import { createSampleState } from '../../data/seedData';
 import { createBackupEnvelope, parseAndMigrateBookkeepingData } from './migrations';
+import * as book from './bookStore';
 
 export const STORAGE_KEY = storageKey('bookkeeping_v1');
 export const BACKUP_RAW_KEY = storageKey('bookkeeping_raw_corrupt');
@@ -20,7 +21,7 @@ export interface LoadStorageResult {
 export function loadStateFromStorage(): LoadStorageResult {
   let raw: string | null = null;
   try {
-    raw = localStorage.getItem(STORAGE_KEY);
+    raw = book.getItem(STORAGE_KEY);
     if (!raw) {
       return { state: createSampleState(), isFirstRun: true };
     }
@@ -73,7 +74,7 @@ export function loadStateFromStorage(): LoadStorageResult {
 export function saveStateToStorage(state: BookkeepingState): { ok: true } | { ok: false; error: string } {
   try {
     const envelope = createBackupEnvelope(state);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(envelope));
+    book.setItem(STORAGE_KEY, JSON.stringify(envelope));
     return { ok: true };
   } catch (err) {
     const isQuota =
@@ -90,7 +91,7 @@ export function saveStateToStorage(state: BookkeepingState): { ok: true } | { ok
 
 export function readRawBackupFromStorage(): string | null {
   try {
-    return localStorage.getItem(STORAGE_KEY) || localStorage.getItem(BACKUP_RAW_KEY);
+    return book.getItem(STORAGE_KEY) || localStorage.getItem(BACKUP_RAW_KEY);
   } catch {
     return null;
   }
@@ -109,7 +110,7 @@ export function keepRawCopy(raw: string): boolean {
 /** Salinan buku sebelum dipulihkan, untuk "Urungkan". */
 export function savePreRestore(state: BookkeepingState): boolean {
   try {
-    localStorage.setItem(PRE_RESTORE_KEY, JSON.stringify(createBackupEnvelope(state)));
+    book.setItem(PRE_RESTORE_KEY, JSON.stringify(createBackupEnvelope(state)));
     return true;
   } catch {
     return false;
@@ -118,7 +119,7 @@ export function savePreRestore(state: BookkeepingState): boolean {
 
 export function readPreRestore(): { savedAt: string; state: BookkeepingState } | null {
   try {
-    const raw = localStorage.getItem(PRE_RESTORE_KEY);
+    const raw = book.getItem(PRE_RESTORE_KEY);
     if (!raw) return null;
     const result = parseAndMigrateBookkeepingData(JSON.parse(raw) as unknown);
     return result.ok ? { savedAt: result.data.savedAt, state: result.data.state } : null;
@@ -129,7 +130,7 @@ export function readPreRestore(): { savedAt: string; state: BookkeepingState } |
 
 export function clearPreRestore(): void {
   try {
-    localStorage.removeItem(PRE_RESTORE_KEY);
+    book.removeItem(PRE_RESTORE_KEY);
   } catch {
     // diabaikan
   }
@@ -180,26 +181,20 @@ export function wipeAllLocalData(): void {
   ];
   for (const key of keys) {
     try {
-      localStorage.removeItem(key);
+      book.removeItem(key);
     } catch {
       // diabaikan
     }
   }
 }
 
-/** Perkiraan batas localStorage; batas asli berbeda antar browser. */
-export const STORAGE_LIMIT_CHARS = 5_200_000;
-
-/** Persen pemakaian, termasuk salinan pengaman dan data lain di alamat yang sama. null bila tak terbaca. */
-export function readStorageUsagePercent(): number | null {
+/** Ukuran buku tersimpan dalam KB (perkiraan). null bila tak terbaca. */
+export function readBookSizeKB(): number | null {
   try {
-    let used = 0;
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (key !== null) used += key.length + (localStorage.getItem(key)?.length ?? 0);
-    }
-    return Math.min(100, Math.round((used / STORAGE_LIMIT_CHARS) * 100));
+    return Math.ceil((book.getItem(STORAGE_KEY)?.length ?? 0) / 1024);
   } catch {
     return null;
   }
 }
+
+export const initStorage = (): Promise<void> => book.initBookStore([STORAGE_KEY, PRE_RESTORE_KEY]);

@@ -152,6 +152,8 @@ interface BookkeepingContextValue {
 
 const STALE_MESSAGE = 'Buku ini diubah di tab lain. Muat ulang dulu; isian ini belum disimpan.';
 
+import { watchBookStore } from '../domain/bookkeeping/bookStore';
+
 const BookkeepingContext = createContext<BookkeepingContextValue | null>(null);
 
 export function BookkeepingProvider({ children }: { children: React.ReactNode }) {
@@ -197,8 +199,22 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
       }
     };
     window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
-  }, []);
+    const unwatch = watchBookStore({
+      external: () => {
+        externalChangeRef.current = true;
+        setExternalChange(true);
+      },
+      error: () => {
+        const message = 'Gagal menyimpan data ke perangkat ini. Segera unduh cadangan JSON di Pengaturan.';
+        setStorageWarning(message);
+        notify(message, 'error');
+      },
+    });
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      unwatch();
+    };
+  }, [notify]);
 
   // Persist safely (skip writing until first-run choice is made so reload keeps onboarding visible)
   useEffect(() => {

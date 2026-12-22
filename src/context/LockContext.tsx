@@ -7,6 +7,7 @@ import {
   setPin as storePin,
   verifyPin,
 } from '../domain/security/pin';
+import { flushBookStore } from '../domain/bookkeeping/bookStore';
 import { wipeAllLocalData } from '../domain/bookkeeping/storage';
 
 /** Aplikasi terkunci lagi bila ditinggalkan (layar mati / pindah aplikasi) selama ini. */
@@ -76,7 +77,7 @@ export function LockProvider({ children }: { children: React.ReactNode }) {
 
   const wipeEverythingAndReload = useCallback(() => {
     wipeAllLocalData();
-    window.location.reload();
+    void flushBookStore().then(() => window.location.reload());
   }, []);
 
   const lockoutSeconds = useCallback(() => lockoutSecondsLeft(), []);
