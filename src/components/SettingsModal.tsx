@@ -38,6 +38,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
   const restore = useRestorePicker(onClose, { mode: 'replace' });
   const bookKB = readBookSizeKB();
   const [stray, setStray] = useState(readStrayCopy);
+  const [strayDownloaded, setStrayDownloaded] = useState(false);
   const panelRef = useModalA11y(
     open &&
       !showResetConfirm &&
@@ -142,18 +143,23 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                 <div className="mt-2 flex flex-wrap gap-2">
                   <button
                     type="button"
-                    onClick={() => downloadFile(stray, 'psa-business-catatan-versi-lama.json', 'application/json')}
+                    onClick={() => {
+                      downloadFile(stray, 'psa-business-catatan-versi-lama.json', 'application/json');
+                      setStrayDownloaded(true);
+                    }}
                     className="min-h-11 rounded-lg bg-[#0F5C4D] px-4 font-semibold text-white"
                   >
                     Unduh catatan lama
                   </button>
                   <button
                     type="button"
+                    disabled={!strayDownloaded}
                     onClick={() => {
                       dismissStrayCopy();
                       setStray(null);
+                      setStrayDownloaded(false);
                     }}
-                    className="min-h-11 rounded-lg border border-[#D3D0C5] bg-white px-4 text-[#14171A]"
+                    className="min-h-11 rounded-lg border border-[#D3D0C5] bg-white px-4 text-[#14171A] disabled:cursor-not-allowed disabled:opacity-45"
                   >
                     Sudah digabung
                   </button>

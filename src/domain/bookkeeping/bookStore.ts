@@ -175,7 +175,12 @@ export const readStrayCopy = (): string | null => stray;
 /** Dipanggil setelah pemilik menyatakan salinan lama sudah digabung. */
 export function dismissStrayCopy(): void {
   if (stray === null) return;
-  localStorage.setItem(MARKER, fingerprint(stray));
+  try {
+    localStorage.setItem(MARKER, fingerprint(stray));
+  } catch {
+    // Biarkan peringatan tetap tampil bila penanda belum bisa disimpan.
+    return;
+  }
   stray = null;
 }
 
