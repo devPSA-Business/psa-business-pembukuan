@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useBookkeeping } from '../context/BookkeepingContext';
 import { useToast } from '../context/ToastContext';
 import { downloadFile, toDateInputValue } from '../utils/format';
@@ -35,19 +35,14 @@ export function ReloadScreen() {
 
 export function RecoveryScreen() {
   const { recovery, startEmptyFromRecovery } = useBookkeeping();
-  const { toasts, notify } = useToast();
-  const restore = useRestorePicker();
+  const { notify } = useToast();
+  const restore = useRestorePicker(undefined, { onError: setErrorText });
   const [downloaded, setDownloaded] = useState(false);
   const [confirmEmpty, setConfirmEmpty] = useState(false);
   const [startingEmpty, setStartingEmpty] = useState(false);
   // Error pemulihan harus tetap terlihat walau toast sudah hilang (layar ini darurat).
   const [errorText, setErrorText] = useState<string | null>(null);
   const raw = recovery?.raw;
-
-  useEffect(() => {
-    const latestError = [...toasts].reverse().find((t) => t.tone === 'error');
-    if (latestError) setErrorText(latestError.text);
-  }, [toasts]);
 
   return (
     <Screen title="Data tidak bisa dibaca">
@@ -111,7 +106,10 @@ export function RecoveryScreen() {
           void startEmptyFromRecovery(downloaded)
             .then((result) => {
               if (result.ok) setConfirmEmpty(false);
-              else if (result.error) notify(result.error, 'error');
+              else if (result.error) {
+                setErrorText(result.error);
+                notify(result.error, 'error');
+              }
             })
             .finally(() => setStartingEmpty(false));
         }}
