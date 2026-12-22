@@ -15,6 +15,8 @@ export interface RestorePickerOptions {
   mode?: 'replace' | 'merge';
   /** Dipanggil bila pengguna ingin memeriksa stok setelah penggabungan. */
   onOpenStock?: () => void;
+  /** Simpan error pada layar pemulihan yang harus tetap terlihat. */
+  onError?: (message: string) => void;
 }
 
 const STOCK_FOLLOW_UP_CODES = new Set(['stock_corrected', 'multi_device_stock', 'negative_stock']);
@@ -24,6 +26,7 @@ export function useRestorePicker(onRestored?: () => void, options: RestorePicker
   const mode = options.mode ?? 'replace';
   const { state, recovery, restoreBackup, mergeBackup } = useBookkeeping();
   const { notify } = useToast();
+  const onError = options.onError;
   const inputRef = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [busy, setBusy] = useState(false);
@@ -56,6 +59,8 @@ export function useRestorePicker(onRestored?: () => void, options: RestorePicker
         } else {
           onRestored?.();
         }
+      } else if (res.error) {
+        onError?.(res.error);
       }
     } finally {
       setBusy(false);
@@ -70,6 +75,8 @@ export function useRestorePicker(onRestored?: () => void, options: RestorePicker
       if (result.ok) {
         setPending(null);
         onRestored?.();
+      } else if (result.error) {
+        onError?.(result.error);
       }
     } finally {
       setBusy(false);
@@ -84,9 +91,16 @@ export function useRestorePicker(onRestored?: () => void, options: RestorePicker
     reader.onload = () => {
       const result = readBackupText(String(reader.result || ''));
       if (result.ok) setPending(result);
-      else notify(result.error, 'error');
+      else {
+        notify(result.error, 'error');
+        onError?.(result.error);
+      }
     };
-    reader.onerror = () => notify('File tidak bisa dibaca.', 'error');
+    reader.onerror = () => {
+      const message = 'File tidak bisa dibaca.';
+      notify(message, 'error');
+      onError?.(message);
+    };
     reader.readAsText(file);
   };
 
