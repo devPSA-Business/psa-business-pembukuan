@@ -126,9 +126,11 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
     if (ok) setShowModal(false);
   };
 
+  const [search, setSearch] = useState('');
   const visibleInventory = inventory
     .filter(isActiveRecord)
-    .filter((item) => (groupFilter === 'semua' ? true : item.group === groupFilter));
+    .filter((item) => (groupFilter === 'semua' ? true : item.group === groupFilter))
+    .filter((item) => `${item.name} ${item.sku ?? ''}`.toLowerCase().includes(search.trim().toLowerCase()));
   useBackLayer(showModal, () => setShowModal(false));
 
 
@@ -158,17 +160,26 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
         ))}
       </div>
 
+      <input
+        type="search"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        placeholder="Cari nama atau kode barang"
+        aria-label="Cari barang"
+        className="w-full rounded-lg border border-[#D3D0C5] bg-white px-3.5 py-2.5 text-base"
+      />
+
       <div className="overflow-hidden rounded-xl border border-[#E4E2DA] bg-white">
         {visibleInventory.length === 0 ? (
           <div className="px-6 py-12 text-center">
-            <p className="text-sm font-medium text-[#14171A]">Belum ada data stok di kelompok ini</p>
+            <p className="text-sm font-medium text-[#14171A]">{search.trim() ? 'Barang tidak ditemukan' : 'Belum ada data stok di kelompok ini'}</p>
             <p className="mt-1 text-xs text-[#5A6169]">
               Tambahkan barang paling penting dulu secara bertahap.
             </p>
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[700px] border-collapse text-left">
+            <table className="kartu-hp kartu-stok w-full min-w-[700px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-[#E4E2DA] bg-[#FAF9F6] text-xs font-medium text-[#5A6169]">
                   <th className="px-5 py-3">Barang / Bahan</th>

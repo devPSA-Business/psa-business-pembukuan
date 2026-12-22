@@ -82,3 +82,29 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* Kenyamanan HP: teks lebih besar, area ketuk 44 px, tabel menjadi kartu. */
+@media (max-width: 639px) {
+  :root { --text-xs: 0.875rem; }
+  .text-\[10px\], .text-\[11px\] { font-size: 0.875rem; }
+  button, select, summary, input:not([type="checkbox"]):not([type="radio"]) { min-height: 44px; }
+  button { min-width: 44px; }
+  .ketuk-kecil { min-height: 0; min-width: 0; position: relative; }
+  .ketuk-kecil::after { content: ""; position: absolute; inset: -12px; }
+
+  table.kartu-hp { display: block; min-width: 0; }
+  .kartu-hp thead { display: none; }
+  .kartu-hp tbody { display: block; }
+  .kartu-hp tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px 16px; }
+  .kartu-hp td { display: block; padding: 0; min-width: 0; white-space: normal; text-align: left; overflow-wrap: anywhere; }
+
+  .kartu-riwayat td:nth-child(1) { grid-area: 2 / 1; }
+  .kartu-riwayat td:nth-child(2) { grid-area: 1 / 1; }
+  .kartu-riwayat td:nth-child(3) { grid-area: 2 / 2; text-align: right; }
+  .kartu-riwayat td:nth-child(4) { grid-area: 1 / 2; text-align: right; white-space: nowrap; }
+  .kartu-riwayat td:nth-child(5) { grid-column: 1 / -1; }
+
+  .kartu-stok td:nth-child(1), .kartu-stok td:nth-child(2), .kartu-stok td:nth-child(5) { grid-column: 1 / -1; }
+  .kartu-stok td:nth-child(3)::before { content: "Modal: "; }
+  .kartu-stok td:nth-child(4)::before { content: "Nilai: "; }
+}
