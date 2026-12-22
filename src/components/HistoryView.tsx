@@ -32,6 +32,11 @@ export function HistoryView({ onOpenQuickEntry }: HistoryViewProps) {
   const [voidTarget, setVoidTarget] = useState<Transaction | null>(null);
   const [voidReason, setVoidReason] = useState('');
 
+  // Tampilkan bertahap; kembali ke 50 baris setiap kali saringan berubah.
+  const filterKey = [query, period, kindFilter, accountFilter, showVoided].join('|');
+  const [page, setPage] = useState({ key: filterKey, limit: 50 });
+  const limit = page.key === filterKey ? page.limit : 50;
+
   const today = toDateInputValue();
   const thisMonth = monthKeyOf(today);
   const prevMonth = shiftMonthKey(thisMonth, -1);
@@ -263,7 +268,7 @@ export function HistoryView({ onOpenQuickEntry }: HistoryViewProps) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E4E2DA]">
-                {filtered.map((tx) => {
+                {filtered.slice(0, limit).map((tx) => {
                   const locked = isMonthClosed(monthKeyOf(tx.date));
                   const isPositive = tx.kind === 'masuk' || tx.kind === 'modal';
                   const isNeutral = tx.kind === 'transfer';
@@ -349,6 +354,15 @@ export function HistoryView({ onOpenQuickEntry }: HistoryViewProps) {
                 })}
               </tbody>
             </table>
+        {filtered.length > limit && (
+          <button
+            type="button"
+            onClick={() => setPage({ key: filterKey, limit: limit + 50 })}
+            className="min-h-11 w-full border-t border-[#E4E2DA] text-sm font-semibold text-[#0F5C4D]"
+          >
+            Muat lagi ({filtered.length - limit} tersisa)
+          </button>
+        )}
           </div>
         )}
       </div>
