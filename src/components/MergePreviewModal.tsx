@@ -8,6 +8,7 @@ interface MergePreviewModalProps {
   open: boolean;
   savedAt: string | null;
   result: MergeResult | null;
+  busy?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -16,11 +17,13 @@ export function MergePreviewModal({
   open,
   savedAt,
   result,
+  busy = false,
   onConfirm,
   onCancel,
 }: MergePreviewModalProps) {
   const [ackClockSkew, setAckClockSkew] = useState(false);
   const panelRef = useModalA11y(open, () => {
+    if (busy) return;
     setAckClockSkew(false);
     onCancel();
   });
@@ -55,9 +58,10 @@ export function MergePreviewModal({
     masterNew +
     masterUpdated;
 
-  const confirmDisabled = hasErrors || (hasClockSkew && !ackClockSkew);
+  const confirmDisabled = busy || hasErrors || (hasClockSkew && !ackClockSkew);
 
   const handleClose = () => {
+    if (busy) return;
     setAckClockSkew(false);
     onCancel();
   };
@@ -223,7 +227,8 @@ export function MergePreviewModal({
           <button
             type="button"
             onClick={handleClose}
-            className="whitespace-nowrap rounded-lg border border-[#D3D0C5] bg-white px-4 py-2 text-sm font-medium text-[#14171A] hover:bg-[#F6F6F3]"
+            disabled={busy}
+            className="whitespace-nowrap rounded-lg border border-[#D3D0C5] bg-white px-4 py-2 text-sm font-medium text-[#14171A] hover:bg-[#F6F6F3] disabled:cursor-not-allowed disabled:opacity-45"
           >
             Batal
           </button>
@@ -233,7 +238,7 @@ export function MergePreviewModal({
             disabled={confirmDisabled}
             className="whitespace-nowrap rounded-lg bg-[#0F5C4D] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0B473B] disabled:cursor-not-allowed disabled:opacity-45"
           >
-            Terapkan Penggabungan
+            {busy ? 'Menyimpan...' : 'Terapkan Penggabungan'}
           </button>
         </div>
       </div>

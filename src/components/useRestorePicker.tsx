@@ -21,6 +21,35 @@ export function useRestorePicker(onRestored?: () => void, options: RestorePicker
   const { notify } = useToast();
   const inputRef = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState<Pending | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const handleMergeConfirm = async () => {
+    if (!mergeResult || mergeResult.hasErrors || busy) return;
+    setBusy(true);
+    try {
+      const res = await mergeBackup(mergeResult.mergedState);
+      if (res.ok) {
+        setPending(null);
+        onRestored?.();
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRestoreConfirm = async () => {
+    if (!pending || busy) return;
+    setBusy(true);
+    try {
+      const result = await restoreBackup(pending.state);
+      if (result.ok) {
+        setPending(null);
+        onRestored?.();
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const onChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -64,12 +93,8 @@ export function useRestorePicker(onRestored?: () => void, options: RestorePicker
           open={Boolean(pending && mergeResult)}
           savedAt={pending?.savedAt ?? null}
           result={mergeResult}
-          onConfirm={() => {
-            if (!mergeResult || mergeResult.hasErrors) return;
-            const res = mergeBackup(mergeResult.mergedState);
-            setPending(null);
-            if (res.ok) onRestored?.();
-          }}
+          busy={busy}
+          onConfirm={() => void handleMergeConfirm()}
           onCancel={() => setPending(null)}
         />
       ) : (
@@ -79,12 +104,8 @@ export function useRestorePicker(onRestored?: () => void, options: RestorePicker
           description={description}
           confirmLabel="Ya, Timpa Total"
           destructive
-          onConfirm={() => {
-            if (!pending) return;
-            const result = restoreBackup(pending.state);
-            setPending(null);
-            if (result.ok) onRestored?.();
-          }}
+          busy={busy}
+          onConfirm={() => void handleRestoreConfirm()}
           onCancel={() => setPending(null)}
         />
       )}

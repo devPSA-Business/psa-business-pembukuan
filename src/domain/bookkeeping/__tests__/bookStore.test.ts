@@ -1,4 +1,4 @@
-import { IDBFactory } from 'fake-indexeddb';
+import { IDBDatabase, IDBFactory, IDBObjectStore } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 let map: Map<string, string>;
@@ -18,7 +18,10 @@ beforeEach(() => {
   vi.stubGlobal('indexedDB', new IDBFactory());
   vi.stubGlobal('BroadcastChannel', undefined);
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 /** Modul baru = aplikasi dibuka ulang. */
 async function launch() {
@@ -88,4 +91,57 @@ describe('bookStore', () => {
     await a.flushBookStore();
     expect((await launch()).getItem('buku')).toBeNull();
   });
+
+  it('sambung ulang sekali saat transaksi putus dan tetap menyimpan tulisan', async () => {
+    const a = await launch();
+    const original = IDBDatabase.prototype.transaction;
+    let shouldFail = true;
+    vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementation(function (
+      this: IDBDatabase,
+      storeNames: string | string[],
+      mode?: IDBTransactionMode
+    ) {
+      if (shouldFail && mode === 'readwrite') {
+        shouldFail = false;
+        throw new Error('koneksi terputus');
+      }
+      return mode === undefined ? original.call(this, storeNames) : original.call(this, storeNames, mode);
+    } as IDBDatabase['transaction']);
+
+    a.setItem('buku', 'berhasil-setelah-sambung-ulang');
+    await a.flushBookStore();
+    expect(shouldFail).toBe(false);
+    expect((await launch()).getItem('buku')).toBe('berhasil-setelah-sambung-ulang');
+  });
+
+  it('writeBatch atomik: bila satu kunci gagal, kunci lain dan tembolok tidak berubah', async () => {
+    const a = await launch();
+    const originalPut = IDBObjectStore.prototype.put;
+    vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (
+      this: IDBObjectStore,
+      value: unknown,
+      key?: IDBValidKey
+    ) {
+      if (key === 'pra') throw new Error('penulisan salinan gagal');
+      return originalPut.call(this, value, key as IDBValidKey);
+    } as IDBObjectStore['put']);
+
+    await expect(a.writeBatch({ buku: 'buku-baru', pra: 'salinan-baru' })).rejects.toThrow();
+    expect(a.getItem('buku')).toBe('lama');
+    expect(a.getItem('pra')).toBe('salinan');
+    vi.restoreAllMocks();
+    expect((await launch()).getItem('buku')).toBe('lama');
+    expect((await launch()).getItem('pra')).toBe('salinan');
+  });
+
+  it('writeBatch dapat menulis buku dan menghapus salinan lama dalam satu transaksi', async () => {
+    const a = await launch();
+    await a.writeBatch({ buku: 'setelah-urungkan' }, ['pra']);
+    expect(a.getItem('buku')).toBe('setelah-urungkan');
+    expect(a.getItem('pra')).toBeNull();
+    const b = await launch();
+    expect(b.getItem('buku')).toBe('setelah-urungkan');
+    expect(b.getItem('pra')).toBeNull();
+  });
+
 });

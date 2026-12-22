@@ -33,6 +33,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [showSampleConfirm, setShowSampleConfirm] = useState(false);
   const [showUndoConfirm, setShowUndoConfirm] = useState(false);
+  const [undoing, setUndoing] = useState(false);
   const mergePicker = useRestorePicker(onClose, { mode: 'merge' });
   const restore = useRestorePicker(onClose, { mode: 'replace' });
   const bookKB = readBookSizeKB();
@@ -258,10 +259,17 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
         description="Catatan yang dibuat setelah pemulihan akan hilang. Cadangkan dulu jika ada yang penting."
         confirmLabel="Ya, Kembalikan"
         destructive
+        busy={undoing}
         onConfirm={() => {
-          undoRestore();
-          setShowUndoConfirm(false);
-          onClose();
+          setUndoing(true);
+          void undoRestore()
+            .then((res) => {
+              if (res.ok) {
+                setShowUndoConfirm(false);
+                onClose();
+              }
+            })
+            .finally(() => setUndoing(false));
         }}
         onCancel={() => setShowUndoConfirm(false)}
       />

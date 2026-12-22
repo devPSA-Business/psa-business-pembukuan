@@ -29,21 +29,63 @@ function fingerprint(raw: string | null): string {
 
 function open(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('IndexedDB tidak merespons')), 5000);
-    const req = indexedDB.open(storageKey('db'), 1);
-    req.onupgradeneeded = () => void req.result.createObjectStore('kv');
-    req.onsuccess = () => { clearTimeout(timer); resolve(req.result); };
-    req.onerror = () => { clearTimeout(timer); reject(req.error); };
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      reject(new Error('IndexedDB tidak merespons'));
+    }, 5000);
+    let req: IDBOpenDBRequest;
+    try {
+      req = indexedDB.open(storageKey('db'), 1);
+    } catch (err) {
+      clearTimeout(timer);
+      settled = true;
+      reject(err);
+      return;
+    }
+    req.onupgradeneeded = () => {
+      if (!req.result.objectStoreNames.contains('kv')) req.result.createObjectStore('kv');
+    };
+    req.onsuccess = () => {
+      if (settled) {
+        req.result.close();
+        return;
+      }
+      settled = true;
+      clearTimeout(timer);
+      req.result.onversionchange = () => req.result.close();
+      resolve(req.result);
+    };
+    req.onerror = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      reject(req.error);
+    };
   });
 }
 
 /** Selesai hanya setelah transaksi benar-benar tersimpan (commit). */
 function run<T>(kind: IDBTransactionMode, op: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
-    const tx = db.transaction('kv', kind);
-    const req = op(tx.objectStore('kv'));
+    let tx: IDBTransaction;
+    try {
+      tx = db.transaction('kv', kind);
+    } catch (err) {
+      reject(err);
+      return;
+    }
     tx.oncomplete = () => resolve(req.result);
-    tx.onerror = tx.onabort = () => reject(tx.error);
+    tx.onerror = tx.onabort = () => reject(tx.error ?? new Error('Transaksi penyimpanan dibatalkan'));
+    let req: IDBRequest<T>;
+    try {
+      req = op(tx.objectStore('kv'));
+    } catch (err) {
+      try { tx.abort(); } catch { /* transaksi sudah berakhir */ }
+      reject(err);
+      return;
+    }
   });
 }
 
@@ -94,12 +136,18 @@ export function getItem(key: string): string | null {
   return mode === 'idb' ? (cache.get(key) ?? null) : localStorage.getItem(key);
 }
 
-function enqueue(write: () => Promise<unknown>): void {
-  queue = queue
-    // Browser HP bisa memutus koneksi saat aplikasi di latar belakang: sambung ulang sekali.
-    .then(() => write().catch(async () => { db = await open(); await write(); }))
-    .then(() => channel?.postMessage('changed'))
-    .catch(() => onError());
+function enqueue<T>(write: () => Promise<T>, reportError = true): Promise<T> {
+  // Antrean dibuat satu per satu agar transaksi kritis tidak disusul tulisan lama yang sedang diulang.
+  const task = queue.then(() => write().catch(async () => {
+    db = await open();
+    return await write();
+  }));
+  queue = task.then(
+    () => { channel?.postMessage('changed'); },
+    () => undefined
+  );
+  if (reportError) void task.catch(() => onError());
+  return task;
 }
 
 /** Catatan versi lama yang belum masuk ke buku sekarang, bila ada. */
@@ -116,14 +164,63 @@ export function setItem(key: string, value: string): void {
   assertReadable();
   if (mode === 'local') return localStorage.setItem(key, value);
   cache.set(key, value);
-  enqueue(() => run('readwrite', (s) => s.put(value, key)));
+  void enqueue(() => run('readwrite', (s) => s.put(value, key)));
+}
+
+/**
+ * Menulis beberapa kunci sekaligus. Di IndexedDB satu transaksi: semua berhasil atau tidak sama sekali.
+ * Tembolok baru diubah setelah transaksi commit; bila gagal, data lama tetap utuh.
+ */
+export async function writeBatch(puts: Record<string, string>, deletes: string[] = []): Promise<void> {
+  assertReadable();
+  const entries = Object.entries(puts);
+  if (mode === 'local') {
+    const keys = [...entries.map(([k]) => k), ...deletes];
+    const before = new Map(keys.map((k) => [k, localStorage.getItem(k)] as const));
+    try {
+      for (const [k, v] of entries) localStorage.setItem(k, v);
+      for (const k of deletes) localStorage.removeItem(k);
+      return;
+    } catch (err) {
+      for (const [k, v] of before) {
+        try {
+          if (v === null) localStorage.removeItem(k);
+          else localStorage.setItem(k, v);
+        } catch { /* upaya mengembalikan sebisanya */ }
+      }
+      throw err;
+    }
+  }
+
+  await enqueue(() => new Promise<void>((resolve, reject) => {
+    let tx: IDBTransaction;
+    try {
+      tx = db.transaction('kv', 'readwrite');
+    } catch (err) {
+      reject(err);
+      return;
+    }
+    tx.oncomplete = () => resolve();
+    tx.onerror = tx.onabort = () => reject(tx.error ?? new Error('Transaksi penyimpanan dibatalkan'));
+    try {
+      const store = tx.objectStore('kv');
+      for (const [k, v] of entries) store.put(v, k);
+      for (const k of deletes) store.delete(k);
+    } catch (err) {
+      try { tx.abort(); } catch { /* transaksi sudah berakhir */ }
+      reject(err);
+    }
+  }), false);
+
+  for (const k of deletes) cache.delete(k);
+  for (const [k, v] of entries) cache.set(k, v);
 }
 
 export function removeItem(key: string): void {
   localStorage.removeItem(key);
   if (mode !== 'idb') return;
   cache.delete(key);
-  enqueue(() => run('readwrite', (s) => s.delete(key)));
+  void enqueue(() => run('readwrite', (s) => s.delete(key)));
 }
 
 /** Menunggu semua penulisan selesai, mis. sebelum memuat ulang halaman. */

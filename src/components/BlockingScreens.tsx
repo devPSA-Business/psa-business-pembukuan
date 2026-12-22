@@ -39,6 +39,7 @@ export function RecoveryScreen() {
   const restore = useRestorePicker();
   const [downloaded, setDownloaded] = useState(false);
   const [confirmEmpty, setConfirmEmpty] = useState(false);
+  const [startingEmpty, setStartingEmpty] = useState(false);
   const raw = recovery?.raw;
 
   return (
@@ -85,10 +86,15 @@ export function RecoveryScreen() {
         description="Pastikan file data asli benar-benar ada di folder Unduhan. Buku akan dimulai dari nol."
         confirmLabel="Ya, Mulai Kosong"
         destructive
+        busy={startingEmpty}
         onConfirm={() => {
-          const result = startEmptyFromRecovery(downloaded);
-          if (!result.ok) notify(result.error!, 'error');
-          setConfirmEmpty(false);
+          setStartingEmpty(true);
+          void startEmptyFromRecovery(downloaded)
+            .then((result) => {
+              if (result.ok) setConfirmEmpty(false);
+              else if (result.error) notify(result.error, 'error');
+            })
+            .finally(() => setStartingEmpty(false));
         }}
         onCancel={() => setConfirmEmpty(false)}
       />

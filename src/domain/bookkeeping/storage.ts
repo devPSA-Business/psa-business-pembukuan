@@ -107,14 +107,21 @@ export function keepRawCopy(raw: string): boolean {
   }
 }
 
-/** Salinan buku sebelum dipulihkan, untuk "Urungkan". */
-export function savePreRestore(state: BookkeepingState): boolean {
-  try {
-    book.setItem(PRE_RESTORE_KEY, JSON.stringify(createBackupEnvelope(state)));
-    return true;
-  } catch {
-    return false;
-  }
+/**
+ * Mengganti isi buku yang tersimpan dan (bila diminta) salinan Urungkan dalam satu transaksi.
+ * Promise baru selesai setelah data benar-benar tertulis; bila gagal, buku lama tetap utuh.
+ */
+export async function commitBookReplacement(
+  next: BookkeepingState,
+  options: { undoFrom?: BookkeepingState | null; clearUndo?: boolean } = {}
+): Promise<void> {
+  const puts: Record<string, string> = {
+    [STORAGE_KEY]: JSON.stringify(createBackupEnvelope(next)),
+  };
+  const deletes: string[] = [];
+  if (options.undoFrom) puts[PRE_RESTORE_KEY] = JSON.stringify(createBackupEnvelope(options.undoFrom));
+  else if (options.clearUndo) deletes.push(PRE_RESTORE_KEY);
+  await book.writeBatch(puts, deletes);
 }
 
 export function readPreRestore(): { savedAt: string; state: BookkeepingState } | null {
@@ -125,14 +132,6 @@ export function readPreRestore(): { savedAt: string; state: BookkeepingState } |
     return result.ok ? { savedAt: result.data.savedAt, state: result.data.state } : null;
   } catch {
     return null;
-  }
-}
-
-export function clearPreRestore(): void {
-  try {
-    book.removeItem(PRE_RESTORE_KEY);
-  } catch {
-    // diabaikan
   }
 }
 
