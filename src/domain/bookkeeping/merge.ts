@@ -40,7 +40,8 @@ export type MergeWarningCode =
   | 'dangling_ref'
   | 'integrity_error'
   | 'tie_conflict'
-  | 'stock_corrected';
+  | 'stock_corrected'
+  | 'blank_book_adopted';
 
 export interface MergeWarning {
   code: MergeWarningCode;
@@ -338,6 +339,20 @@ function warnDuplicateMasterNames(
   }
 }
 
+/** Buku yang belum berisi catatan apa pun (HP baru selesai disiapkan). */
+function isBlankBook(state: BookkeepingState): boolean {
+  return [
+    state.transactions,
+    state.debts,
+    state.inventory,
+    state.stockMovements || [],
+    state.fixedAssets,
+    state.reconciliations,
+    state.closedMonths,
+    state.contacts,
+  ].every((list) => list.length === 0);
+}
+
 /**
  * Mesin Smart Merge 100% lokal (pure function, tanpa side-effect).
  *
@@ -385,6 +400,27 @@ export function mergeBackups(
       severity: 'warning',
       title: 'Periksa jam perangkat pengirim',
       detail: `File masuk memiliki catatan waktu di masa depan (${maxFutureTimestamp}). Perbedaan jam HP dapat membuat metadata terbaru tertukar.`,
+    });
+  }
+
+  // HP baru: saldo awal dan nama usaha mengikuti file, bukan angka kosong perangkat ini.
+  const adoptIncoming = isBlankBook(localInput) && !isBlankBook(incomingInput);
+  if (adoptIncoming) {
+    const incomingIds = new Set(incomingInput.accounts.map((a) => a.id));
+    localInput = {
+      ...localInput,
+      businessName: incomingInput.businessName,
+      accounts: [
+        ...incomingInput.accounts,
+        // Akun yang hanya ada di HP ini tetap dipertahankan.
+        ...localInput.accounts.filter((a) => !incomingIds.has(a.id)),
+      ],
+    };
+    warnings.push({
+      code: 'blank_book_adopted',
+      severity: 'info',
+      title: 'HP ini belum berisi catatan',
+      detail: 'Nama usaha dan saldo awal mengikuti file cadangan.',
     });
   }
 

@@ -115,3 +115,25 @@ describe('gabung dua HP: transaksi yang sama diubah di keduanya', () => {
     }
   });
 });
+
+describe('gabung dua HP: HP yang baru disiapkan', () => {
+  it('mengambil saldo awal dan nama usaha dari file', () => {
+    const old = oneSale().state;
+    const filled = {
+      ...old,
+      businessName: 'Toko Lama',
+      accounts: old.accounts.map((a) => ({ ...a, openingBalance: 1_000_000 })),
+    };
+    const res = mergeBackups(createEmptyState(), filled);
+    expect(res.mergedState.businessName).toBe('Toko Lama');
+    expect(res.mergedState.accounts.map((a) => a.openingBalance)).toEqual(filled.accounts.map(() => 1_000_000));
+    expect(res.warnings.some((w) => w.code === 'opening_balance_diff')).toBe(false);
+  });
+
+  it('file dari HP kosong tidak menimpa saldo awal HP yang sudah dipakai', () => {
+    const old = oneSale().state;
+    const filled = { ...old, accounts: old.accounts.map((a) => ({ ...a, openingBalance: 1_000_000 })) };
+    const res = mergeBackups(filled, createEmptyState());
+    expect(res.mergedState.accounts.every((a) => a.openingBalance === 1_000_000)).toBe(true);
+  });
+});
