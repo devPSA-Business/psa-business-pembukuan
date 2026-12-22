@@ -426,7 +426,7 @@ export function useTransactionEntryForm({
       return;
     }
 
-    const res = addTransaction(payload);
+    const res = addTransaction(payload, { silentError: true });
     if (!res.ok) {
       setError(res.error || 'Gagal menyimpan transaksi.');
       return;

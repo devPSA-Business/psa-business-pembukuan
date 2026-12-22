@@ -349,14 +349,14 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
         initialDirection={addDirection}
         accounts={accounts}
         onClose={() => setShowAdd(false)}
-        onSubmit={addDebt}
+        onSubmit={(input) => addDebt(input, { silentError: true })}
       />
 
       <DebtPaymentModal
         target={payTarget}
         accounts={accounts}
         onClose={() => setPayTarget(null)}
-        onSubmit={recordDebtPayment}
+        onSubmit={(input) => recordDebtPayment(input, { silentError: true })}
       />
 
       <ConfirmDialog

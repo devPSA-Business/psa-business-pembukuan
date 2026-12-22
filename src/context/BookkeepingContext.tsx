@@ -86,20 +86,20 @@ interface BookkeepingContextValue {
   isFirstRun: boolean;
   lastBackupAt: string | null;
   lastMergeAt: string | null;
-  dispatch: (action: BookkeepingAction) => { ok: boolean; error?: string; createdId?: string };
+  dispatch: (action: BookkeepingAction, options?: { silentError?: boolean }) => { ok: boolean; error?: string; createdId?: string };
   notify: (text: string, tone?: 'success' | 'warning' | 'error', action?: ToastAction) => void;
   isMonthClosed: (monthKey: string) => boolean;
   completeOnboarding: (options: OnboardingOptions) => void;
   dismissOnboarding: () => void;
 
   // Transactions
-  addTransaction: (tx: Omit<Transaction, 'id' | 'createdAt'>) => { ok: boolean; error?: string; txId?: string };
+  addTransaction: (tx: Omit<Transaction, 'id' | 'createdAt'>, options?: { silentError?: boolean }) => { ok: boolean; error?: string; txId?: string };
   updateTransaction: (id: string, patch: Partial<Omit<Transaction, 'id' | 'createdAt'>>) => boolean;
   voidTransaction: (id: string, reason: string) => boolean;
 
   // Debts & Receivables
-  addDebt: (input: AddDebtInput) => { ok: boolean; error?: string };
-  recordDebtPayment: (input: RecordDebtPaymentInput) => { ok: boolean; error?: string };
+  addDebt: (input: AddDebtInput, options?: { silentError?: boolean }) => { ok: boolean; error?: string };
+  recordDebtPayment: (input: RecordDebtPaymentInput, options?: { silentError?: boolean }) => { ok: boolean; error?: string };
   cancelDebt: (id: string, reason?: string) => boolean;
   deleteDebt: (id: string) => boolean;
 
@@ -233,10 +233,10 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
   }, [state, isFirstRun, recovery]);
 
   const dispatch = useCallback(
-    (action: BookkeepingAction): { ok: boolean; error?: string; createdId?: string } => {
+    (action: BookkeepingAction, options?: { silentError?: boolean }): { ok: boolean; error?: string; createdId?: string } => {
       // Jangan pernah menyatakan "tersimpan" bila penyimpanan sedang dihentikan.
       if (externalChangeRef.current) {
-        notify(STALE_MESSAGE, 'error');
+        if (!options?.silentError) notify(STALE_MESSAGE, 'error');
         return { ok: false, error: STALE_MESSAGE };
       }
       const result = applyBookkeepingAction(stateRef.current, action);
@@ -244,7 +244,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
         stateRef.current = result.state;
         setState(result.state);
       }
-      if (result.feedback.message) {
+      if (result.feedback.message && !(options?.silentError && !result.feedback.ok)) {
         notify(result.feedback.message, result.feedback.tone);
       }
       return {
@@ -297,8 +297,8 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
   }, [state]);
 
   const addTransaction = useCallback(
-    (input: Omit<Transaction, 'id' | 'createdAt'>) => {
-      const res = dispatch({ type: 'transaction/add', input });
+    (input: Omit<Transaction, 'id' | 'createdAt'>, options?: { silentError?: boolean }) => {
+      const res = dispatch({ type: 'transaction/add', input }, options);
       return { ok: res.ok, error: res.error, txId: res.createdId };
     },
     [dispatch]
@@ -316,12 +316,12 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
   );
 
   const addDebt = useCallback(
-    (input: AddDebtInput) => dispatch({ type: 'debt/add', input }),
+    (input: AddDebtInput, options?: { silentError?: boolean }) => dispatch({ type: 'debt/add', input }, options),
     [dispatch]
   );
 
   const recordDebtPayment = useCallback(
-    (input: RecordDebtPaymentInput) => dispatch({ type: 'debt/recordPayment', input }),
+    (input: RecordDebtPaymentInput, options?: { silentError?: boolean }) => dispatch({ type: 'debt/recordPayment', input }, options),
     [dispatch]
   );
 
