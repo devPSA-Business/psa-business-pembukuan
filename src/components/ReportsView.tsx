@@ -177,7 +177,7 @@ export function ReportsView({ tab, onTabChange }: ReportsViewProps) {
                 </div>
                 <InfoHint
                   title="Selisih Kas vs Laba Bersih"
-                  description="Angka ini berbasis kas (uang benar-benar masuk dan keluar). Pembelian stok barang belum dipisahkan sebagai HPP/persediaan terjual, sehingga kas minus saat restok besar tidak otomatis berarti bisnis rugi."
+                  description="Angka ini berbasis kas (uang benar-benar masuk dan keluar). Pembelian stok barang belum dipisahkan sebagai HPP (modal barang yang laku terjual), sehingga kas minus saat restok besar tidak otomatis berarti bisnis rugi."
                   align="right"
                 />
               </div>
@@ -382,7 +382,7 @@ export function ReportsView({ tab, onTabChange }: ReportsViewProps) {
               </div>
               <InfoHint
                 title="Mengapa dipisahkan dari Arus Kas?"
-                description="Harga pokok penjualan (HPP) hanya dihitung dari transaksi yang memiliki tautan item stok agar angka margin tetap jujur dan tidak tercampur dengan belanja stok yang belum terjual."
+                description="HPP dihitung hanya dari penjualan yang terhubung item stok. Contoh: modal kulakan satu barang Rp 100.000 lalu laku dijual, HPP-nya Rp 100.000. Cara ini memisahkan modal barang yang sudah laku dari stok yang masih di rak."
                 align="right"
               />
             </div>

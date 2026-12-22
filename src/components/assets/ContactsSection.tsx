@@ -141,7 +141,7 @@ export function ContactsSection({ addTrigger }: ContactsSectionProps) {
             placeholder="Cari nama, telepon, catatan..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="w-full rounded-lg border border-[#D3D0C5] bg-white py-1.5 pl-8 pr-3 text-xs text-[#14171A] placeholder:text-[#9CA3AF]"
+            className="w-full rounded-lg border border-[#D3D0C5] bg-white py-1.5 pl-8 pr-3 text-xs text-[#14171A] placeholder:text-[#6B7280]"
           />
         </div>
       </div>
@@ -192,7 +192,7 @@ export function ContactsSection({ addTrigger }: ContactsSectionProps) {
                             <p className="text-[#5F6772]">{st.txCount} transaksi</p>
                           </div>
                         ) : (
-                          <span className="text-[#9CA3AF]">Belum ada</span>
+                          <span className="text-[#5A6169]">Belum ada</span>
                         )}
                       </td>
                       <td className="num-tabular whitespace-nowrap px-4 py-3.5 text-right align-top text-xs font-semibold">
@@ -205,7 +205,7 @@ export function ContactsSection({ addTrigger }: ContactsSectionProps) {
                             {formatRp(st.debtRemaining)}
                           </span>
                         ) : (
-                          <span className="font-normal text-[#9CA3AF]">—</span>
+                          <span className="font-normal text-[#5A6169]">—</span>
                         )}
                       </td>
                       <td className="whitespace-nowrap px-5 py-3.5 text-right align-top">

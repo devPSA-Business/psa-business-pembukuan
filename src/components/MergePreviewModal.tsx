@@ -127,7 +127,7 @@ export function MergePreviewModal({
                 </p>
               </div>
               <div className="rounded-lg border border-[#E4E2DA] bg-[#FAF9F6] p-3">
-                <p className="text-xs text-[#5A6169]">Mutasi stok</p>
+                <p className="text-xs text-[#5A6169]">Catatan stok</p>
                 <p className="num-tabular mt-1 text-lg font-semibold text-[#14171A]">
                   +{summary.newStockMovements}
                 </p>
@@ -139,13 +139,13 @@ export function MergePreviewModal({
                 </p>
               </div>
               <div className="rounded-lg border border-[#E4E2DA] bg-[#FAF9F6] p-3">
-                <p className="text-xs text-[#5A6169]">Data master baru</p>
+                <p className="text-xs text-[#5A6169]">Data baru</p>
                 <p className="num-tabular mt-1 text-lg font-semibold text-[#14171A]">
                   +{masterNew}
                 </p>
               </div>
               <div className="rounded-lg border border-[#E4E2DA] bg-[#FAF9F6] p-3">
-                <p className="text-xs text-[#5A6169]">Diperbarui / void</p>
+                <p className="text-xs text-[#5A6169]">Diubah/batal</p>
                 <p className="num-tabular mt-1 text-lg font-semibold text-[#14171A]">
                   {masterUpdated + summary.syncedVoids}
                 </p>

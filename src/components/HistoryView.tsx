@@ -173,7 +173,7 @@ export function HistoryView({ onOpenQuickEntry }: HistoryViewProps) {
               placeholder="Cari nama, kategori, atau nota..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="w-full rounded-lg border border-[#D3D0C5] bg-white py-2 pl-9 pr-3 text-sm text-[#14171A] placeholder:text-[#9CA3AF]"
+              className="w-full rounded-lg border border-[#D3D0C5] bg-white py-2 pl-9 pr-3 text-sm text-[#14171A] placeholder:text-[#6B7280]"
             />
           </div>
 
@@ -210,12 +210,12 @@ export function HistoryView({ onOpenQuickEntry }: HistoryViewProps) {
             </select>
 
             <select
-              aria-label="Filter akun"
+              aria-label="Filter kas atau rekening"
               value={accountFilter}
               onChange={(e) => setAccountFilter(e.target.value)}
               className="w-full rounded-lg border border-[#D3D0C5] bg-white px-3 py-2 text-xs text-[#14171A]"
             >
-              <option value="semua">Semua Akun</option>
+              <option value="semua">Semua Kas / Rekening</option>
               {state.accounts.map((acc) => (
                 <option key={acc.id} value={acc.id}>
                   {acc.name}
@@ -262,7 +262,7 @@ export function HistoryView({ onOpenQuickEntry }: HistoryViewProps) {
                 <tr className="border-b border-[#E4E2DA] bg-[#FAF9F6] text-xs font-medium text-[#5A6169]">
                   <th className="px-5 py-3">Tanggal</th>
                   <th className="px-4 py-3">Keterangan</th>
-                  <th className="px-4 py-3">Akun</th>
+                  <th className="px-4 py-3">Kas / Rekening</th>
                   <th className="px-4 py-3 text-right">Nominal</th>
                   <th className="px-5 py-3 text-right">Aksi</th>
                 </tr>
@@ -346,7 +346,7 @@ export function HistoryView({ onOpenQuickEntry }: HistoryViewProps) {
                             </button>
                           </div>
                         ) : (
-                          <span className="text-xs text-[#9CA3AF]">—</span>
+                          <span className="text-xs text-[#5A6169]">—</span>
                         )}
                       </td>
                     </tr>
