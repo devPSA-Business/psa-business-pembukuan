@@ -122,3 +122,8 @@
   .kartu-aset td:nth-child(4) { grid-area: 2 / 2; text-align: right; }
   .kartu-aset td:nth-child(5) { grid-area: 3 / 2; text-align: right; }
 }
+
+/* Skala lapisan (z-index) terpusat:
+   header/nav z-30 < modal z-50 < dialog lanjutan z-[60] < toast z-[70].
+   Toast harus di atas modal agar hasil simpan/gagal terlihat, tetapi posisinya
+   di bawah header (top 4.25rem) agar tidak menutupi tombol tutup X modal. */

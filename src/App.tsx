@@ -536,12 +536,13 @@ function AppShell() {
 
       {toasts.length > 0 && (
         <div
-          className="fixed right-4 top-[calc(4.25rem+env(safe-area-inset-top))] z-40 flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2 lg:bottom-6 lg:right-6 lg:top-auto"
+          className="fixed right-4 top-[calc(4.25rem+env(safe-area-inset-top))] z-[70] flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2 lg:bottom-6 lg:right-6 lg:top-auto"
           aria-live="polite"
         >
           {toasts.map((toast) => (
             <div
               key={toast.id}
+              role={toast.tone === 'error' ? 'alert' : 'status'}
               className={`flex items-start justify-between gap-3 rounded-lg border px-4 py-3 text-sm font-medium shadow-lg ${
                 toast.tone === 'error'
                   ? 'border-[#F3B5B0] bg-[#FEF2F2] text-[#991B1B]'

@@ -38,7 +38,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     (text: string, tone: ToastMessage['tone'] = 'success', action?: ToastAction) => {
       const id = generateId('toast');
       setToasts((prev) => [...prev.slice(-1), { id, text, tone, action }]);
-      const duration = action ? 6000 : tone === 'error' ? 5600 : 3800;
+      // Error global bertahan sampai ditutup manual agar tidak terlewat.
+      if (tone === 'error') return;
+      const duration = action ? 6000 : 3800;
       const timer = window.setTimeout(() => {
         timersRef.current.delete(id);
         setToasts((prev) => prev.filter((t) => t.id !== id));
