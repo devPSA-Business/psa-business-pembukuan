@@ -11,7 +11,7 @@ import {
   shiftMonthKey,
   toDateInputValue,
 } from '../utils/format';
-import { useBackLayer } from '../hooks/useBackLayer';
+import { useModalA11y } from '../hooks/useModalA11y';
 
 interface HistoryViewProps {
   onOpenQuickEntry: (preset?: QuickEntryPreset) => void;
@@ -103,7 +103,7 @@ export function HistoryView({ onOpenQuickEntry }: HistoryViewProps) {
     setVoidTarget(null);
     setVoidReason('');
   };
-  useBackLayer(Boolean(voidTarget), () => setVoidTarget(null));
+  const voidModalRef = useModalA11y(Boolean(voidTarget), () => setVoidTarget(null));
 
 
   return (
@@ -374,7 +374,7 @@ export function HistoryView({ onOpenQuickEntry }: HistoryViewProps) {
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-md rounded-xl border border-[#E4E2DA] bg-white p-6 shadow-xl">
+          <div ref={voidModalRef} tabIndex={-1} className="w-full max-w-md rounded-xl border border-[#E4E2DA] bg-white p-6 shadow-xl outline-none">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3 className="text-base font-semibold text-[#14171A]">Batalkan Transaksi</h3>

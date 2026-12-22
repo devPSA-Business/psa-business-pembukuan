@@ -12,7 +12,7 @@ import {
   toDateInputValue,
 } from '../../utils/format';
 import { ConfirmDialog } from '../ConfirmDialog';
-import { useBackLayer } from '../../hooks/useBackLayer';
+import { useModalA11y } from '../../hooks/useModalA11y';
 
 interface FixedAssetsSectionProps {
   addTrigger: number;
@@ -71,7 +71,7 @@ export function FixedAssetsSection({ addTrigger }: FixedAssetsSectionProps) {
     const ok = editAsset ? updateFixedAsset(editAsset.id, payload) : addFixedAsset(payload);
     if (ok) setShowModal(false);
   };
-  useBackLayer(showModal, () => setShowModal(false));
+  const modalRef = useModalA11y(showModal, () => setShowModal(false));
 
 
   const visibleAssets = state.fixedAssets.filter(isActiveRecord);
@@ -163,7 +163,7 @@ export function FixedAssetsSection({ addTrigger }: FixedAssetsSectionProps) {
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-md rounded-xl border border-[#E4E2DA] bg-white shadow-2xl">
+          <div ref={modalRef} tabIndex={-1} className="w-full max-w-md rounded-xl border border-[#E4E2DA] bg-white shadow-2xl outline-none">
             <div className="flex items-center justify-between border-b border-[#E4E2DA] px-6 py-4">
               <h3 className="text-base font-semibold text-[#14171A]">
                 {editAsset ? 'Edit Peralatan' : 'Tambah Peralatan'}

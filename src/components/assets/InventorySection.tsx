@@ -12,7 +12,7 @@ import {
   toDateInputValue,
 } from '../../utils/format';
 import { ConfirmDialog } from '../ConfirmDialog';
-import { useBackLayer } from '../../hooks/useBackLayer';
+import { useModalA11y } from '../../hooks/useModalA11y';
 
 interface InventorySectionProps {
   addTrigger: number;
@@ -131,7 +131,7 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
     .filter(isActiveRecord)
     .filter((item) => (groupFilter === 'semua' ? true : item.group === groupFilter))
     .filter((item) => `${item.name} ${item.sku ?? ''}`.toLowerCase().includes(search.trim().toLowerCase()));
-  useBackLayer(showModal, () => setShowModal(false));
+  const modalRef = useModalA11y(showModal, () => setShowModal(false));
 
 
   return (
@@ -345,7 +345,7 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
           role="dialog"
           aria-modal="true"
         >
-          <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-[#E4E2DA] bg-white shadow-2xl sm:rounded-xl">
+          <div ref={modalRef} tabIndex={-1} className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-[#E4E2DA] bg-white shadow-2xl outline-none sm:rounded-xl">
             <div className="flex items-center justify-between border-b border-[#E4E2DA] px-6 py-4">
               <h3 className="text-base font-semibold text-[#14171A]">
                 {editItem ? 'Edit Barang / Bahan' : 'Tambah Stok'}

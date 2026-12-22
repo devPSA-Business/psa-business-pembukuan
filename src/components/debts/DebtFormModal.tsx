@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 import { Account, DebtDirection } from '../../types/bookkeeping';
 import { addDays, formatInputDigits, parseNumericInput, toDateInputValue } from '../../utils/format';
 import { AddDebtInput } from '../../domain/bookkeeping/validators';
-import { useBackLayer } from '../../hooks/useBackLayer';
+import { useModalA11y } from '../../hooks/useModalA11y';
 
 interface DebtFormModalProps {
   open: boolean;
@@ -44,7 +44,7 @@ export function DebtFormModal({
     setNote('');
     setError('');
   }, [open, initialDirection, accounts]);
-  useBackLayer(open, onClose);
+  const modalRef = useModalA11y(open, onClose);
 
 
   if (!open) return null;
@@ -75,7 +75,7 @@ export function DebtFormModal({
       role="dialog"
       aria-modal="true"
     >
-      <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-[#E4E2DA] bg-white shadow-2xl sm:rounded-xl">
+      <div ref={modalRef} tabIndex={-1} className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-[#E4E2DA] bg-white shadow-2xl outline-none sm:rounded-xl">
         <div className="flex items-center justify-between border-b border-[#E4E2DA] px-6 py-4">
           <h3 className="text-base font-semibold text-[#14171A]">Catat Piutang / Hutang Usaha</h3>
           <button
