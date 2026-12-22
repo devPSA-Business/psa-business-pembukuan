@@ -19,7 +19,7 @@ import {
 import { ToastProvider, useToast } from './context/ToastContext';
 import { BookkeepingProvider, useBookkeeping, useBookkeepingDerived } from './context/BookkeepingContext';
 import { LockProvider, useLock } from './context/LockContext';
-import { QuickEntryPreset, ViewTab } from './types/bookkeeping';
+import { AppSubTab, QuickEntryPreset, ReportTab, ViewTab } from './types/bookkeeping';
 import { OverviewView } from './components/OverviewView';
 import { HistoryView } from './components/HistoryView';
 import { RecordView } from './components/RecordView';
@@ -180,6 +180,7 @@ function AppShell() {
     0
   );
   const [recordPreset, setRecordPreset] = useState<QuickEntryPreset | null>(null);
+  const [reportTab, setReportTab] = useState<ReportTab>('strategi');
 
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [editPreset, setEditPreset] = useState<QuickEntryPreset | null>(null);
@@ -193,12 +194,17 @@ function AppShell() {
     return 0;
   };
 
-  const navigate = useCallback((tab: ViewTab, subTab?: AssetTab) => {
+  const navigate = useCallback((tab: ViewTab, subTab?: AppSubTab) => {
     let target: RealTab;
     if (tab === 'aset') {
-      target = subTab ? LEGACY_SUBTAB_TO_TAB[subTab] : 'stok';
+      target = subTab && subTab in LEGACY_SUBTAB_TO_TAB
+        ? LEGACY_SUBTAB_TO_TAB[subTab as AssetTab]
+        : 'stok';
     } else {
       target = tab;
+    }
+    if (target === 'laporan') {
+      setReportTab(subTab === 'rekonsiliasi' ? 'rekonsiliasi' : 'strategi');
     }
     goToTab(target);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -249,7 +255,8 @@ function AppShell() {
   const activeNav = NAV[activeTab];
   const mobileHighlight = (id: RealTab) =>
     id === 'lainnya' ? INSIDE_MORE.includes(activeTab) : activeTab === id;
-  const showBackToMore = INSIDE_MORE.includes(activeTab) && activeTab !== 'lainnya';
+  const previousTab = trail.length > 0 ? trail[trail.length - 1] : null;
+  const showTrailBack = Boolean(previousTab && activeTab !== 'beranda');
   const section = SECTION_BY_TAB[activeTab];
 
   return (
@@ -407,14 +414,14 @@ function AppShell() {
           )}
 
           <div className="mb-6">
-            {showBackToMore && (
+            {showTrailBack && previousTab && (
               <button
                 type="button"
-                onClick={() => navigate('lainnya')}
+                onClick={() => navigate(previousTab)}
                 className="mb-2 inline-flex items-center gap-1 text-sm font-semibold text-[#0F5C4D] lg:hidden"
               >
                 <ChevronLeft className="h-4 w-4" />
-                Lainnya
+                {NAV[previousTab].label}
               </button>
             )}
             <h1 className="text-2xl font-bold tracking-tight text-[#14171A]">
@@ -441,7 +448,7 @@ function AppShell() {
             />
           )}
           {section && <AssetsView key={section} section={section} />}
-          {activeTab === 'laporan' && <ReportsView />}
+          {activeTab === 'laporan' && <ReportsView tab={reportTab} onTabChange={setReportTab} />}
           {activeTab === 'lainnya' && (
             <MenuView onNavigate={navigate} onOpenSettings={() => setSettingsOpen(true)} />
           )}
@@ -585,18 +592,20 @@ function LockGate() {
 export default function App() {
   return (
     <ErrorBoundary>
-      {IS_PREVIEW && (
-        <p className="pointer-events-none fixed left-1/2 top-1 z-[70] -translate-x-1/2 whitespace-nowrap rounded-full bg-[#B45309] px-3 py-0.5 text-[10px] font-bold text-white">
-          PRATINJAU · data terpisah
-        </p>
-      )}
-      <ToastProvider>
-        <LockProvider>
-          <BookkeepingProvider>
-            <LockGate />
-          </BookkeepingProvider>
-        </LockProvider>
-      </ToastProvider>
+      <>
+        {IS_PREVIEW && (
+          <div className="bg-[#B45309] px-3 py-1.5 text-center text-xs font-bold text-white" role="status">
+            PRATINJAU · data terpisah
+          </div>
+        )}
+        <ToastProvider>
+          <LockProvider>
+            <BookkeepingProvider>
+              <LockGate />
+            </BookkeepingProvider>
+          </LockProvider>
+        </ToastProvider>
+      </>
     </ErrorBoundary>
   );
 }

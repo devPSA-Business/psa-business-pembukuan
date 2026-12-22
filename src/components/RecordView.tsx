@@ -1,14 +1,14 @@
 import { useMemo } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { useBookkeeping } from '../context/BookkeepingContext';
-import { QuickEntryPreset, ViewTab } from '../types/bookkeeping';
+import { AppSubTab, QuickEntryPreset, ViewTab } from '../types/bookkeeping';
 import { formatDateID, formatRp } from '../utils/format';
 import { TransactionEntryForm } from './transactions/TransactionEntryForm';
 
 interface RecordViewProps {
   preset?: QuickEntryPreset | null;
   onClearPreset: () => void;
-  onNavigate: (tab: ViewTab, subTab?: 'stok' | 'peralatan' | 'hutang' | 'akun') => void;
+  onNavigate: (tab: ViewTab, subTab?: AppSubTab) => void;
   onOpenSettings: () => void;
   keyboardOpen?: boolean;
 }

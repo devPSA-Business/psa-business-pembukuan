@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ArrowRight, ChevronDown, ChevronUp, Download, Plus, Share2 } from 'lucide-react';
 import { useBookkeeping, useBookkeepingDerived } from '../context/BookkeepingContext';
-import { QuickEntryPreset, ViewTab } from '../types/bookkeeping';
+import { AppSubTab, QuickEntryPreset, ViewTab } from '../types/bookkeeping';
 import {
   getMonthlySummary,
   getRecentCashflowSeries,
@@ -21,7 +21,7 @@ import { CashflowChart } from './CashflowChart';
 import { InfoHint } from './InfoHint';
 
 interface OverviewViewProps {
-  onNavigate: (tab: ViewTab, subTab?: 'stok' | 'peralatan' | 'hutang' | 'akun') => void;
+  onNavigate: (tab: ViewTab, subTab?: AppSubTab) => void;
   onStartRecord: (preset: QuickEntryPreset) => void;
   onOpenSettings: () => void;
 }

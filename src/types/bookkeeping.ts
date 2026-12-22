@@ -202,6 +202,15 @@ export type ViewTab =
   /** Nama lama (sebelum menu dipecah). Masih diterima agar pengingat lama tetap berfungsi. */
   | 'aset';
 
+export type ReportTab = 'strategi' | 'rekonsiliasi';
+export type AppSubTab =
+  | 'stok'
+  | 'peralatan'
+  | 'hutang'
+  | 'kontak'
+  | 'akun'
+  | ReportTab;
+
 export interface QuickEntryPreset {
   kind?: TransactionKind;
   category?: string;

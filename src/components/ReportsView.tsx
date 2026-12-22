@@ -19,16 +19,18 @@ import {
   shiftMonthKey,
   toDateInputValue,
 } from '../utils/format';
+import { ReportTab } from '../types/bookkeeping';
 import { InfoHint } from './InfoHint';
 import { ReconciliationTab } from './reports/ReconciliationTab';
 
-type ReportTab = 'strategi' | 'rekonsiliasi';
+interface ReportsViewProps {
+  tab: ReportTab;
+  onTabChange: (tab: ReportTab) => void;
+}
 
-export function ReportsView() {
+export function ReportsView({ tab, onTabChange }: ReportsViewProps) {
   const { state, derived, isMonthClosed, toggleMonthClosure, exportTransactionsCSV } =
     useBookkeeping();
-
-  const [tab, setTab] = useState<ReportTab>('strategi');
   const [showBreakdown, setShowBreakdown] = useState(false);
   const [selectedMonth, setSelectedMonth] = useState(monthKeyOf(toDateInputValue()));
 
@@ -54,7 +56,7 @@ export function ReportsView() {
           type="button"
           role="tab"
           aria-selected={tab === 'strategi'}
-          onClick={() => setTab('strategi')}
+          onClick={() => onTabChange('strategi')}
           className={`whitespace-nowrap shrink-0 border-b-2 pb-3 text-sm font-medium transition-colors ${
             tab === 'strategi'
               ? 'border-[#0F5C4D] text-[#0F5C4D]'
@@ -67,7 +69,7 @@ export function ReportsView() {
           type="button"
           role="tab"
           aria-selected={tab === 'rekonsiliasi'}
-          onClick={() => setTab('rekonsiliasi')}
+          onClick={() => onTabChange('rekonsiliasi')}
           className={`whitespace-nowrap shrink-0 border-b-2 pb-3 text-sm font-medium transition-colors ${
             tab === 'rekonsiliasi'
               ? 'border-[#0F5C4D] text-[#0F5C4D]'
