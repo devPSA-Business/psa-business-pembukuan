@@ -570,7 +570,7 @@ function AppShell() {
                 type="button"
                 onClick={() => dismissToast(toast.id)}
                 aria-label="Tutup notifikasi"
-                className="btn-inline shrink-0 text-[#5A6169] hover:text-[#14171A]"
+                className="ketuk-kecil shrink-0 text-[#5A6169] hover:text-[#14171A]"
               >
                 <X className="h-4 w-4" />
               </button>
