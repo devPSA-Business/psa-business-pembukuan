@@ -2,6 +2,7 @@ import { BookkeepingState } from '../../types/bookkeeping';
 import { storageKey } from '../../utils/namespace';
 import { createSampleState } from '../../data/seedData';
 import { createBackupEnvelope, parseAndMigrateBookkeepingData } from './migrations';
+import * as book from './bookStore';
 
 export const STORAGE_KEY = storageKey('bookkeeping_v1');
 export const BACKUP_RAW_KEY = storageKey('bookkeeping_raw_corrupt');
@@ -20,7 +21,7 @@ export interface LoadStorageResult {
 export function loadStateFromStorage(): LoadStorageResult {
   let raw: string | null = null;
   try {
-    raw = localStorage.getItem(STORAGE_KEY);
+    raw = book.getItem(STORAGE_KEY);
     if (!raw) {
       return { state: createSampleState(), isFirstRun: true };
     }
@@ -73,7 +74,7 @@ export function loadStateFromStorage(): LoadStorageResult {
 export function saveStateToStorage(state: BookkeepingState): { ok: true } | { ok: false; error: string } {
   try {
     const envelope = createBackupEnvelope(state);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(envelope));
+    book.setItem(STORAGE_KEY, JSON.stringify(envelope));
     return { ok: true };
   } catch (err) {
     const isQuota =
@@ -90,7 +91,7 @@ export function saveStateToStorage(state: BookkeepingState): { ok: true } | { ok
 
 export function readRawBackupFromStorage(): string | null {
   try {
-    return localStorage.getItem(STORAGE_KEY) || localStorage.getItem(BACKUP_RAW_KEY);
+    return book.getItem(STORAGE_KEY) || localStorage.getItem(BACKUP_RAW_KEY);
   } catch {
     return null;
   }
@@ -106,32 +107,31 @@ export function keepRawCopy(raw: string): boolean {
   }
 }
 
-/** Salinan buku sebelum dipulihkan, untuk "Urungkan". */
-export function savePreRestore(state: BookkeepingState): boolean {
-  try {
-    localStorage.setItem(PRE_RESTORE_KEY, JSON.stringify(createBackupEnvelope(state)));
-    return true;
-  } catch {
-    return false;
-  }
+/**
+ * Mengganti isi buku yang tersimpan dan (bila diminta) salinan Urungkan dalam satu transaksi.
+ * Promise baru selesai setelah data benar-benar tertulis; bila gagal, buku lama tetap utuh.
+ */
+export async function commitBookReplacement(
+  next: BookkeepingState,
+  options: { undoFrom?: BookkeepingState | null; clearUndo?: boolean } = {}
+): Promise<void> {
+  const puts: Record<string, string> = {
+    [STORAGE_KEY]: JSON.stringify(createBackupEnvelope(next)),
+  };
+  const deletes: string[] = [];
+  if (options.undoFrom) puts[PRE_RESTORE_KEY] = JSON.stringify(createBackupEnvelope(options.undoFrom));
+  else if (options.clearUndo) deletes.push(PRE_RESTORE_KEY);
+  await book.writeBatch(puts, deletes);
 }
 
 export function readPreRestore(): { savedAt: string; state: BookkeepingState } | null {
   try {
-    const raw = localStorage.getItem(PRE_RESTORE_KEY);
+    const raw = book.getItem(PRE_RESTORE_KEY);
     if (!raw) return null;
     const result = parseAndMigrateBookkeepingData(JSON.parse(raw) as unknown);
     return result.ok ? { savedAt: result.data.savedAt, state: result.data.state } : null;
   } catch {
     return null;
-  }
-}
-
-export function clearPreRestore(): void {
-  try {
-    localStorage.removeItem(PRE_RESTORE_KEY);
-  } catch {
-    // diabaikan
   }
 }
 
@@ -168,8 +168,8 @@ export function markMergeDone(isoDate: string = new Date().toISOString()): void 
 }
 
 /** Menghapus SELURUH data aplikasi di perangkat ini (buku, cadangan darurat, PIN). Tidak bisa dibatalkan. */
-export function wipeAllLocalData(): void {
-  const keys = [
+export function wipeAllLocalData(): Promise<void> {
+  return book.wipeBookStore([
     STORAGE_KEY,
     BACKUP_RAW_KEY,
     LAST_BACKUP_KEY,
@@ -177,12 +177,16 @@ export function wipeAllLocalData(): void {
     PRE_RESTORE_KEY,
     storageKey('pin_v1'),
     storageKey('pin_attempts_v1'),
-  ];
-  for (const key of keys) {
-    try {
-      localStorage.removeItem(key);
-    } catch {
-      // diabaikan
-    }
+  ]);
+}
+
+/** Ukuran buku tersimpan dalam KB (perkiraan). null bila tak terbaca. */
+export function readBookSizeKB(): number | null {
+  try {
+    return Math.ceil((book.getItem(STORAGE_KEY)?.length ?? 0) / 1024);
+  } catch {
+    return null;
   }
 }
+
+export const initStorage = (): Promise<void> => book.initBookStore([STORAGE_KEY, PRE_RESTORE_KEY]);

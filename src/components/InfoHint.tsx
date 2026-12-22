@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { HelpCircle } from 'lucide-react';
+import { HelpCircle, X } from 'lucide-react';
 
 interface InfoHintProps {
   title: string;
@@ -36,20 +36,39 @@ export function InfoHint({ title, description, align = 'left' }: InfoHintProps) 
         onClick={() => setOpen((v) => !v)}
         aria-label={`Penjelasan ${title}`}
         aria-expanded={open}
-        className="inline-flex h-5 w-5 items-center justify-center rounded text-[#5F6772] transition-colors hover:text-[#14171A]"
+        className="ketuk-kecil inline-flex h-5 w-5 items-center justify-center rounded text-[#5F6772] transition-colors hover:text-[#14171A]"
       >
         <HelpCircle className="h-3.5 w-3.5" />
       </button>
       {open && (
-        <div
-          role="dialog"
-          className={`absolute top-full z-40 mt-2 w-64 rounded-lg border border-[#E4E2DA] bg-white p-3 text-left shadow-lg ${
-            align === 'right' ? 'right-0' : 'left-0'
-          }`}
-        >
-          <p className="text-xs font-semibold text-[#14171A]">{title}</p>
-          <p className="mt-1 text-xs leading-relaxed text-[#5A6169]">{description}</p>
-        </div>
+        <>
+          <button
+            type="button"
+            aria-label="Tutup penjelasan"
+            onClick={() => setOpen(false)}
+            className="fixed inset-0 z-40 cursor-default bg-[#14171A]/20 sm:hidden"
+          />
+          <div
+            role="dialog"
+            aria-label={title}
+            className={`fixed inset-x-4 top-1/4 z-50 mx-auto max-w-sm rounded-lg border border-[#E4E2DA] bg-white p-4 text-left shadow-lg sm:absolute sm:inset-auto sm:top-full sm:mt-2 sm:w-64 sm:max-w-none sm:p-3 ${
+              align === 'right' ? 'sm:right-0 sm:left-auto' : 'sm:left-0 sm:right-auto'
+            }`}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <p className="text-xs font-semibold text-[#14171A]">{title}</p>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="Tutup penjelasan"
+                className="ketuk-kecil -mt-1 -mr-1 rounded p-1 text-[#5A6169] hover:text-[#14171A]"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <p className="mt-1 text-xs leading-relaxed text-[#5A6169]">{description}</p>
+          </div>
+        </>
       )}
     </div>
   );

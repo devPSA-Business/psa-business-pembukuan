@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Lock } from 'lucide-react';
+import { Eye, EyeOff, Lock } from 'lucide-react';
 import { useLock } from '../context/LockContext';
 import { PIN_MAX_LENGTH } from '../domain/security/pin';
 
@@ -11,6 +11,7 @@ export function LockScreen() {
   const [wait, setWait] = useState<number>(() => lockoutSeconds());
   const [showForgot, setShowForgot] = useState(false);
   const [confirmText, setConfirmText] = useState('');
+  const [showPin, setShowPin] = useState(false);
 
   useEffect(() => {
     if (wait <= 0) return;
@@ -50,22 +51,33 @@ export function LockScreen() {
             <label htmlFor="pin-input" className="sr-only">
               PIN
             </label>
-            <input
-              id="pin-input"
-              type="password"
-              inputMode="numeric"
-              autoComplete="off"
-              autoFocus
-              maxLength={PIN_MAX_LENGTH}
-              value={pin}
-              disabled={wait > 0}
-              onChange={(e) => {
-                setPin(e.target.value.replace(/\D/g, ''));
-                setMessage('');
-              }}
-              placeholder="••••"
-              className="num-tabular w-full rounded-xl border border-[#D3D0C5] px-4 py-3.5 text-center text-2xl tracking-[0.5em] text-[#14171A] placeholder:text-[#6B7280] disabled:bg-[#F0EFE9]"
-            />
+            <div className="relative">
+              <input
+                id="pin-input"
+                type={showPin ? 'text' : 'password'}
+                inputMode="numeric"
+                autoComplete="off"
+                autoFocus
+                maxLength={PIN_MAX_LENGTH}
+                value={pin}
+                disabled={wait > 0}
+                onChange={(e) => {
+                  setPin(e.target.value.replace(/\D/g, ''));
+                  setMessage('');
+                }}
+                placeholder="••••"
+                className="num-tabular w-full rounded-xl border border-[#D3D0C5] px-4 py-3.5 pr-14 text-center text-2xl tracking-[0.5em] text-[#14171A] placeholder:text-[#6B7280] disabled:bg-[#F0EFE9]"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPin((v) => !v)}
+                aria-label={showPin ? 'Sembunyikan PIN' : 'Tampilkan PIN'}
+                aria-pressed={showPin}
+                className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center justify-center rounded-lg text-[#5A6169] hover:text-[#14171A]"
+              >
+                {showPin ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+              </button>
+            </div>
             {wait > 0 ? (
               <p className="text-center text-sm font-medium text-[#B42318]" role="alert">
                 Dikunci sementara. Coba lagi dalam {wait} detik.

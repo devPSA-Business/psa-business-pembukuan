@@ -8,6 +8,7 @@ interface ConfirmDialogProps {
   confirmLabel: string;
   cancelLabel?: string;
   destructive?: boolean;
+  busy?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -19,10 +20,13 @@ export function ConfirmDialog({
   confirmLabel,
   cancelLabel = 'Batal',
   destructive = false,
+  busy = false,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
-  const panelRef = useModalA11y(open, onCancel);
+  const panelRef = useModalA11y(open, () => {
+    if (!busy) onCancel();
+  });
 
   if (!open) return null;
 
@@ -56,20 +60,22 @@ export function ConfirmDialog({
           <button
             type="button"
             onClick={onCancel}
-            className="whitespace-nowrap rounded-lg border border-[#D3D0C5] bg-white px-4 py-2 text-sm font-medium text-[#14171A] transition-colors hover:bg-[#F6F6F3]"
+            disabled={busy}
+            className="whitespace-nowrap rounded-lg border border-[#D3D0C5] bg-white px-4 py-2 text-sm font-medium text-[#14171A] transition-colors hover:bg-[#F6F6F3] disabled:cursor-not-allowed disabled:opacity-45"
           >
             {cancelLabel}
           </button>
           <button
             type="button"
             onClick={onConfirm}
-            className={`whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium text-white transition-colors ${
+            disabled={busy}
+            className={`whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium text-white transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
               destructive
                 ? 'bg-[#B42318] hover:bg-[#911C13]'
                 : 'bg-[#0F5C4D] hover:bg-[#0B473B]'
             }`}
           >
-            {confirmLabel}
+            {busy ? 'Memproses...' : confirmLabel}
           </button>
         </div>
       </div>

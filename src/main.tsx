@@ -3,9 +3,11 @@ import '@fontsource-variable/plus-jakarta-sans';
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
+import { initStorage } from './domain/bookkeeping/storage';
 import { IS_PREVIEW } from './utils/namespace';
 
-createRoot(document.getElementById('root')!).render(<App />);
+// Muat buku dari IndexedDB dulu; initStorage tidak pernah gagal (ada jalur cadangan).
+void initStorage().then(() => createRoot(document.getElementById('root')!).render(<App />));
 
 // Aktifkan mode offline hanya di versi produksi.
 if (IS_PREVIEW) {

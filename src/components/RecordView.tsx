@@ -1,17 +1,19 @@
 import { useMemo } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { useBookkeeping } from '../context/BookkeepingContext';
-import { QuickEntryPreset, ViewTab } from '../types/bookkeeping';
+import { AppSubTab, QuickEntryPreset, ViewTab } from '../types/bookkeeping';
 import { formatDateID, formatRp } from '../utils/format';
 import { TransactionEntryForm } from './transactions/TransactionEntryForm';
 
 interface RecordViewProps {
   preset?: QuickEntryPreset | null;
   onClearPreset: () => void;
-  onNavigate: (tab: ViewTab, subTab?: 'stok' | 'peralatan' | 'hutang' | 'akun') => void;
+  onNavigate: (tab: ViewTab, subTab?: AppSubTab) => void;
+  onOpenSettings: () => void;
+  keyboardOpen?: boolean;
 }
 
-export function RecordView({ preset, onClearPreset, onNavigate }: RecordViewProps) {
+export function RecordView({ preset, onClearPreset, onNavigate, onOpenSettings, keyboardOpen = false }: RecordViewProps) {
   const { state } = useBookkeeping();
 
   const recentEntries = useMemo(
@@ -29,11 +31,27 @@ export function RecordView({ preset, onClearPreset, onNavigate }: RecordViewProp
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-      <div className="rounded-xl border border-[#E4E2DA] bg-white p-5 sm:p-6 lg:col-span-8">
+      <div className="space-y-5 rounded-xl border border-[#E4E2DA] bg-white p-5 sm:p-6 lg:col-span-8">
+        {state.usingSampleData && (
+          <div className="rounded-lg border border-[#F3D19E] bg-[#FEF6E7] px-3.5 py-3 text-xs leading-relaxed text-[#92400E]">
+            <p>
+              Anda mencatat di atas <strong>buku data contoh</strong>. Transaksi asli sebaiknya tidak
+              dicampur karena nanti ditolak oleh <strong>Gabungkan Cadangan</strong>.
+            </p>
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              className="mt-2 font-semibold underline underline-offset-4 hover:text-[#78350F]"
+            >
+              Buka Pengaturan untuk Mulai Buku Kosong
+            </button>
+          </div>
+        )}
         <TransactionEntryForm
           idPrefix="rec"
           keepDraft
           preset={preset}
+          keyboardOpen={keyboardOpen}
           onClearPreset={onClearPreset}
           onOpenStock={() => onNavigate('stok')}
         />

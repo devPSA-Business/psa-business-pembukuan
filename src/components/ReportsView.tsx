@@ -19,16 +19,18 @@ import {
   shiftMonthKey,
   toDateInputValue,
 } from '../utils/format';
+import { ReportTab } from '../types/bookkeeping';
 import { InfoHint } from './InfoHint';
 import { ReconciliationTab } from './reports/ReconciliationTab';
 
-type ReportTab = 'strategi' | 'rekonsiliasi';
+interface ReportsViewProps {
+  tab: ReportTab;
+  onTabChange: (tab: ReportTab) => void;
+}
 
-export function ReportsView() {
+export function ReportsView({ tab, onTabChange }: ReportsViewProps) {
   const { state, derived, isMonthClosed, toggleMonthClosure, exportTransactionsCSV } =
     useBookkeeping();
-
-  const [tab, setTab] = useState<ReportTab>('strategi');
   const [showBreakdown, setShowBreakdown] = useState(false);
   const [selectedMonth, setSelectedMonth] = useState(monthKeyOf(toDateInputValue()));
 
@@ -54,7 +56,7 @@ export function ReportsView() {
           type="button"
           role="tab"
           aria-selected={tab === 'strategi'}
-          onClick={() => setTab('strategi')}
+          onClick={() => onTabChange('strategi')}
           className={`whitespace-nowrap shrink-0 border-b-2 pb-3 text-sm font-medium transition-colors ${
             tab === 'strategi'
               ? 'border-[#0F5C4D] text-[#0F5C4D]'
@@ -67,7 +69,7 @@ export function ReportsView() {
           type="button"
           role="tab"
           aria-selected={tab === 'rekonsiliasi'}
-          onClick={() => setTab('rekonsiliasi')}
+          onClick={() => onTabChange('rekonsiliasi')}
           className={`whitespace-nowrap shrink-0 border-b-2 pb-3 text-sm font-medium transition-colors ${
             tab === 'rekonsiliasi'
               ? 'border-[#0F5C4D] text-[#0F5C4D]'
@@ -175,7 +177,7 @@ export function ReportsView() {
                 </div>
                 <InfoHint
                   title="Selisih Kas vs Laba Bersih"
-                  description="Angka ini berbasis kas (uang benar-benar masuk dan keluar). Pembelian stok barang belum dipisahkan sebagai HPP/persediaan terjual, sehingga kas minus saat restok besar tidak otomatis berarti bisnis rugi."
+                  description="Angka ini berbasis kas (uang benar-benar masuk dan keluar). Pembelian stok barang belum dipisahkan sebagai HPP (modal barang yang laku terjual), sehingga kas minus saat restok besar tidak otomatis berarti bisnis rugi."
                   align="right"
                 />
               </div>
@@ -380,7 +382,7 @@ export function ReportsView() {
               </div>
               <InfoHint
                 title="Mengapa dipisahkan dari Arus Kas?"
-                description="Harga pokok penjualan (HPP) hanya dihitung dari transaksi yang memiliki tautan item stok agar angka margin tetap jujur dan tidak tercampur dengan belanja stok yang belum terjual."
+                description="HPP dihitung hanya dari penjualan yang terhubung item stok. Contoh: modal kulakan satu barang Rp 100.000 lalu laku dijual, HPP-nya Rp 100.000. Cara ini memisahkan modal barang yang sudah laku dari stok yang masih di rak."
                 align="right"
               />
             </div>

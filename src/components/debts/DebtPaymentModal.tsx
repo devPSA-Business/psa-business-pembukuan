@@ -9,7 +9,7 @@ import {
   toDateInputValue,
 } from '../../utils/format';
 import { RecordDebtPaymentInput } from '../../domain/bookkeeping/validators';
-import { useBackLayer } from '../../hooks/useBackLayer';
+import { useModalA11y } from '../../hooks/useModalA11y';
 
 interface DebtPaymentModalProps {
   target: DebtItem | null;
@@ -34,7 +34,7 @@ export function DebtPaymentModal({ target, accounts, onClose, onSubmit }: DebtPa
     setPayNote('');
     setError('');
   }, [target, accounts]);
-  useBackLayer(Boolean(target), onClose);
+  const modalRef = useModalA11y(Boolean(target), onClose);
 
 
   if (!target) return null;
@@ -61,7 +61,7 @@ export function DebtPaymentModal({ target, accounts, onClose, onSubmit }: DebtPa
       role="dialog"
       aria-modal="true"
     >
-      <div className="w-full max-w-md rounded-xl border border-[#E4E2DA] bg-white p-6 shadow-xl">
+      <div ref={modalRef} tabIndex={-1} className="w-full max-w-md rounded-xl border border-[#E4E2DA] bg-white p-6 shadow-xl outline-none">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h3 className="text-base font-semibold text-[#14171A]">

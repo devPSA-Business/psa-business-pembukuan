@@ -11,7 +11,7 @@ import {
   shiftMonthKey,
   toDateInputValue,
 } from '../utils/format';
-import { useBackLayer } from '../hooks/useBackLayer';
+import { useModalA11y } from '../hooks/useModalA11y';
 
 interface HistoryViewProps {
   onOpenQuickEntry: (preset?: QuickEntryPreset) => void;
@@ -31,6 +31,11 @@ export function HistoryView({ onOpenQuickEntry }: HistoryViewProps) {
 
   const [voidTarget, setVoidTarget] = useState<Transaction | null>(null);
   const [voidReason, setVoidReason] = useState('');
+
+  // Tampilkan bertahap; kembali ke 50 baris setiap kali saringan berubah.
+  const filterKey = [query, period, kindFilter, accountFilter, showVoided].join('|');
+  const [page, setPage] = useState({ key: filterKey, limit: 50 });
+  const limit = page.key === filterKey ? page.limit : 50;
 
   const today = toDateInputValue();
   const thisMonth = monthKeyOf(today);
@@ -98,7 +103,7 @@ export function HistoryView({ onOpenQuickEntry }: HistoryViewProps) {
     setVoidTarget(null);
     setVoidReason('');
   };
-  useBackLayer(Boolean(voidTarget), () => setVoidTarget(null));
+  const voidModalRef = useModalA11y(Boolean(voidTarget), () => setVoidTarget(null));
 
 
   return (
@@ -106,7 +111,7 @@ export function HistoryView({ onOpenQuickEntry }: HistoryViewProps) {
       {/* Calm compact toolbar */}
       <div className="rounded-xl border border-[#E4E2DA] bg-white p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="no-scrollbar flex gap-1 overflow-x-auto rounded-lg bg-[#F0EFE9] p-1">
+          <div className="no-scrollbar flex gap-1 flex-wrap overflow-x-auto rounded-lg bg-[#F0EFE9] p-1">
             {(
               [
                 ['hari_ini', 'Hari Ini'],
@@ -168,7 +173,7 @@ export function HistoryView({ onOpenQuickEntry }: HistoryViewProps) {
               placeholder="Cari nama, kategori, atau nota..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="w-full rounded-lg border border-[#D3D0C5] bg-white py-2 pl-9 pr-3 text-sm text-[#14171A] placeholder:text-[#9CA3AF]"
+              className="w-full rounded-lg border border-[#D3D0C5] bg-white py-2 pl-9 pr-3 text-sm text-[#14171A] placeholder:text-[#6B7280]"
             />
           </div>
 
@@ -205,12 +210,12 @@ export function HistoryView({ onOpenQuickEntry }: HistoryViewProps) {
             </select>
 
             <select
-              aria-label="Filter akun"
+              aria-label="Filter kas atau rekening"
               value={accountFilter}
               onChange={(e) => setAccountFilter(e.target.value)}
               className="w-full rounded-lg border border-[#D3D0C5] bg-white px-3 py-2 text-xs text-[#14171A]"
             >
-              <option value="semua">Semua Akun</option>
+              <option value="semua">Semua Kas / Rekening</option>
               {state.accounts.map((acc) => (
                 <option key={acc.id} value={acc.id}>
                   {acc.name}
@@ -252,18 +257,18 @@ export function HistoryView({ onOpenQuickEntry }: HistoryViewProps) {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[620px] border-collapse text-left">
+            <table className="kartu-hp kartu-riwayat w-full min-w-[620px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-[#E4E2DA] bg-[#FAF9F6] text-xs font-medium text-[#5A6169]">
                   <th className="px-5 py-3">Tanggal</th>
                   <th className="px-4 py-3">Keterangan</th>
-                  <th className="px-4 py-3">Akun</th>
+                  <th className="px-4 py-3">Kas / Rekening</th>
                   <th className="px-4 py-3 text-right">Nominal</th>
                   <th className="px-5 py-3 text-right">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E4E2DA]">
-                {filtered.map((tx) => {
+                {filtered.slice(0, limit).map((tx) => {
                   const locked = isMonthClosed(monthKeyOf(tx.date));
                   const isPositive = tx.kind === 'masuk' || tx.kind === 'modal';
                   const isNeutral = tx.kind === 'transfer';
@@ -341,7 +346,7 @@ export function HistoryView({ onOpenQuickEntry }: HistoryViewProps) {
                             </button>
                           </div>
                         ) : (
-                          <span className="text-xs text-[#9CA3AF]">—</span>
+                          <span className="text-xs text-[#5A6169]">—</span>
                         )}
                       </td>
                     </tr>
@@ -349,6 +354,15 @@ export function HistoryView({ onOpenQuickEntry }: HistoryViewProps) {
                 })}
               </tbody>
             </table>
+        {filtered.length > limit && (
+          <button
+            type="button"
+            onClick={() => setPage({ key: filterKey, limit: limit + 50 })}
+            className="min-h-11 w-full border-t border-[#E4E2DA] text-sm font-semibold text-[#0F5C4D]"
+          >
+            Muat lagi ({filtered.length - limit} tersisa)
+          </button>
+        )}
           </div>
         )}
       </div>
@@ -360,7 +374,7 @@ export function HistoryView({ onOpenQuickEntry }: HistoryViewProps) {
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-md rounded-xl border border-[#E4E2DA] bg-white p-6 shadow-xl">
+          <div ref={voidModalRef} tabIndex={-1} className="w-full max-w-md rounded-xl border border-[#E4E2DA] bg-white p-6 shadow-xl outline-none">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3 className="text-base font-semibold text-[#14171A]">Batalkan Transaksi</h3>

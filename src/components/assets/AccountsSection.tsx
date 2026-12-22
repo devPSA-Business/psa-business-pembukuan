@@ -4,7 +4,7 @@ import { useAccounts } from '../../context/BookkeepingContext';
 import { ACCOUNT_TYPE_LABELS } from '../../data/categories';
 import { Account, AccountType } from '../../types/bookkeeping';
 import { formatInputDigits, formatRp, parseNumericInput } from '../../utils/format';
-import { useBackLayer } from '../../hooks/useBackLayer';
+import { useModalA11y } from '../../hooks/useModalA11y';
 
 interface AccountsSectionProps {
   addTrigger: number;
@@ -54,7 +54,7 @@ export function AccountsSection({ addTrigger }: AccountsSectionProps) {
     const ok = editAcc ? updateAccount(editAcc.id, payload) : addAccount(payload);
     if (ok) setShowModal(false);
   };
-  useBackLayer(showModal, () => setShowModal(false));
+  const modalRef = useModalA11y(showModal, () => setShowModal(false));
 
 
   return (
@@ -102,7 +102,7 @@ export function AccountsSection({ addTrigger }: AccountsSectionProps) {
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-md rounded-xl border border-[#E4E2DA] bg-white shadow-2xl">
+          <div ref={modalRef} tabIndex={-1} className="w-full max-w-md rounded-xl border border-[#E4E2DA] bg-white shadow-2xl outline-none">
             <div className="flex items-center justify-between border-b border-[#E4E2DA] px-6 py-4">
               <h3 className="text-base font-semibold text-[#14171A]">
                 {editAcc ? 'Edit Akun' : 'Tambah Akun'}

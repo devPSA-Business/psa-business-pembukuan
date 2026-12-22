@@ -8,6 +8,7 @@ interface MergePreviewModalProps {
   open: boolean;
   savedAt: string | null;
   result: MergeResult | null;
+  busy?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -16,11 +17,13 @@ export function MergePreviewModal({
   open,
   savedAt,
   result,
+  busy = false,
   onConfirm,
   onCancel,
 }: MergePreviewModalProps) {
   const [ackClockSkew, setAckClockSkew] = useState(false);
   const panelRef = useModalA11y(open, () => {
+    if (busy) return;
     setAckClockSkew(false);
     onCancel();
   });
@@ -55,9 +58,10 @@ export function MergePreviewModal({
     masterNew +
     masterUpdated;
 
-  const confirmDisabled = hasErrors || (hasClockSkew && !ackClockSkew);
+  const confirmDisabled = busy || hasErrors || (hasClockSkew && !ackClockSkew);
 
   const handleClose = () => {
+    if (busy) return;
     setAckClockSkew(false);
     onCancel();
   };
@@ -123,7 +127,7 @@ export function MergePreviewModal({
                 </p>
               </div>
               <div className="rounded-lg border border-[#E4E2DA] bg-[#FAF9F6] p-3">
-                <p className="text-xs text-[#5A6169]">Mutasi stok</p>
+                <p className="text-xs text-[#5A6169]">Catatan stok</p>
                 <p className="num-tabular mt-1 text-lg font-semibold text-[#14171A]">
                   +{summary.newStockMovements}
                 </p>
@@ -135,13 +139,13 @@ export function MergePreviewModal({
                 </p>
               </div>
               <div className="rounded-lg border border-[#E4E2DA] bg-[#FAF9F6] p-3">
-                <p className="text-xs text-[#5A6169]">Data master baru</p>
+                <p className="text-xs text-[#5A6169]">Data baru</p>
                 <p className="num-tabular mt-1 text-lg font-semibold text-[#14171A]">
                   +{masterNew}
                 </p>
               </div>
               <div className="rounded-lg border border-[#E4E2DA] bg-[#FAF9F6] p-3">
-                <p className="text-xs text-[#5A6169]">Diperbarui / void</p>
+                <p className="text-xs text-[#5A6169]">Diubah/batal</p>
                 <p className="num-tabular mt-1 text-lg font-semibold text-[#14171A]">
                   {masterUpdated + summary.syncedVoids}
                 </p>
@@ -223,7 +227,8 @@ export function MergePreviewModal({
           <button
             type="button"
             onClick={handleClose}
-            className="whitespace-nowrap rounded-lg border border-[#D3D0C5] bg-white px-4 py-2 text-sm font-medium text-[#14171A] hover:bg-[#F6F6F3]"
+            disabled={busy}
+            className="whitespace-nowrap rounded-lg border border-[#D3D0C5] bg-white px-4 py-2 text-sm font-medium text-[#14171A] hover:bg-[#F6F6F3] disabled:cursor-not-allowed disabled:opacity-45"
           >
             Batal
           </button>
@@ -233,7 +238,7 @@ export function MergePreviewModal({
             disabled={confirmDisabled}
             className="whitespace-nowrap rounded-lg bg-[#0F5C4D] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0B473B] disabled:cursor-not-allowed disabled:opacity-45"
           >
-            Terapkan Penggabungan
+            {busy ? 'Menyimpan...' : 'Terapkan Penggabungan'}
           </button>
         </div>
       </div>

@@ -75,8 +75,11 @@ export function LockProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const wipeEverythingAndReload = useCallback(() => {
-    wipeAllLocalData();
-    window.location.reload();
+    // wipeAllLocalData menunggu antrean dan penghapusan IndexedDB (atau memasang penanda hapus tertunda).
+    void wipeAllLocalData().then(
+      () => window.location.reload(),
+      () => window.location.reload()
+    );
   }, []);
 
   const lockoutSeconds = useCallback(() => lockoutSecondsLeft(), []);

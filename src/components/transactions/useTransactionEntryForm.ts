@@ -81,6 +81,7 @@ export function useTransactionEntryForm({
   const [inventoryItemId, setInventoryItemId] = useState(initial?.inventoryItemId ?? '');
   const [quantityInput, setQuantityInput] = useState(initial?.quantityInput ?? '1');
   const [error, setError] = useState('');
+  const [presetNotice, setPresetNotice] = useState('');
 
   const hasDraft = Boolean(amountInput || counterparty || reference || note || inventoryItemId);
 
@@ -116,6 +117,8 @@ export function useTransactionEntryForm({
     setInventoryItemId('');
     setQuantityInput('1');
     setDate(toDateInputValue());
+    setFinderQuery('');
+    setPresetNotice('');
     setError('');
   }, []);
 
@@ -126,6 +129,7 @@ export function useTransactionEntryForm({
     setFinderQuery('');
 
     if (editTx) {
+      setPresetNotice('');
       setKind(editTx.kind);
       const cats = CATEGORIES_BY_KIND[editTx.kind];
       const matchedCat = cats.find((c) => c.name === editTx.category) || cats[0];
@@ -165,7 +169,13 @@ export function useTransactionEntryForm({
     setSubcategory(matchedSub);
     setAccountId(firstAcc);
     setToAccountId(state.accounts.find((a) => a.id !== firstAcc)?.id || '');
-    setAmountInput('');
+    // Jangan hapus nominal yang sudah diketik pengguna dari halaman sebelumnya; ganti jenis/kategori saja.
+    if (!amountInput.trim()) setAmountInput('');
+    setPresetNotice(
+      amountInput.trim()
+        ? 'Nominal dari isian sebelumnya tetap dipertahankan. Periksa kembali sebelum Simpan.'
+        : ''
+    );
     setDate(toDateInputValue());
     setCounterparty('');
     setReference('');
@@ -416,7 +426,7 @@ export function useTransactionEntryForm({
       return;
     }
 
-    const res = addTransaction(payload);
+    const res = addTransaction(payload, { silentError: true });
     if (!res.ok) {
       setError(res.error || 'Gagal menyimpan transaksi.');
       return;
@@ -437,9 +447,7 @@ export function useTransactionEntryForm({
     setCounterparty('');
     setReference('');
     setNote('');
-    setInventoryItemId('');
-    setQuantityInput('1');
-    setError('');
+    clearForm();
     onSuccess?.({
       kind,
       label: subcategory || activeCategoryObj.name,
@@ -487,6 +495,8 @@ export function useTransactionEntryForm({
     contactSuggestions,
     error,
     setError,
+    presetNotice,
+    clearPresetNotice: () => setPresetNotice(''),
     effectiveBalance,
     willGoNegative,
     monthLocked,

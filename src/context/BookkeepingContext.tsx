@@ -36,10 +36,9 @@ import {
   parseAndMigrateBookkeepingData,
 } from '../domain/bookkeeping/migrations';
 import {
-  clearPreRestore,
+  commitBookReplacement,
   keepRawCopy,
   readPreRestore,
-  savePreRestore,
   STORAGE_KEY,
   loadStateFromStorage,
   markBackupDone,
@@ -48,6 +47,7 @@ import {
   readLastMergeDate,
   saveStateToStorage,
 } from '../domain/bookkeeping/storage';
+import { readStrayCopy, watchBookStore } from '../domain/bookkeeping/bookStore';
 import { writeEntryDraft } from '../utils/entryDraft';
 import { ToastAction, useToast } from './ToastContext';
 
@@ -86,20 +86,20 @@ interface BookkeepingContextValue {
   isFirstRun: boolean;
   lastBackupAt: string | null;
   lastMergeAt: string | null;
-  dispatch: (action: BookkeepingAction) => { ok: boolean; error?: string; createdId?: string };
+  dispatch: (action: BookkeepingAction, options?: { silentError?: boolean }) => { ok: boolean; error?: string; createdId?: string };
   notify: (text: string, tone?: 'success' | 'warning' | 'error', action?: ToastAction) => void;
   isMonthClosed: (monthKey: string) => boolean;
   completeOnboarding: (options: OnboardingOptions) => void;
   dismissOnboarding: () => void;
 
   // Transactions
-  addTransaction: (tx: Omit<Transaction, 'id' | 'createdAt'>) => { ok: boolean; error?: string; txId?: string };
+  addTransaction: (tx: Omit<Transaction, 'id' | 'createdAt'>, options?: { silentError?: boolean }) => { ok: boolean; error?: string; txId?: string };
   updateTransaction: (id: string, patch: Partial<Omit<Transaction, 'id' | 'createdAt'>>) => boolean;
   voidTransaction: (id: string, reason: string) => boolean;
 
   // Debts & Receivables
-  addDebt: (input: AddDebtInput) => { ok: boolean; error?: string };
-  recordDebtPayment: (input: RecordDebtPaymentInput) => { ok: boolean; error?: string };
+  addDebt: (input: AddDebtInput, options?: { silentError?: boolean }) => { ok: boolean; error?: string };
+  recordDebtPayment: (input: RecordDebtPaymentInput, options?: { silentError?: boolean }) => { ok: boolean; error?: string };
   cancelDebt: (id: string, reason?: string) => boolean;
   deleteDebt: (id: string) => boolean;
 
@@ -136,16 +136,16 @@ interface BookkeepingContextValue {
   exportTransactionsCSV: (monthFilter?: string) => void;
   exportBackupJSON: () => void;
   shareBackupJSON: () => Promise<void>;
-  /** Mengganti seluruh buku dengan cadangan yang sudah dikonfirmasi. */
-  restoreBackup: (next: BookkeepingState) => { ok: boolean; error?: string };
+  /** Mengganti seluruh buku dengan cadangan yang sudah dikonfirmasi setelah tersimpan di perangkat. */
+  restoreBackup: (next: BookkeepingState) => Promise<{ ok: boolean; error?: string }>;
   /** Menerapkan hasil penggabungan Smart Merge dengan snapshot preRestore otomatis. */
-  mergeBackup: (merged: BookkeepingState) => { ok: boolean; error?: string };
+  mergeBackup: (merged: BookkeepingState) => Promise<{ ok: boolean; error?: string }>;
   preRestoreAt: string | null;
-  undoRestore: () => void;
+  undoRestore: () => Promise<{ ok: boolean; error?: string }>;
   /** Terisi bila data asli tidak bisa dibaca (mode pemulihan). */
   recovery: { raw: string | null; reason: string } | null;
   /** Keluar dari mode pemulihan dengan buku kosong. */
-  startEmptyFromRecovery: (rawDownloaded: boolean) => { ok: boolean; error?: string };
+  startEmptyFromRecovery: (rawDownloaded: boolean) => Promise<{ ok: boolean; error?: string }>;
   loadSampleData: () => void;
   resetToEmpty: () => void;
 }
@@ -164,6 +164,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
   const [state, setState] = useState<BookkeepingState>(initialRef.current.state);
   const stateRef = useRef<BookkeepingState>(state);
   stateRef.current = state;
+  const lastCommittedStateRef = useRef<BookkeepingState | null>(null);
 
   const [isFirstRun, setIsFirstRun] = useState<boolean>(initialRef.current.isFirstRun);
   const [lastBackupAt, setLastBackupAt] = useState<string | null>(() => readLastBackupDate());
@@ -180,6 +181,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
   useEffect(() => {
     if (initNoticeShownRef.current) return;
     initNoticeShownRef.current = true;
+    if (readStrayCopy()) notify('Ada catatan dari versi lama yang belum masuk. Buka Pengaturan.', 'warning');
     const notice = initialRef.current?.notice;
     if (notice) {
       notify(notice.message, notice.tone);
@@ -197,12 +199,27 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
       }
     };
     window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
-  }, []);
+    const unwatch = watchBookStore({
+      external: () => {
+        externalChangeRef.current = true;
+        setExternalChange(true);
+      },
+      error: () => {
+        const message = 'Gagal menyimpan data ke perangkat ini. Segera unduh cadangan JSON di Pengaturan.';
+        setStorageWarning(message);
+        notify(message, 'error');
+      },
+    });
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      unwatch();
+    };
+  }, [notify]);
 
   // Persist safely (skip writing until first-run choice is made so reload keeps onboarding visible)
   useEffect(() => {
-    if (isFirstRun || recoveryRef.current) return;
+    // State yang baru saja disimpan secara atomik tidak perlu ditulis ulang oleh efek.
+    if (isFirstRun || recoveryRef.current || lastCommittedStateRef.current === state) return;
     // Jangan menimpa data yang baru disimpan dari tab lain.
     if (externalChangeRef.current) return;
     const res = saveStateToStorage(state);
@@ -216,10 +233,10 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
   }, [state, isFirstRun, recovery]);
 
   const dispatch = useCallback(
-    (action: BookkeepingAction): { ok: boolean; error?: string; createdId?: string } => {
+    (action: BookkeepingAction, options?: { silentError?: boolean }): { ok: boolean; error?: string; createdId?: string } => {
       // Jangan pernah menyatakan "tersimpan" bila penyimpanan sedang dihentikan.
       if (externalChangeRef.current) {
-        notify(STALE_MESSAGE, 'error');
+        if (!options?.silentError) notify(STALE_MESSAGE, 'error');
         return { ok: false, error: STALE_MESSAGE };
       }
       const result = applyBookkeepingAction(stateRef.current, action);
@@ -227,7 +244,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
         stateRef.current = result.state;
         setState(result.state);
       }
-      if (result.feedback.message) {
+      if (result.feedback.message && !(options?.silentError && !result.feedback.ok)) {
         notify(result.feedback.message, result.feedback.tone);
       }
       return {
@@ -280,8 +297,8 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
   }, [state]);
 
   const addTransaction = useCallback(
-    (input: Omit<Transaction, 'id' | 'createdAt'>) => {
-      const res = dispatch({ type: 'transaction/add', input });
+    (input: Omit<Transaction, 'id' | 'createdAt'>, options?: { silentError?: boolean }) => {
+      const res = dispatch({ type: 'transaction/add', input }, options);
       return { ok: res.ok, error: res.error, txId: res.createdId };
     },
     [dispatch]
@@ -299,12 +316,12 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
   );
 
   const addDebt = useCallback(
-    (input: AddDebtInput) => dispatch({ type: 'debt/add', input }),
+    (input: AddDebtInput, options?: { silentError?: boolean }) => dispatch({ type: 'debt/add', input }, options),
     [dispatch]
   );
 
   const recordDebtPayment = useCallback(
-    (input: RecordDebtPaymentInput) => dispatch({ type: 'debt/recordPayment', input }),
+    (input: RecordDebtPaymentInput, options?: { silentError?: boolean }) => dispatch({ type: 'debt/recordPayment', input }, options),
     [dispatch]
   );
 
@@ -543,14 +560,11 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
     setIsFirstRun(false);
   }, []);
 
-  const leaveRecovery = useCallback((rawDownloaded: boolean): { ok: boolean; error?: string } => {
-    const current = recoveryRef.current;
-    if (current?.raw && !keepRawCopy(current.raw) && !rawDownloaded) {
-      return { ok: false, error: 'Salinan data asli belum aman. Tekan "Unduh data asli" terlebih dahulu.' };
-    }
-    recoveryRef.current = null;
-    setRecovery(null);
-    return { ok: true };
+  const applyCommittedState = useCallback((next: BookkeepingState) => {
+    lastCommittedStateRef.current = next;
+    stateRef.current = next;
+    setState(next);
+    writeEntryDraft(null);
   }, []);
 
   const replaceBook = useCallback(
@@ -562,71 +576,108 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
   );
 
   const restoreBackup = useCallback(
-    (next: BookkeepingState): { ok: boolean; error?: string } => {
+    async (next: BookkeepingState): Promise<{ ok: boolean; error?: string }> => {
       if (externalChangeRef.current) return { ok: false, error: STALE_MESSAGE };
-      if (recoveryRef.current) {
-        // Di mode pemulihan yang tampil hanyalah data contoh, jadi yang disimpan adalah data asli mentah.
-        const left = leaveRecovery(false);
-        if (!left.ok) {
-          notify(left.error!, 'error');
-          return left;
-        }
-      } else if (!isFirstRun) {
-        if (!savePreRestore(stateRef.current)) {
-          const error = 'Penyimpanan tidak cukup untuk menyimpan salinan data sekarang. Pemulihan dibatalkan.';
-          notify(error, 'error');
-          return { ok: false, error };
-        }
-        setPreRestoreAt(new Date().toISOString());
+      const currentRecovery = recoveryRef.current;
+      // Di mode pemulihan yang tampil hanyalah data contoh; jangan jadikan data contoh sebagai salinan Urungkan.
+      const undoFrom = !currentRecovery && !isFirstRun ? stateRef.current : null;
+      if (currentRecovery?.raw && !keepRawCopy(currentRecovery.raw)) {
+        const error = 'Salinan data asli belum aman. Tekan "Unduh data asli" terlebih dahulu.';
+        notify(error, 'error');
+        return { ok: false, error };
       }
-      replaceBook(next);
+      try {
+        await commitBookReplacement(next, { undoFrom, clearUndo: !undoFrom });
+      } catch {
+        const error =
+          'Penyimpanan perangkat gagal. Buku sebelumnya tidak diubah; coba lagi atau unduh cadangan JSON.';
+        notify(error, 'error');
+        return { ok: false, error };
+      }
+      if (currentRecovery) {
+        recoveryRef.current = null;
+        setRecovery(null);
+      }
+      applyCommittedState(next);
+      setIsFirstRun(false);
+      setPreRestoreAt(undoFrom ? (readPreRestore()?.savedAt ?? new Date().toISOString()) : null);
+      setStorageWarning(null);
       notify('Cadangan berhasil dipulihkan.');
       return { ok: true };
     },
-    [isFirstRun, leaveRecovery, notify, replaceBook]
+    [applyCommittedState, isFirstRun, notify]
   );
 
   const mergeBackup = useCallback(
-    (merged: BookkeepingState): { ok: boolean; error?: string } => {
+    async (merged: BookkeepingState): Promise<{ ok: boolean; error?: string }> => {
       if (externalChangeRef.current) return { ok: false, error: STALE_MESSAGE };
-      if (!isFirstRun && !recoveryRef.current) {
-        if (!savePreRestore(stateRef.current)) {
-          const error =
-            'Penyimpanan tidak cukup untuk menyimpan salinan data sekarang. Penggabungan dibatalkan.';
-          notify(error, 'error');
-          return { ok: false, error };
-        }
-        setPreRestoreAt(new Date().toISOString());
+      const undoFrom = !isFirstRun && !recoveryRef.current ? stateRef.current : null;
+      try {
+        await commitBookReplacement(merged, { undoFrom, clearUndo: !undoFrom });
+      } catch {
+        const error =
+          'Penyimpanan perangkat gagal. Buku sebelumnya tidak diubah; coba lagi atau unduh cadangan JSON.';
+        notify(error, 'error');
+        return { ok: false, error };
       }
-      replaceBook(merged);
+      applyCommittedState(merged);
+      setIsFirstRun(false);
+      setPreRestoreAt(undoFrom ? (readPreRestore()?.savedAt ?? new Date().toISOString()) : null);
+      setStorageWarning(null);
       const now = new Date().toISOString();
       markMergeDone(now);
       setLastMergeAt(now);
       notify('Data berhasil digabungkan. Salinan sebelum gabung disimpan otomatis untuk Urungkan.');
       return { ok: true };
     },
-    [isFirstRun, notify, replaceBook]
+    [applyCommittedState, isFirstRun, notify]
   );
 
-  const undoRestore = useCallback(() => {
+  const undoRestore = useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
+    if (externalChangeRef.current) return { ok: false, error: STALE_MESSAGE };
     const previous = readPreRestore();
     if (!previous) {
       notify('Salinan sebelum pemulihan tidak tersedia.', 'error');
-      return;
+      return { ok: false, error: 'Salinan sebelum pemulihan tidak tersedia.' };
     }
-    replaceBook(previous.state);
-    clearPreRestore();
+    try {
+      await commitBookReplacement(previous.state, { clearUndo: true });
+    } catch {
+      const error = 'Gagal mengembalikan data. Salinan Urungkan tetap tersimpan; silakan coba lagi.';
+      notify(error, 'error');
+      return { ok: false, error };
+    }
+    applyCommittedState(previous.state);
     setPreRestoreAt(null);
+    setStorageWarning(null);
     notify('Data sebelum pemulihan sudah dikembalikan.');
-  }, [notify, replaceBook]);
+    return { ok: true };
+  }, [applyCommittedState, notify]);
 
   const startEmptyFromRecovery = useCallback(
-    (rawDownloaded: boolean) => {
-      const left = leaveRecovery(rawDownloaded);
-      if (left.ok) replaceBook(createEmptyState());
-      return left;
+    async (rawDownloaded: boolean): Promise<{ ok: boolean; error?: string }> => {
+      const current = recoveryRef.current;
+      if (current?.raw && !keepRawCopy(current.raw) && !rawDownloaded) {
+        return { ok: false, error: 'Salinan data asli belum aman. Tekan "Unduh data asli" terlebih dahulu.' };
+      }
+      const empty = createEmptyState();
+      try {
+        await commitBookReplacement(empty, { clearUndo: true });
+      } catch {
+        return {
+          ok: false,
+          error: 'Penyimpanan perangkat gagal. Data asli tidak diubah; coba lagi.',
+        };
+      }
+      recoveryRef.current = null;
+      setRecovery(null);
+      applyCommittedState(empty);
+      setIsFirstRun(false);
+      setPreRestoreAt(null);
+      notify('Buku kosong siap digunakan.');
+      return { ok: true };
     },
-    [leaveRecovery, replaceBook]
+    [applyCommittedState, notify]
   );
 
   const loadSampleData = useCallback(() => {

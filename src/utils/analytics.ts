@@ -1,4 +1,4 @@
-import { BookkeepingState, Transaction } from '../types/bookkeeping';
+import { AppSubTab, BookkeepingState, Transaction } from '../types/bookkeeping';
 import {
   daysFromToday,
   formatRp,
@@ -293,7 +293,7 @@ export interface BusinessReminder {
   title: string;
   detail: string;
   actionView: 'aset' | 'laporan' | 'riwayat' | 'catat';
-  actionSubTab?: 'stok' | 'peralatan' | 'hutang' | 'akun';
+  actionSubTab?: AppSubTab;
   actionLabel: string;
 }
 
@@ -405,6 +405,7 @@ export function buildBusinessReminders(state: BookkeepingState): BusinessReminde
         ? `Pemeriksaan terakhir ${formatRp(latestRec.actualBalance)} pada ${latestRec.date}.`
         : 'Biasakan cek saldo seminggu sekali agar angka aplikasi tetap akurat.',
       actionView: 'laporan',
+      actionSubTab: 'rekonsiliasi',
       actionLabel: 'Cocokkan Kas',
     });
   }

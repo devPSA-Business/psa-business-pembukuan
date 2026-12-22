@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { AlertCircle, ChevronDown, ChevronUp, Search, X } from 'lucide-react';
 import { KIND_DESCRIPTIONS, KIND_LABELS } from '../../data/categories';
 import { QuickEntryPreset, Transaction, TransactionKind } from '../../types/bookkeeping';
-import { formatInputDigits, formatRp } from '../../utils/format';
+import { formatDateID, formatInputDigits, formatRp, toDateInputValue } from '../../utils/format';
 import { useTransactionEntryForm } from './useTransactionEntryForm';
 
 /** Dua jenis yang dipakai hampir setiap transaksi. Jenis lain disembunyikan di "Jenis lain". */
@@ -15,6 +15,7 @@ interface TransactionEntryFormProps {
   editTx?: Transaction | null;
   active?: boolean;
   compact?: boolean;
+  keyboardOpen?: boolean;
   keepDraft?: boolean;
   onClearPreset?: () => void;
   onCancel?: () => void;
@@ -28,6 +29,7 @@ export function TransactionEntryForm({
   editTx,
   active = true,
   compact = false,
+  keyboardOpen = false,
   keepDraft = false,
   onClearPreset,
   onCancel,
@@ -49,6 +51,13 @@ export function TransactionEntryForm({
   const accountChips = form.accounts.length <= 4;
   const fieldCls =
     'w-full rounded-lg border border-[#D3D0C5] bg-white px-3 py-2.5 text-sm text-[#14171A]';
+  const quantityValue = Number(form.quantityInput);
+  const stockShortfall =
+    form.kind === 'masuk' &&
+    Boolean(form.linkedInventoryItem) &&
+    Number.isFinite(quantityValue) &&
+    quantityValue > 0 &&
+    quantityValue > (form.linkedInventoryItem?.stock ?? 0);
 
   const accountPicker = (
     value: string,
@@ -206,6 +215,7 @@ export function TransactionEntryForm({
             value={form.amountInput}
             onChange={(e) => {
               form.setAmountInput(formatInputDigits(e.target.value));
+              form.clearPresetNotice();
               form.setError('');
             }}
             className={`num-tabular w-full border-0 bg-transparent px-3 font-bold text-[#14171A] outline-none placeholder:text-[#6B7280] ${
@@ -213,6 +223,11 @@ export function TransactionEntryForm({
             }`}
           />
         </div>
+        {form.presetNotice && (
+          <p className="mt-1.5 rounded-lg bg-[#EDF5F3] px-3 py-2 text-xs font-medium text-[#1E3B35]">
+            {form.presetNotice}
+          </p>
+        )}
       </div>
 
       {/* 3. Sering dipakai (dari catatan sendiri) */}
@@ -375,9 +390,17 @@ export function TransactionEntryForm({
             id={`${idPrefix}-date`}
             type="date"
             value={form.date}
-            onChange={(e) => form.setDate(e.target.value)}
+            onChange={(e) => {
+              form.setDate(e.target.value);
+              form.setError('');
+            }}
             className={`${fieldCls} mt-1.5 sm:max-w-xs`}
           />
+          {form.date !== toDateInputValue() && (
+            <p className="mt-1.5 text-xs font-semibold text-[#92400E]">
+              Tanggal yang dipilih: {formatDateID(form.date)} (bukan hari ini).
+            </p>
+          )}
         </div>
 
         <button
@@ -464,7 +487,7 @@ export function TransactionEntryForm({
                     <option value="">Tidak dihubungkan</option>
                     {form.inventoryItems.map((item) => (
                       <option key={item.id} value={item.id}>
-                        {item.name} (stok {item.stock} {item.unit})
+                        {item.name} (stok {item.stock} {item.unit}{item.stock === 0 ? ' — habis' : ''})
                       </option>
                     ))}
                   </select>
@@ -489,6 +512,12 @@ export function TransactionEntryForm({
                   </div>
                 )}
               </div>
+              {stockShortfall && (
+                <p className="mt-2 rounded-md border border-[#F3B5B0] bg-[#FEF2F2] px-2.5 py-2 text-xs font-medium text-[#991B1B]">
+                  Stok tidak cukup: tersisa {form.linkedInventoryItem!.stock}{' '}
+                  {form.linkedInventoryItem!.unit}, diminta {quantityValue} {form.linkedInventoryItem!.unit}.
+                </p>
+              )}
               {form.linkedInventoryItem && (
                 <p className="mt-2 text-xs text-[#5A6169]">
                   Harga modal tercatat:{' '}
@@ -529,9 +558,17 @@ export function TransactionEntryForm({
       {/* Bilah simpan menempel di bawah layar agar tombol Simpan selalu terlihat */}
       <div
         className={`sticky z-20 -mx-5 border-t border-[#E4E2DA] bg-white/95 px-5 py-3 backdrop-blur-sm sm:-mx-6 sm:px-6 ${
-          compact ? 'bottom-0' : 'bottom-[5.25rem] lg:bottom-0'
+          compact || keyboardOpen ? 'bottom-0' : 'bottom-[5.25rem] lg:bottom-0'
         }`}
       >
+        {form.error && (
+          <p
+            className="mb-2 rounded-lg border border-[#F3B5B0] bg-[#FEF2F2] px-3 py-2 text-xs font-medium leading-relaxed text-[#991B1B]"
+            role="alert"
+          >
+            {form.error}
+          </p>
+        )}
         <p className="mb-2 truncate text-xs text-[#5A6169]">
           Tersimpan di:{' '}
           <strong className="font-semibold text-[#14171A]">
@@ -558,12 +595,6 @@ export function TransactionEntryForm({
           </button>
         </div>
       </div>
-
-      {form.error && (
-        <p className="text-sm font-medium text-[#B42318]" role="alert">
-          {form.error}
-        </p>
-      )}
     </form>
   );
 }

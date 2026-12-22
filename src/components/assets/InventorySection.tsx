@@ -12,7 +12,7 @@ import {
   toDateInputValue,
 } from '../../utils/format';
 import { ConfirmDialog } from '../ConfirmDialog';
-import { useBackLayer } from '../../hooks/useBackLayer';
+import { useModalA11y } from '../../hooks/useModalA11y';
 
 interface InventorySectionProps {
   addTrigger: number;
@@ -126,10 +126,12 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
     if (ok) setShowModal(false);
   };
 
+  const [search, setSearch] = useState('');
   const visibleInventory = inventory
     .filter(isActiveRecord)
-    .filter((item) => (groupFilter === 'semua' ? true : item.group === groupFilter));
-  useBackLayer(showModal, () => setShowModal(false));
+    .filter((item) => (groupFilter === 'semua' ? true : item.group === groupFilter))
+    .filter((item) => `${item.name} ${item.sku ?? ''}`.toLowerCase().includes(search.trim().toLowerCase()));
+  const modalRef = useModalA11y(showModal, () => setShowModal(false));
 
 
   return (
@@ -158,17 +160,26 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
         ))}
       </div>
 
+      <input
+        type="search"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        placeholder="Cari nama atau kode barang"
+        aria-label="Cari barang"
+        className="w-full rounded-lg border border-[#D3D0C5] bg-white px-3.5 py-2.5 text-base"
+      />
+
       <div className="overflow-hidden rounded-xl border border-[#E4E2DA] bg-white">
         {visibleInventory.length === 0 ? (
           <div className="px-6 py-12 text-center">
-            <p className="text-sm font-medium text-[#14171A]">Belum ada data stok di kelompok ini</p>
+            <p className="text-sm font-medium text-[#14171A]">{search.trim() ? 'Barang tidak ditemukan' : 'Belum ada data stok di kelompok ini'}</p>
             <p className="mt-1 text-xs text-[#5A6169]">
               Tambahkan barang paling penting dulu secara bertahap.
             </p>
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[700px] border-collapse text-left">
+            <table className="kartu-hp kartu-stok w-full min-w-[700px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-[#E4E2DA] bg-[#FAF9F6] text-xs font-medium text-[#5A6169]">
                   <th className="px-5 py-3">Barang / Bahan</th>
@@ -334,7 +345,7 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
           role="dialog"
           aria-modal="true"
         >
-          <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-[#E4E2DA] bg-white shadow-2xl sm:rounded-xl">
+          <div ref={modalRef} tabIndex={-1} className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-[#E4E2DA] bg-white shadow-2xl outline-none sm:rounded-xl">
             <div className="flex items-center justify-between border-b border-[#E4E2DA] px-6 py-4">
               <h3 className="text-base font-semibold text-[#14171A]">
                 {editItem ? 'Edit Barang / Bahan' : 'Tambah Stok'}

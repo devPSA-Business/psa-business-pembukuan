@@ -2,7 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { Download, GitMerge, RotateCcw, Share2, Upload, X } from 'lucide-react';
 import { useBookkeeping } from '../context/BookkeepingContext';
 import { useModalA11y } from '../hooks/useModalA11y';
-import { canShareFiles, formatDateID, toDateInputValue } from '../utils/format';
+import { canShareFiles, downloadFile, formatDateID, toDateInputValue } from '../utils/format';
+import { dismissStrayCopy, readStrayCopy } from '../domain/bookkeeping/bookStore';
+import { readBookSizeKB } from '../domain/bookkeeping/storage';
 import { PinSettings } from './PinSettings';
 import { ConfirmDialog } from './ConfirmDialog';
 import { useRestorePicker } from './useRestorePicker';
@@ -10,9 +12,10 @@ import { useRestorePicker } from './useRestorePicker';
 interface SettingsModalProps {
   open: boolean;
   onClose: () => void;
+  onOpenStock?: () => void;
 }
 
-export function SettingsModal({ open, onClose }: SettingsModalProps) {
+export function SettingsModal({ open, onClose, onOpenStock }: SettingsModalProps) {
   const {
     state,
     lastBackupAt,
@@ -31,8 +34,12 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [showSampleConfirm, setShowSampleConfirm] = useState(false);
   const [showUndoConfirm, setShowUndoConfirm] = useState(false);
-  const mergePicker = useRestorePicker(onClose, { mode: 'merge' });
+  const [undoing, setUndoing] = useState(false);
+  const mergePicker = useRestorePicker(onClose, { mode: 'merge', onOpenStock });
   const restore = useRestorePicker(onClose, { mode: 'replace' });
+  const bookKB = readBookSizeKB();
+  const [stray, setStray] = useState(readStrayCopy);
+  const [strayDownloaded, setStrayDownloaded] = useState(false);
   const panelRef = useModalA11y(
     open &&
       !showResetConfirm &&
@@ -125,6 +132,41 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
               {lastMergeAt &&
                 ` · Terakhir digabung: ${formatDateID(toDateInputValue(new Date(lastMergeAt)))}`}
             </p>
+            {bookKB !== null && (
+              <p className="mt-1 text-xs font-medium text-[#5A6169]">Ukuran buku: sekitar {bookKB} KB</p>
+            )}
+            {stray && (
+              <div className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+                <p>
+                  Ada catatan dari versi lama yang belum masuk ke buku ini. Unduh, lalu masukkan lewat{' '}
+                  <strong>Gabungkan Cadangan</strong>.
+                </p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      downloadFile(stray, 'psa-business-catatan-versi-lama.json', 'application/json');
+                      setStrayDownloaded(true);
+                    }}
+                    className="min-h-11 rounded-lg bg-[#0F5C4D] px-4 font-semibold text-white"
+                  >
+                    Unduh catatan lama
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!strayDownloaded}
+                    onClick={() => {
+                      dismissStrayCopy();
+                      setStray(null);
+                      setStrayDownloaded(false);
+                    }}
+                    className="min-h-11 rounded-lg border border-[#D3D0C5] bg-white px-4 text-[#14171A] disabled:cursor-not-allowed disabled:opacity-45"
+                  >
+                    Sudah digabung
+                  </button>
+                </div>
+              </div>
+            )}
             <div className="mt-3.5 flex flex-wrap gap-2.5">
               {canShareFiles() && (
                 <button
@@ -224,10 +266,17 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
         description="Catatan yang dibuat setelah pemulihan akan hilang. Cadangkan dulu jika ada yang penting."
         confirmLabel="Ya, Kembalikan"
         destructive
+        busy={undoing}
         onConfirm={() => {
-          undoRestore();
-          setShowUndoConfirm(false);
-          onClose();
+          setUndoing(true);
+          void undoRestore()
+            .then((res) => {
+              if (res.ok) {
+                setShowUndoConfirm(false);
+                onClose();
+              }
+            })
+            .finally(() => setUndoing(false));
         }}
         onCancel={() => setShowUndoConfirm(false)}
       />
