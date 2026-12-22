@@ -97,6 +97,11 @@ self.addEventListener('fetch', (event) => {
 export default defineConfig({
   // './' membuat hasil build bisa ditaruh di alamat mana pun (GitHub Pages, subfolder, dll).
   base: './',
+  server: {
+    host: '0.0.0.0',
+    port: 3000,
+    allowedHosts: true,
+  },
   plugins: [react(), tailwindcss(), offlineServiceWorker()],
   resolve: {
     dedupe: ['react', 'react-dom'],

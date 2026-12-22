@@ -3,7 +3,9 @@ import {
   daysFromToday,
   formatRp,
   getDebtPaidAmount,
+  isActiveRecord,
   isDebtActive,
+  isMonthClosedEntry,
   monthKeyOf,
   shiftMonthKey,
   toDateInputValue,
@@ -60,12 +62,14 @@ export function getTotalCash(state: BookkeepingState): number {
 }
 
 export function getTotalInventoryValue(state: BookkeepingState): number {
-  return state.inventory.reduce((sum, item) => sum + item.stock * item.costPrice, 0);
+  return state.inventory
+    .filter(isActiveRecord)
+    .reduce((sum, item) => sum + item.stock * item.costPrice, 0);
 }
 
 export function getTotalFixedAssetsValue(state: BookkeepingState): number {
   return state.fixedAssets
-    .filter((a) => a.condition !== 'Tidak Aktif')
+    .filter((a) => isActiveRecord(a) && a.condition !== 'Tidak Aktif')
     .reduce((sum, a) => sum + a.purchasePrice, 0);
 }
 
@@ -347,7 +351,7 @@ export function buildBusinessReminders(state: BookkeepingState): BusinessReminde
   }
 
   // Urgent 3: Low stock items
-  const lowStock = state.inventory.filter((i) => i.stock <= i.minStock);
+  const lowStock = state.inventory.filter((i) => isActiveRecord(i) && i.stock <= i.minStock);
   if (lowStock.length > 0) {
     items.push({
       id: 'rem_low_stock',
@@ -367,7 +371,11 @@ export function buildBusinessReminders(state: BookkeepingState): BusinessReminde
 
   // Routine 1: Slow-moving stock (> 60 days)
   const slowMoving = state.inventory.filter(
-    (i) => i.group === 'barang_dagangan' && i.stock > 0 && daysFromToday(i.lastMovedDate) <= -60
+    (i) =>
+      isActiveRecord(i) &&
+      i.group === 'barang_dagangan' &&
+      i.stock > 0 &&
+      daysFromToday(i.lastMovedDate) <= -60
   );
   if (slowMoving.length > 0) {
     const tiedUp = slowMoving.reduce((s, i) => s + i.stock * i.costPrice, 0);
@@ -405,7 +413,9 @@ export function buildBusinessReminders(state: BookkeepingState): BusinessReminde
   const prevHasTx = state.transactions.some(
     (t) => !t.voided && monthKeyOf(t.date) === prevMonth
   );
-  const prevClosed = state.closedMonths.some((m) => m.monthKey === prevMonth);
+  const prevClosed = state.closedMonths.some(
+    (m) => m.monthKey === prevMonth && isMonthClosedEntry(m)
+  );
   if (prevHasTx && !prevClosed) {
     items.push({
       id: 'rem_close_prev',
@@ -501,7 +511,11 @@ export function buildStrategicRecommendations(
 
   // 4. Slow-moving inventory & receivables release
   const slowItems = state.inventory.filter(
-    (i) => i.group === 'barang_dagangan' && i.stock > 0 && daysFromToday(i.lastMovedDate) <= -60
+    (i) =>
+      isActiveRecord(i) &&
+      i.group === 'barang_dagangan' &&
+      i.stock > 0 &&
+      daysFromToday(i.lastMovedDate) <= -60
   );
   if (slowItems.length > 0 || totalRec > 0) {
     const tiedUp = slowItems.reduce((s, i) => s + i.stock * i.costPrice, 0);

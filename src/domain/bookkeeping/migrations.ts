@@ -34,12 +34,16 @@ const monthKeySchema = z.string().refine(isValidMonthKey, {
 const finiteNonNegative = z.number().finite().min(0);
 const finitePositive = z.number().finite().positive();
 
+const optionalIso = z.string().min(1).optional();
+
 export const accountSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
   type: z.enum(['tunai', 'bank', 'ewallet']),
   openingBalance: finiteNonNegative,
   note: z.string().optional(),
+  updatedAt: optionalIso,
+  deviceId: optionalIso,
 });
 
 export const transactionSchema = z
@@ -64,6 +68,8 @@ export const transactionSchema = z
     voidReason: z.string().optional(),
     voidedAt: z.string().optional(),
     createdAt: z.string().min(1),
+    updatedAt: optionalIso,
+    deviceId: optionalIso,
   })
   .superRefine((tx, ctx) => {
     if (tx.kind === 'transfer') {
@@ -92,6 +98,8 @@ export const debtPaymentSchema = z.object({
   note: z.string().optional(),
   voided: z.boolean().optional(),
   voidedAt: z.string().optional(),
+  updatedAt: optionalIso,
+  deviceId: optionalIso,
 });
 
 export const debtItemSchema = z.object({
@@ -108,6 +116,9 @@ export const debtItemSchema = z.object({
   status: z.enum(['aktif', 'dibatalkan', 'diarsipkan']).optional(),
   cancelledAt: z.string().optional(),
   cancelReason: z.string().optional(),
+  updatedAt: optionalIso,
+  deletedAt: optionalIso,
+  deviceId: optionalIso,
 });
 
 export const inventoryItemSchema = z.object({
@@ -115,13 +126,40 @@ export const inventoryItemSchema = z.object({
   name: z.string().min(1),
   sku: z.string().optional(),
   group: z.enum(['barang_dagangan', 'bahan_perawatan', 'kemasan']),
-  stock: finiteNonNegative,
+  stock: z.number().finite(),
+  openingStock: finiteNonNegative.optional(),
   unit: z.string().min(1),
   minStock: finiteNonNegative,
   costPrice: finiteNonNegative,
   sellPrice: finiteNonNegative.optional(),
   lastMovedDate: dateSchema,
   note: z.string().optional(),
+  updatedAt: optionalIso,
+  deletedAt: optionalIso,
+  deviceId: optionalIso,
+});
+
+export const stockMovementSchema = z.object({
+  id: z.string().min(1),
+  itemId: z.string().min(1),
+  date: dateSchema,
+  delta: z.number().finite().refine((v) => v !== 0, {
+    message: 'Perubahan stok (delta) tidak boleh nol.',
+  }),
+  reason: z.enum([
+    'sale',
+    'purchase',
+    'return',
+    'adjust',
+    'opname',
+    'void_reversal',
+    'edit_reversal',
+    'manual_edit',
+  ]),
+  txId: z.string().optional(),
+  note: z.string().optional(),
+  deviceId: optionalIso,
+  createdAt: z.string().min(1),
 });
 
 export const fixedAssetSchema = z.object({
@@ -132,6 +170,9 @@ export const fixedAssetSchema = z.object({
   purchasePrice: finiteNonNegative,
   condition: z.enum(['Baik', 'Perlu Servis', 'Tidak Aktif']),
   note: z.string().optional(),
+  updatedAt: optionalIso,
+  deletedAt: optionalIso,
+  deviceId: optionalIso,
 });
 
 export const reconciliationLogSchema = z.object({
@@ -143,12 +184,17 @@ export const reconciliationLogSchema = z.object({
   difference: z.number().finite(),
   reason: z.string(),
   adjustmentTxId: z.string().optional(),
+  deviceId: optionalIso,
+  createdAt: optionalIso,
 });
 
 export const monthClosureSchema = z.object({
   monthKey: monthKeySchema,
   closedAt: dateSchema,
   note: z.string().optional(),
+  status: z.enum(['closed', 'open']).optional(),
+  updatedAt: optionalIso,
+  deviceId: optionalIso,
 });
 
 export const contactSchema = z.object({
@@ -157,6 +203,9 @@ export const contactSchema = z.object({
   name: z.string().min(1),
   phone: z.string().optional(),
   note: z.string().optional(),
+  updatedAt: optionalIso,
+  deletedAt: optionalIso,
+  deviceId: optionalIso,
 });
 
 export const bookkeepingStateSchema = z.object({
@@ -165,6 +214,7 @@ export const bookkeepingStateSchema = z.object({
   transactions: z.array(transactionSchema),
   debts: z.array(debtItemSchema).default([]),
   inventory: z.array(inventoryItemSchema).default([]),
+  stockMovements: z.array(stockMovementSchema).default([]),
   fixedAssets: z.array(fixedAssetSchema).default([]),
   reconciliations: z.array(reconciliationLogSchema).default([]),
   closedMonths: z.array(monthClosureSchema).default([]),
@@ -194,6 +244,9 @@ function validateReferentialIntegrity(state: BookkeepingState): string | null {
   const dupInv = hasDuplicates(state.inventory.map((i) => i.id));
   if (dupInv) return `Ditemukan duplikasi ID stok: "${dupInv}".`;
 
+  const dupMv = hasDuplicates((state.stockMovements || []).map((m) => m.id));
+  if (dupMv) return `Ditemukan duplikasi ID mutasi stok: "${dupMv}".`;
+
   const dupAst = hasDuplicates(state.fixedAssets.map((a) => a.id));
   if (dupAst) return `Ditemukan duplikasi ID peralatan: "${dupAst}".`;
 
@@ -203,7 +256,13 @@ function validateReferentialIntegrity(state: BookkeepingState): string | null {
   const dupCnt = hasDuplicates((state.contacts || []).map((c) => c.id));
   if (dupCnt) return `Ditemukan duplikasi ID kontak: "${dupCnt}".`;
 
+  const dupMonth = hasDuplicates(state.closedMonths.map((m) => m.monthKey));
+  if (dupMonth) return `Ditemukan duplikasi kunci bulan tutup buku: "${dupMonth}".`;
+
   const accountIds = new Set(state.accounts.map((a) => a.id));
+  const debtMap = new Map(state.debts.map((d) => [d.id, d]));
+  const txMap = new Map(state.transactions.map((t) => [t.id, t]));
+  const inventoryIds = new Set(state.inventory.map((i) => i.id));
 
   for (const tx of state.transactions) {
     if (!accountIds.has(tx.accountId)) {
@@ -211,6 +270,9 @@ function validateReferentialIntegrity(state: BookkeepingState): string | null {
     }
     if (tx.kind === 'transfer' && tx.toAccountId && !accountIds.has(tx.toAccountId)) {
       return `Transaksi pindah akun "${tx.id}" merujuk ke akun tujuan yang tidak ditemukan ("${tx.toAccountId}").`;
+    }
+    if (tx.debtId && !debtMap.has(tx.debtId)) {
+      return `Transaksi "${tx.id}" merujuk ke hutang/piutang yang tidak ditemukan ("${tx.debtId}").`;
     }
   }
 
@@ -221,6 +283,21 @@ function validateReferentialIntegrity(state: BookkeepingState): string | null {
       if (!accountIds.has(p.accountId)) {
         return `Pembayaran hutang/piutang "${debt.title}" merujuk ke akun tidak valid ("${p.accountId}").`;
       }
+      if (p.transactionId) {
+        const linkedTx = txMap.get(p.transactionId);
+        if (!linkedTx) {
+          return `Pembayaran "${p.id}" pada "${debt.title}" merujuk ke transaksi yang tidak ditemukan ("${p.transactionId}").`;
+        }
+        if (linkedTx.debtId && linkedTx.debtId !== debt.id) {
+          return `Pembayaran "${p.id}" pada "${debt.title}" tidak cocok dengan tautan transaksi "${linkedTx.id}".`;
+        }
+      }
+    }
+  }
+
+  for (const mv of state.stockMovements || []) {
+    if (!inventoryIds.has(mv.itemId)) {
+      return `Mutasi stok "${mv.id}" merujuk ke item stok yang tidak ditemukan ("${mv.itemId}").`;
     }
   }
 
@@ -281,6 +358,34 @@ function migrateV2ToV3(v2: BookkeepingState): { state: BookkeepingState; warning
       contacts: Array.isArray(v2.contacts) ? v2.contacts : [],
     },
     warnings: ['Data diperbarui otomatis ke format v3 (dukungan kontak, HPP stok & retur).'],
+  };
+}
+
+/**
+ * Migrasi deterministik v3 -> v4:
+ * - Menangkap `openingStock` langsung dari `item.stock` v3 (TANPA `randomUUID()`),
+ *   sehingga dua HP yang sama-sama melakukan upgrade dari snapshot v3 identik lalu
+ *   digabung tidak akan pernah mengalami dobel-hitung stok.
+ * - Menginisialisasi `stockMovements` kosong (hanya mencatat mutasi era v4+).
+ * - Menandai `closedMonths` lama sebagai `status: 'closed'`.
+ */
+function migrateV3ToV4(v3: BookkeepingState): { state: BookkeepingState; warnings: string[] } {
+  return {
+    state: {
+      ...v3,
+      inventory: v3.inventory.map((item) => ({
+        ...item,
+        openingStock: item.openingStock ?? item.stock,
+      })),
+      stockMovements: Array.isArray(v3.stockMovements) ? v3.stockMovements : [],
+      closedMonths: v3.closedMonths.map((m) => ({
+        ...m,
+        status: m.status ?? 'closed',
+      })),
+    },
+    warnings: [
+      'Data diperbarui otomatis ke format v4 (dukungan Gabungkan Cadangan lintas perangkat & jejak mutasi stok).',
+    ],
   };
 }
 
@@ -367,6 +472,11 @@ export function parseAndMigrateBookkeepingData(raw: unknown): ParseMigrationResu
       const m3 = migrateV2ToV3(validatedState);
       validatedState = m3.state;
       warnings.push(...m3.warnings);
+    }
+    if (detectedVersion < 4) {
+      const m4 = migrateV3ToV4(validatedState);
+      validatedState = m4.state;
+      warnings.push(...m4.warnings);
     }
   }
 

@@ -14,6 +14,7 @@ import {
   formatDateID,
   formatMonthID,
   formatRp,
+  isMonthClosedEntry,
   monthKeyOf,
   shiftMonthKey,
   toDateInputValue,
@@ -38,7 +39,9 @@ export function ReportsView() {
   );
 
   const closed = isMonthClosed(selectedMonth);
-  const closureInfo = state.closedMonths.find((m) => m.monthKey === selectedMonth);
+  const closureInfo = state.closedMonths.find(
+    (m) => m.monthKey === selectedMonth && isMonthClosedEntry(m)
+  );
 
   return (
     <div className="space-y-6">

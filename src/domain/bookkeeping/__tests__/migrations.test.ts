@@ -65,7 +65,7 @@ describe('schema validation & migrations', () => {
     }
   });
 
-  it('migrates v2 envelope to v3 adding empty contacts array', () => {
+  it('migrates v2 envelope to current v4 adding contacts, openingStock, and stockMovements', () => {
     const v2Envelope = {
       schemaVersion: 2,
       savedAt: '2026-12-01T00:00:00.000Z',
@@ -85,8 +85,52 @@ describe('schema validation & migrations', () => {
     expect(result.ok).toBe(true);
     if (result.ok) {
       expect(result.migratedFrom).toBe(2);
-      expect(result.data.schemaVersion).toBe(3);
+      expect(result.data.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
       expect(result.data.state.contacts).toEqual([]);
+      expect(result.data.state.stockMovements).toEqual([]);
+    }
+  });
+
+  it('migrates v3 envelope to v4 deterministically without random opening movement IDs', () => {
+    const v3Envelope = {
+      schemaVersion: 3,
+      savedAt: '2026-12-10T00:00:00.000Z',
+      state: {
+        businessName: 'Toko v3',
+        accounts: [{ id: 'acc_1', name: 'Kas', type: 'tunai', openingBalance: 100_000 }],
+        transactions: [],
+        debts: [],
+        inventory: [
+          {
+            id: 'inv_1',
+            name: 'Cincin Emas Imitasi',
+            group: 'barang_dagangan',
+            stock: 12,
+            unit: 'pcs',
+            minStock: 2,
+            costPrice: 50_000,
+            sellPrice: 100_000,
+            lastMovedDate: '2026-12-01',
+          },
+        ],
+        fixedAssets: [],
+        reconciliations: [],
+        closedMonths: [{ monthKey: '2026-11', closedAt: '2026-12-01' }],
+        contacts: [],
+        usingSampleData: false,
+      },
+    };
+    const resA = parseAndMigrateBookkeepingData(v3Envelope);
+    const resB = parseAndMigrateBookkeepingData(v3Envelope);
+    expect(resA.ok).toBe(true);
+    expect(resB.ok).toBe(true);
+    if (resA.ok && resB.ok) {
+      expect(resA.migratedFrom).toBe(3);
+      expect(resA.data.schemaVersion).toBe(4);
+      expect(resA.data.state.inventory[0].openingStock).toBe(12);
+      expect(resA.data.state.stockMovements).toEqual([]);
+      expect(resA.data.state.closedMonths[0].status).toBe('closed');
+      expect(resA.data.state).toEqual(resB.data.state);
     }
   });
 
@@ -145,6 +189,68 @@ describe('schema validation & migrations', () => {
     const dupIds = createEmptyState();
     dupIds.accounts.push({ ...dupIds.accounts[0] });
     expect(parseAndMigrateBookkeepingData(createBackupEnvelope(dupIds)).ok).toBe(false);
+  });
+
+  it('rejects duplicate closedMonths.monthKey and dangling debtId/transactionId/itemId references', () => {
+    const dupClosed = createEmptyState();
+    dupClosed.closedMonths = [
+      { monthKey: '2026-11', closedAt: '2026-12-01', status: 'closed' },
+      { monthKey: '2026-11', closedAt: '2026-12-02', status: 'open' },
+    ];
+    expect(parseAndMigrateBookkeepingData(createBackupEnvelope(dupClosed)).ok).toBe(false);
+
+    const badTxDebt = createEmptyState();
+    badTxDebt.transactions = [
+      {
+        id: 'tx_orphan_debt',
+        date: '2026-12-01',
+        kind: 'masuk',
+        category: 'Pelunasan Piutang',
+        amount: 50_000,
+        accountId: 'acc_tunai',
+        debtId: 'debt_missing',
+        createdAt: '2026-12-01T00:00:00.000Z',
+      },
+    ];
+    expect(parseAndMigrateBookkeepingData(createBackupEnvelope(badTxDebt)).ok).toBe(false);
+
+    const badPayTx = createEmptyState();
+    badPayTx.debts = [
+      {
+        id: 'debt_1',
+        direction: 'piutang',
+        counterparty: 'Ani',
+        title: 'Servis',
+        totalAmount: 100_000,
+        createdDate: '2026-12-01',
+        dueDate: '2026-12-10',
+        status: 'aktif',
+        payments: [
+          {
+            id: 'pay_1',
+            date: '2026-12-02',
+            amount: 50_000,
+            accountId: 'acc_tunai',
+            transactionId: 'tx_missing',
+            voided: false,
+          },
+        ],
+      },
+    ];
+    expect(parseAndMigrateBookkeepingData(createBackupEnvelope(badPayTx)).ok).toBe(false);
+
+    const badMovementItem = createEmptyState();
+    badMovementItem.stockMovements = [
+      {
+        id: 'mv_1',
+        itemId: 'inv_missing',
+        delta: 1,
+        date: '2026-12-01',
+        reason: 'adjust',
+        createdAt: '2026-12-01T00:00:00.000Z',
+      },
+    ];
+    expect(parseAndMigrateBookkeepingData(createBackupEnvelope(badMovementItem)).ok).toBe(false);
   });
 
   it('rejects backups created with a newer unknown schema version', () => {

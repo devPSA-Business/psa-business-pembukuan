@@ -5,14 +5,15 @@ import { useModalA11y } from '../hooks/useModalA11y';
 import { formatInputDigits, parseNumericInput } from '../utils/format';
 
 export function OnboardingModal() {
-  const { isFirstRun, completeOnboarding, dismissOnboarding } = useBookkeeping();
+  const { isFirstRun, completeOnboarding } = useBookkeeping();
   const [mode, setMode] = useState<'empty' | 'sample'>('empty');
   const [businessName, setBusinessName] = useState('PSA-Business');
   const [tunaiInput, setTunaiInput] = useState('');
   const [bankInput, setBankInput] = useState('');
   const [ewalletInput, setEwalletInput] = useState('');
 
-  const modalRef = useModalA11y(isFirstRun, dismissOnboarding, { closeOnBack: false });
+  // Jangan izinkan Escape/Back menutup onboarding diam-diam karena bisa menyimpan data contoh tanpa pilihan eksplisit.
+  const modalRef = useModalA11y(isFirstRun, () => {}, { closeOnBack: false });
 
   if (!isFirstRun) return null;
 

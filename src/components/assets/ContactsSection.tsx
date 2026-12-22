@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Pencil, Search, Trash2, X } from 'lucide-react';
 import { useContacts } from '../../context/BookkeepingContext';
 import { Contact, ContactType } from '../../types/bookkeeping';
-import { formatRp, getDebtPaidAmount, isDebtActive } from '../../utils/format';
+import { formatRp, getDebtPaidAmount, isActiveRecord, isDebtActive } from '../../utils/format';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { useModalA11y } from '../../hooks/useModalA11y';
 
@@ -96,6 +96,7 @@ export function ContactsSection({ addTrigger }: ContactsSectionProps) {
   const visibleContacts = useMemo(() => {
     const q = query.trim().toLowerCase();
     return contacts
+      .filter(isActiveRecord)
       .filter((c) => (typeFilter === 'semua' ? true : c.type === typeFilter))
       .filter((c) =>
         q

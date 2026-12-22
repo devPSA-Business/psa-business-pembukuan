@@ -58,7 +58,6 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
   const totalCash = derived.totalCash;
   const totalInv = derived.totalInventoryValue;
   const lowStockCount = derived.lowStockCount;
-  const netWorth = derived.netWorth;
   const allReminders = derived.reminders;
   const urgentReminders = allReminders.filter((r) => r.urgency === 'mendesak');
   const routineReminders = allReminders.filter((r) => r.urgency === 'rutin');

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Download, RotateCcw, Share2, Upload, X } from 'lucide-react';
+import { Download, GitMerge, RotateCcw, Share2, Upload, X } from 'lucide-react';
 import { useBookkeeping } from '../context/BookkeepingContext';
 import { useModalA11y } from '../hooks/useModalA11y';
 import { canShareFiles, formatDateID, toDateInputValue } from '../utils/format';
@@ -16,6 +16,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
   const {
     state,
     lastBackupAt,
+    lastMergeAt,
     updateBusinessName,
     exportBackupJSON,
     shareBackupJSON,
@@ -30,9 +31,15 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [showSampleConfirm, setShowSampleConfirm] = useState(false);
   const [showUndoConfirm, setShowUndoConfirm] = useState(false);
-  const restore = useRestorePicker(onClose);
+  const mergePicker = useRestorePicker(onClose, { mode: 'merge' });
+  const restore = useRestorePicker(onClose, { mode: 'replace' });
   const panelRef = useModalA11y(
-    open && !showResetConfirm && !showSampleConfirm && !showUndoConfirm && !restore.confirming,
+    open &&
+      !showResetConfirm &&
+      !showSampleConfirm &&
+      !showUndoConfirm &&
+      !restore.confirming &&
+      !mergePicker.confirming,
     onClose
   );
 
@@ -115,6 +122,8 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
               {lastBackupAt
                 ? `Cadangan terakhir: ${formatDateID(toDateInputValue(new Date(lastBackupAt)))}`
                 : 'Belum pernah membuat cadangan di perangkat ini.'}
+              {lastMergeAt &&
+                ` · Terakhir digabung: ${formatDateID(toDateInputValue(new Date(lastMergeAt)))}`}
             </p>
             <div className="mt-3.5 flex flex-wrap gap-2.5">
               {canShareFiles() && (
@@ -141,11 +150,11 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
               </button>
               <button
                 type="button"
-                onClick={restore.openPicker}
-                className="inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg border border-[#D3D0C5] bg-white px-4 py-2.5 text-sm font-medium text-[#14171A] hover:bg-[#F6F6F3]"
+                onClick={mergePicker.openPicker}
+                className="inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg border border-[#0F5C4D] bg-[#EDF5F3] px-4 py-2.5 text-sm font-semibold text-[#0F5C4D] hover:bg-[#DCECE8]"
               >
-                <Upload className="h-4 w-4" />
-                Pulihkan Cadangan
+                <GitMerge className="h-4 w-4" />
+                Gabungkan Cadangan
               </button>
               <button
                 type="button"
@@ -156,6 +165,19 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                 Ekspor CSV
               </button>
             </div>
+            <p className="mt-3 text-xs leading-relaxed text-[#5F6772]">
+              Sinkronisasi 2 HP: gunakan <strong>Gabungkan Cadangan</strong> agar catatan dari kedua
+              pemilik digabung aman tanpa saling menimpa.{' '}
+              <button
+                type="button"
+                onClick={restore.openPicker}
+                className="inline-flex items-center gap-1 font-semibold text-[#B42318] underline underline-offset-2 hover:text-[#911C13]"
+              >
+                <Upload className="h-3 w-3" />
+                Pulihkan &amp; Timpa Total
+              </button>{' '}
+              (hanya untuk pindah HP / darurat).
+            </p>
             {preRestoreAt && (
               <button
                 type="button"
@@ -193,6 +215,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
         </div>
       </div>
 
+      {mergePicker.picker}
       {restore.picker}
 
       <ConfirmDialog

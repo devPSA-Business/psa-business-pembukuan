@@ -9,6 +9,7 @@ import { QuickEntryPreset, Transaction, TransactionKind } from '../../types/book
 import {
   formatInputDigits,
   formatRp,
+  isActiveRecord,
   monthKeyOf,
   parseNumericInput,
   toDateInputValue,
@@ -258,6 +259,7 @@ export function useTransactionEntryForm({
   const contactSuggestions = useMemo(() => {
     const names = new Set<string>();
     for (const c of state.contacts) {
+      if (!isActiveRecord(c)) continue;
       if (c.name.trim()) names.add(c.name.trim());
     }
     for (const tx of state.transactions) {
@@ -303,7 +305,7 @@ export function useTransactionEntryForm({
       setInventoryItemId(nextItemId);
       setError('');
       if (!nextItemId) return;
-      const item = state.inventory.find((i) => i.id === nextItemId);
+      const item = state.inventory.find((i) => i.id === nextItemId && isActiveRecord(i));
       if (!item) return;
       const qty = Math.max(1, Number(quantityInput) || 1);
       if (!amountInput.trim()) {
@@ -354,24 +356,42 @@ export function useTransactionEntryForm({
     e.preventDefault();
     const parsedQty = Number(quantityInput);
     const shouldAttachStock = Boolean(canLinkStock && linkedInventoryItem);
+    const keepingLegacyOrphan = Boolean(
+      canLinkStock &&
+        editTx?.inventoryItemId &&
+        inventoryItemId === editTx.inventoryItemId &&
+        !linkedInventoryItem
+    );
     const payload = {
       date,
       kind,
       category: activeCategoryObj.name,
-      subcategory: subcategory || undefined,
+      subcategory: editTx ? subcategory : subcategory || undefined,
       amount,
       accountId,
       toAccountId: kind === 'transfer' ? toAccountId : undefined,
-      counterparty: counterparty.trim() || undefined,
-      reference: reference.trim() || undefined,
-      note: note.trim() || undefined,
-      inventoryItemId: shouldAttachStock ? linkedInventoryItem!.id : undefined,
-      quantity: shouldAttachStock ? parsedQty : undefined,
+      counterparty: editTx ? counterparty.trim() : counterparty.trim() || undefined,
+      reference: editTx ? reference.trim() : reference.trim() || undefined,
+      note: editTx ? note.trim() : note.trim() || undefined,
+      inventoryItemId: shouldAttachStock
+        ? linkedInventoryItem!.id
+        : keepingLegacyOrphan
+          ? editTx!.inventoryItemId
+          : editTx
+            ? ''
+            : undefined,
+      quantity: shouldAttachStock
+        ? parsedQty
+        : keepingLegacyOrphan
+          ? editTx!.quantity
+          : undefined,
       unitCost: shouldAttachStock
         ? editTx && editTx.inventoryItemId === linkedInventoryItem!.id && editTx.unitCost !== undefined
           ? editTx.unitCost
           : linkedInventoryItem!.costPrice
-        : undefined,
+        : keepingLegacyOrphan
+          ? editTx!.unitCost
+          : undefined,
       isReturn: Boolean(activeCategoryObj.isReturn) || undefined,
     };
 
@@ -457,7 +477,7 @@ export function useTransactionEntryForm({
     setReference,
     note,
     setNote,
-    inventoryItems: state.inventory,
+    inventoryItems: state.inventory.filter(isActiveRecord),
     canLinkStock,
     inventoryItemId,
     handleInventoryPick,

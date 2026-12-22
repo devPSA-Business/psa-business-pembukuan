@@ -12,6 +12,7 @@ export function createEmptyState(): BookkeepingState {
     transactions: [],
     debts: [],
     inventory: [],
+    stockMovements: [],
     fixedAssets: [],
     reconciliations: [],
     closedMonths: [],
@@ -26,6 +27,8 @@ export function createSampleState(): BookkeepingState {
   const prevMonth = shiftMonthKey(thisMonth, -1);
   const twoMonthsAgo = shiftMonthKey(thisMonth, -2);
   const threeMonthsAgo = shiftMonthKey(thisMonth, -3);
+  // Pastikan timestamp data contoh selalu di masa lalu (hindari false-positive clock_skew).
+  const pastIso = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000).toISOString();
 
   const dayInMonth = (mk: string, day: number) => {
     const safeDay = Math.min(Math.max(day, 1), 28);
@@ -255,7 +258,7 @@ export function createSampleState(): BookkeepingState {
         inventoryItemId: 'inv_1',
         quantity: 2,
         unitCost: 285_000,
-        createdAt: `${today}T09:20:00Z`,
+        createdAt: pastIso(600),
       },
       {
         id: 'tx_cm_2',
@@ -268,7 +271,7 @@ export function createSampleState(): BookkeepingState {
         counterparty: 'Maya Kusuma',
         reference: 'SRV-204',
         note: 'Peremajaan & sepuh ulang 3 cincin putih + 1 gelang',
-        createdAt: `${today}T10:15:00Z`,
+        createdAt: pastIso(540),
       },
       {
         id: 'tx_cm_3',
@@ -281,7 +284,7 @@ export function createSampleState(): BookkeepingState {
         counterparty: 'Toko Box Lestari',
         reference: 'BL-88',
         note: '40 kotak beludru hitam & pouch kain',
-        createdAt: `${today}T11:05:00Z`,
+        createdAt: pastIso(480),
       },
       {
         id: 'tx_cm_4',
@@ -297,7 +300,7 @@ export function createSampleState(): BookkeepingState {
         inventoryItemId: 'inv_2',
         quantity: 4,
         unitCost: 420_000,
-        createdAt: `${today}T13:10:00Z`,
+        createdAt: pastIso(420),
       },
       {
         id: 'tx_cm_5',
@@ -310,7 +313,7 @@ export function createSampleState(): BookkeepingState {
         counterparty: 'Walk-in (4 pelanggan)',
         reference: 'SRV-207',
         note: 'Cuci ultrasonic & poles kilap cepat',
-        createdAt: `${today}T15:30:00Z`,
+        createdAt: pastIso(360),
       },
       {
         id: 'tx_cm_6',
@@ -322,7 +325,7 @@ export function createSampleState(): BookkeepingState {
         accountId: 'acc_qris',
         toAccountId: 'acc_bank',
         note: 'Pencairan saldo QRIS ke rekening BCA usaha',
-        createdAt: `${today}T16:40:00Z`,
+        createdAt: pastIso(300),
       },
       {
         id: 'tx_cm_7',
@@ -335,7 +338,7 @@ export function createSampleState(): BookkeepingState {
         counterparty: 'Bapak Dimas Pratama',
         reference: 'SRV-210',
         note: 'Resize cincin kawin & pasang ulang mata zirkonia',
-        createdAt: `${today}T14:20:00Z`,
+        createdAt: pastIso(240),
       },
       {
         id: 'tx_cm_8',
@@ -347,7 +350,7 @@ export function createSampleState(): BookkeepingState {
         accountId: 'acc_bank',
         counterparty: 'Pak Hendra',
         note: 'Kasbon & penyelesaian order minggu ini',
-        createdAt: `${today}T17:15:00Z`,
+        createdAt: pastIso(180),
       },
       {
         id: 'tx_cm_9',
@@ -360,7 +363,7 @@ export function createSampleState(): BookkeepingState {
         counterparty: 'Sari Wulandari',
         reference: 'NT-214',
         note: 'DP custom kalung & peremajaan liontin warisan',
-        createdAt: `${today}T08:45:00Z`,
+        createdAt: pastIso(120),
       },
       {
         id: 'tx_cm_10',
@@ -372,7 +375,7 @@ export function createSampleState(): BookkeepingState {
         accountId: 'acc_qris',
         counterparty: 'Kurir Asuransi & Iklan',
         note: 'Ongkir pengiriman luar kota & boost katalog',
-        createdAt: `${today}T09:10:00Z`,
+        createdAt: pastIso(60),
       },
       {
         id: 'tx_cm_void',
@@ -387,8 +390,8 @@ export function createSampleState(): BookkeepingState {
         note: 'Salah ketik ganda dari nota SRV-207',
         voided: true,
         voidReason: 'Input ganda, sudah tercatat di nota sebelumnya',
-        voidedAt: `${today}T10:00:00Z`,
-        createdAt: `${today}T09:50:00Z`,
+        voidedAt: pastIso(80),
+        createdAt: pastIso(90),
       },
     ],
     debts: [
@@ -490,6 +493,7 @@ export function createSampleState(): BookkeepingState {
         sku: 'PSA-CN-01',
         group: 'barang_dagangan',
         stock: 9,
+        openingStock: 9,
         unit: 'pcs',
         minStock: 4,
         costPrice: 285_000,
@@ -503,6 +507,7 @@ export function createSampleState(): BookkeepingState {
         sku: 'PSA-GL-04',
         group: 'barang_dagangan',
         stock: 3,
+        openingStock: 3,
         unit: 'pcs',
         minStock: 5,
         costPrice: 420_000,
@@ -516,6 +521,7 @@ export function createSampleState(): BookkeepingState {
         sku: 'PSA-AT-09',
         group: 'barang_dagangan',
         stock: 7,
+        openingStock: 7,
         unit: 'pasang',
         minStock: 3,
         costPrice: 310_000,
@@ -529,6 +535,7 @@ export function createSampleState(): BookkeepingState {
         sku: 'BHN-RH-01',
         group: 'bahan_perawatan',
         stock: 2,
+        openingStock: 2,
         unit: 'botol',
         minStock: 2,
         costPrice: 680_000,
@@ -541,6 +548,7 @@ export function createSampleState(): BookkeepingState {
         sku: 'BHN-US-02',
         group: 'bahan_perawatan',
         stock: 1,
+        openingStock: 1,
         unit: 'liter',
         minStock: 2,
         costPrice: 145_000,
@@ -553,6 +561,7 @@ export function createSampleState(): BookkeepingState {
         sku: 'BHN-KP-05',
         group: 'bahan_perawatan',
         stock: 18,
+        openingStock: 18,
         unit: 'lembar',
         minStock: 8,
         costPrice: 22_000,
@@ -565,12 +574,14 @@ export function createSampleState(): BookkeepingState {
         sku: 'KMS-BX-01',
         group: 'kemasan',
         stock: 46,
+        openingStock: 46,
         unit: 'pcs',
         minStock: 20,
         costPrice: 16_500,
         lastMovedDate: addDays(-1),
       },
     ],
+    stockMovements: [],
     fixedAssets: [
       {
         id: 'ast_1',
@@ -632,6 +643,7 @@ export function createSampleState(): BookkeepingState {
         monthKey: prevMonth,
         closedAt: `${thisMonth}-01`,
         note: 'Sudah dicek bersama mutasi BCA & laci kasir',
+        status: 'closed',
       },
     ],
     contacts: [

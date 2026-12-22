@@ -1,15 +1,23 @@
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { useBookkeeping } from '../context/BookkeepingContext';
 import { useToast } from '../context/ToastContext';
 import { BackupReadResult, readBackupText, summarize } from '../domain/bookkeeping/backupPreview';
+import { mergeBackups } from '../domain/bookkeeping/merge';
 import { formatDateID, toDateInputValue } from '../utils/format';
 import { ConfirmDialog } from './ConfirmDialog';
+import { MergePreviewModal } from './MergePreviewModal';
 
 type Pending = Extract<BackupReadResult, { ok: true }>;
 
-/** Pilih file cadangan, tampilkan ringkasannya, baru pulihkan setelah dikonfirmasi. */
-export function useRestorePicker(onRestored?: () => void) {
-  const { state, recovery, restoreBackup } = useBookkeeping();
+export interface RestorePickerOptions {
+  /** 'replace' = Timpa Total (bawaan untuk pemulihan darurat), 'merge' = Gabungkan Cadangan (Smart Merge). */
+  mode?: 'replace' | 'merge';
+}
+
+/** Pilih file cadangan, tampilkan ringkasan/pratinjau selisih, baru terapkan setelah dikonfirmasi. */
+export function useRestorePicker(onRestored?: () => void, options: RestorePickerOptions = {}) {
+  const mode = options.mode ?? 'replace';
+  const { state, recovery, restoreBackup, mergeBackup } = useBookkeeping();
   const { notify } = useToast();
   const inputRef = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState<Pending | null>(null);
@@ -28,11 +36,16 @@ export function useRestorePicker(onRestored?: () => void) {
     reader.readAsText(file);
   };
 
+  const mergeResult = useMemo(() => {
+    if (mode !== 'merge' || !pending) return null;
+    return mergeBackups(state, pending.state);
+  }, [mode, pending, state]);
+
   const describe = (count: number, last: string | null) =>
     `${count} transaksi${last ? `, terakhir ${formatDateID(last)}` : ''}`;
 
   let description = '';
-  if (pending) {
+  if (mode === 'replace' && pending) {
     const saved = pending.savedAt ? new Date(pending.savedAt) : null;
     const when = saved && !Number.isNaN(saved.getTime()) ? formatDateID(toDateInputValue(saved)) : 'tidak diketahui';
     const current = summarize(state);
@@ -40,26 +53,41 @@ export function useRestorePicker(onRestored?: () => void) {
       `Cadangan dibuat: ${when}. Isi cadangan: ${describe(pending.summary.transactions, pending.summary.lastDate)}. ` +
       (recovery
         ? 'Data asli yang rusak tetap disimpan sebagai salinan.'
-        : `Data sekarang: ${describe(current.transactions, current.lastDate)}. Seluruh data sekarang akan diganti; bisa dikembalikan lewat Pengaturan.`);
+        : `Data sekarang: ${describe(current.transactions, current.lastDate)}. Seluruh data sekarang akan DIGANTI TOTAL; bisa dikembalikan lewat Pengaturan.`);
   }
 
   const picker = (
     <>
       <input ref={inputRef} type="file" accept=".json,application/json" onChange={onChange} className="hidden" />
-      <ConfirmDialog
-        open={Boolean(pending)}
-        title="Pulihkan cadangan ini?"
-        description={description}
-        confirmLabel="Ya, Pulihkan"
-        destructive
-        onConfirm={() => {
-          if (!pending) return;
-          const result = restoreBackup(pending.state);
-          setPending(null);
-          if (result.ok) onRestored?.();
-        }}
-        onCancel={() => setPending(null)}
-      />
+      {mode === 'merge' ? (
+        <MergePreviewModal
+          open={Boolean(pending && mergeResult)}
+          savedAt={pending?.savedAt ?? null}
+          result={mergeResult}
+          onConfirm={() => {
+            if (!mergeResult || mergeResult.hasErrors) return;
+            const res = mergeBackup(mergeResult.mergedState);
+            setPending(null);
+            if (res.ok) onRestored?.();
+          }}
+          onCancel={() => setPending(null)}
+        />
+      ) : (
+        <ConfirmDialog
+          open={Boolean(pending)}
+          title="Pulihkan & Timpa Total?"
+          description={description}
+          confirmLabel="Ya, Timpa Total"
+          destructive
+          onConfirm={() => {
+            if (!pending) return;
+            const result = restoreBackup(pending.state);
+            setPending(null);
+            if (result.ok) onRestored?.();
+          }}
+          onCancel={() => setPending(null)}
+        />
+      )}
     </>
   );
 

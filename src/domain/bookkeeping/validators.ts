@@ -7,14 +7,14 @@ import {
   InventoryItem,
   Transaction,
 } from '../../types/bookkeeping';
-import { getDebtPaidAmount, isDebtActive, monthKeyOf } from '../../utils/format';
+import { getDebtPaidAmount, isActiveRecord, isDebtActive, isMonthClosedEntry, monthKeyOf } from '../../utils/format';
 import { isValidCalendarDate } from './migrations';
 
 export type ValidationResult = { ok: true } | { ok: false; error: string };
 
 export function isMonthLocked(state: BookkeepingState, dateStr: string): boolean {
   const mk = monthKeyOf(dateStr);
-  return state.closedMonths.some((m) => m.monthKey === mk);
+  return state.closedMonths.some((m) => m.monthKey === mk && isMonthClosedEntry(m));
 }
 
 export function validateTransactionInput(
@@ -46,8 +46,14 @@ export function validateTransactionInput(
     }
   }
   if (input.inventoryItemId) {
-    if (!state.inventory.some((i) => i.id === input.inventoryItemId)) {
-      return { ok: false, error: 'Item stok yang dipilih tidak ditemukan.' };
+    const existingEditingTx = options?.editingId
+      ? state.transactions.find((t) => t.id === options.editingId)
+      : undefined;
+    const inv = state.inventory.find((i) => i.id === input.inventoryItemId);
+    const keepingSameDeletedRef =
+      Boolean(existingEditingTx && existingEditingTx.inventoryItemId === input.inventoryItemId);
+    if (!inv ? !keepingSameDeletedRef : !isActiveRecord(inv) && !keepingSameDeletedRef) {
+      return { ok: false, error: 'Item stok yang dipilih tidak ditemukan atau sudah dihapus.' };
     }
     if (!input.quantity || !Number.isFinite(input.quantity) || input.quantity <= 0) {
       return { ok: false, error: 'Jumlah unit harus lebih dari 0 saat terhubung ke stok.' };
@@ -320,4 +326,8 @@ export function hasLinkedTransactionsForDebt(debtId: string, state: BookkeepingS
   const debt = state.debts.find((d) => d.id === debtId);
   if (debt && debt.payments.length > 0) return true;
   return state.transactions.some((t) => t.debtId === debtId);
+}
+
+export function hasActiveTransactionsForInventory(itemId: string, state: BookkeepingState): boolean {
+  return state.transactions.some((t) => !t.voided && t.inventoryItemId === itemId);
 }

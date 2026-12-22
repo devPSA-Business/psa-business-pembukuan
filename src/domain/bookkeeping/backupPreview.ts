@@ -15,13 +15,37 @@ export function summarize(state: BookkeepingState): BackupSummary {
 }
 
 export type BackupReadResult =
-  | { ok: true; state: BookkeepingState; savedAt: string | null; summary: BackupSummary }
-  | { ok: false; error: string };
+  | {
+      ok: true;
+      state: BookkeepingState;
+      savedAt: string | null;
+      migratedFrom?: number;
+      warnings: string[];
+      summary: BackupSummary;
+    }
+  | { ok: false; error: string; encrypted?: boolean };
+
+function isEncryptedBackupEnvelope(raw: unknown): boolean {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false;
+  const record = raw as Record<string, unknown>;
+  if (record.encrypted === true) return true;
+  if (typeof record.cipher === 'string' && record.cipher.toUpperCase().includes('AES')) return true;
+  if (typeof record.format === 'string' && record.format.toLowerCase().includes('encrypted')) return true;
+  return false;
+}
 
 /** Membaca file cadangan TANPA mengubah apa pun. */
 export function readBackupText(text: string): BackupReadResult {
   try {
     const json = JSON.parse(text) as { savedAt?: unknown };
+    if (isEncryptedBackupEnvelope(json)) {
+      return {
+        ok: false,
+        encrypted: true,
+        error:
+          'File cadangan ini terenkripsi (memerlukan kata sandi pembuka). Versi aplikasi saat ini belum dapat membuka file terenkripsi.',
+      };
+    }
     const result = parseAndMigrateBookkeepingData(json);
     if (!result.ok) return { ok: false, error: result.error };
     const state = { ...result.data.state, usingSampleData: false };
@@ -29,6 +53,8 @@ export function readBackupText(text: string): BackupReadResult {
       ok: true,
       state,
       savedAt: typeof json.savedAt === 'string' ? json.savedAt : null,
+      migratedFrom: result.migratedFrom,
+      warnings: result.warnings,
       summary: summarize(state),
     };
   } catch {
