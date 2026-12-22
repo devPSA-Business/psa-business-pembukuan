@@ -1,14 +1,20 @@
-# Panduan Publikasi (GitHub Pages) — dari HP Android
+# Panduan Pratinjau dan Terbit
 
-Catatan: belum diverifikasi apakah pendaftaran GitHub meminta kartu. Perkiraan saya: tidak ([Med]). Jika diminta kartu, berhenti dan kabari saya.
+| Versi | Alamat | Sumber |
+|---|---|---|
+| Asli | https://devpsa-business.github.io/psa-business-pembukuan/ | branch `main` |
+| Pratinjau | https://devpsa-business.github.io/psa-business-pembukuan/preview/ | branch `preview` |
 
-1. Daftar di github.com (gratis), verifikasi email.
-2. Buat repository baru, misal `psa-business` (Public; Pages gratis butuh Public).
-3. Unggah SELURUH ISI folder `dist/` (bukan folder dist-nya) ke repository: Add file > Upload files.
-4. Settings > Pages > Source: "Deploy from a branch", branch `main`, folder `/ (root)` > Save.
-5. Tunggu 1–2 menit; alamat: `https://NAMAANDA.github.io/psa-business/`.
-6. Buka alamat itu di Chrome Android > menu ⋮ > "Instal aplikasi" / "Tambahkan ke layar utama".
-7. Di aplikasi: Lainnya > Pengaturan > aktifkan Kunci PIN; coba "Bagikan Cadangan" sekali.
+Data pratinjau **terpisah** dari data asli. Tetap pakai angka percobaan.
 
-Peringatan: kode di repo Public bisa dilihat orang; data usaha Anda TIDAK ikut karena tersimpan di HP.
-Jangan pernah membagikan password GitHub kepada siapa pun, termasuk AI.
+## Menguji
+1. Buka aplikasi asli sekali saat online (agar pembaruan terpasang).
+2. Buka alamat pratinjau di Chrome. Ada label oranye "PRATINJAU".
+
+## Menerbitkan
+1. Di aplikasi asli: Bagikan Cadangan.
+2. GitHub > Pull requests > buka permintaan `preview` ke `main` > tunggu centang hijau > Merge.
+3. Tunggu 1-2 menit, buka ulang aplikasi.
+
+## Jika pratinjau tidak berubah
+GitHub > Actions: cari tanda merah pada "Periksa" atau langkah pratinjau, lalu kirim tangkapan layarnya ke asisten AI.

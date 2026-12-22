@@ -6,14 +6,16 @@
  * PIN tidak pernah disimpan polos: yang tersimpan hanya hasil hash PBKDF2 + garam acak.
  */
 
+import { storageKey } from '../../utils/namespace';
+
 export interface KeyValueStore {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
   removeItem(key: string): void;
 }
 
-export const PIN_KEY = 'psa_business_pin_v1';
-export const PIN_ATTEMPTS_KEY = 'psa_business_pin_attempts_v1';
+export const PIN_KEY = storageKey('pin_v1');
+export const PIN_ATTEMPTS_KEY = storageKey('pin_attempts_v1');
 
 export const PIN_MIN_LENGTH = 4;
 export const PIN_MAX_LENGTH = 8;

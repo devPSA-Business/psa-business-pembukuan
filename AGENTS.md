@@ -1,0 +1,20 @@
+# Aturan kerja untuk asisten AI
+
+Proyek: PSA-Business, pembukuan toko perhiasan imitasi (2 pemilik, tanpa tim IT). Bahasa antarmuka dan laporan: Indonesia.
+
+## Alur wajib
+1. Kerjakan di branch `preview`, disinkronkan dulu dengan `main`. Jangan push ke `main`.
+2. Sebelum push: `npm run lint && npm test && npm run build`.
+3. Pemilik menguji di alamat `/preview/`.
+4. Buat pull request `preview` -> `main`. **Pemilik yang menggabungkan.**
+
+## Batasan
+- Jangan ubah struktur data tanpa migrasi dan tes.
+- Semua kunci penyimpanan memakai `storageKey()` di `src/utils/namespace.ts`.
+- Tanpa server, akun, atau layanan berbayar. Pustaka baru perlu alasan tertulis.
+- Transaksi dibatalkan (void), bukan dihapus. Stok tidak boleh minus.
+- Jangan simpan token, kata sandi, atau file cadangan usaha di repo (repo ini publik).
+- Satu perbaikan satu commit, pesan dalam bahasa Indonesia.
+
+## Laporan akhir
+Sebutkan yang selesai, cara mengujinya, yang belum diuji, dan risikonya.
