@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Lock, ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff, Lock, ShieldCheck } from 'lucide-react';
 import { useLock } from '../context/LockContext';
 import { useToast } from '../context/ToastContext';
 import { PIN_MAX_LENGTH } from '../domain/security/pin';
@@ -13,12 +13,14 @@ export function PinSettings() {
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [showPin, setShowPin] = useState(false);
 
   const reset = () => {
     setMode('idle');
     setPin('');
     setConfirm('');
     setError('');
+    setShowPin(false);
   };
 
   const digits = (v: string) => v.replace(/\D/g, '').slice(0, PIN_MAX_LENGTH);
@@ -57,7 +59,38 @@ export function PinSettings() {
   };
 
   const inputCls =
-    'num-tabular w-full rounded-lg border border-[#D3D0C5] px-3 py-2.5 text-center text-lg tracking-[0.4em] text-[#14171A] placeholder:text-[#6B7280]';
+    'num-tabular w-full rounded-lg border border-[#D3D0C5] px-3 py-2.5 pr-14 text-center text-lg tracking-[0.4em] text-[#14171A] placeholder:text-[#6B7280]';
+
+  const renderPinInput = (
+    id: string,
+    value: string,
+    onValueChange: (value: string) => void,
+    autoComplete: string
+  ) => (
+    <div className="relative mt-1">
+      <input
+        id={id}
+        type={showPin ? 'text' : 'password'}
+        inputMode="numeric"
+        autoComplete={autoComplete}
+        value={value}
+        onChange={(e) => {
+          onValueChange(digits(e.target.value));
+          setError('');
+        }}
+        className={inputCls}
+      />
+      <button
+        type="button"
+        onClick={() => setShowPin((v) => !v)}
+        aria-label={showPin ? 'Sembunyikan PIN' : 'Tampilkan PIN'}
+        aria-pressed={showPin}
+        className="absolute right-1.5 top-1/2 flex -translate-y-1/2 items-center justify-center rounded-lg text-[#5A6169] hover:text-[#14171A]"
+      >
+        {showPin ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+      </button>
+    </div>
+  );
 
   return (
     <div className="py-5">
@@ -119,35 +152,13 @@ export function PinSettings() {
             <label htmlFor="pin-new" className="block text-xs font-medium text-[#14171A]">
               PIN baru (4 sampai 8 angka)
             </label>
-            <input
-              id="pin-new"
-              type="password"
-              inputMode="numeric"
-              autoComplete="new-password"
-              value={pin}
-              onChange={(e) => {
-                setPin(digits(e.target.value));
-                setError('');
-              }}
-              className={`${inputCls} mt-1`}
-            />
+            {renderPinInput('pin-new', pin, setPin, 'new-password')}
           </div>
           <div>
             <label htmlFor="pin-confirm" className="block text-xs font-medium text-[#14171A]">
               Ulangi PIN
             </label>
-            <input
-              id="pin-confirm"
-              type="password"
-              inputMode="numeric"
-              autoComplete="new-password"
-              value={confirm}
-              onChange={(e) => {
-                setConfirm(digits(e.target.value));
-                setError('');
-              }}
-              className={`${inputCls} mt-1`}
-            />
+            {renderPinInput('pin-confirm', confirm, setConfirm, 'new-password')}
           </div>
           {error && (
             <p className="text-sm font-medium text-[#B42318]" role="alert">
@@ -179,18 +190,7 @@ export function PinSettings() {
             <label htmlFor="pin-current" className="block text-xs font-medium text-[#14171A]">
               Masukkan PIN saat ini untuk mematikan
             </label>
-            <input
-              id="pin-current"
-              type="password"
-              inputMode="numeric"
-              autoComplete="off"
-              value={pin}
-              onChange={(e) => {
-                setPin(digits(e.target.value));
-                setError('');
-              }}
-              className={`${inputCls} mt-1`}
-            />
+            {renderPinInput('pin-current', pin, setPin, 'off')}
           </div>
           {error && (
             <p className="text-sm font-medium text-[#B42318]" role="alert">
