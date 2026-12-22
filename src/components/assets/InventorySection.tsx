@@ -453,6 +453,15 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
                   />
                 </div>
               </div>
+              <label className="block text-sm font-medium text-[#14171A]">
+                Catatan (opsional)
+                <input
+                  type="text"
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  className="mt-1.5 w-full rounded-lg border border-[#D3D0C5] px-3 py-2 text-sm font-normal"
+                />
+              </label>
               <div className="flex justify-end gap-3 pt-2">
                 <button
                   type="button"
