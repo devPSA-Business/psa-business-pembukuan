@@ -60,6 +60,8 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
+          // Halaman galat (404/500) tidak boleh menimpa versi offline yang baik.
+          if (!res.ok) return caches.match('./index.html').then((r) => r || res);
           const copy = res.clone();
           caches.open(CACHE).then((c) => c.put('./index.html', copy));
           return res;
