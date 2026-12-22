@@ -95,7 +95,11 @@ export function getItem(key: string): string | null {
 }
 
 function enqueue(write: () => Promise<unknown>): void {
-  queue = queue.then(write).then(() => channel?.postMessage('changed')).catch(() => onError());
+  queue = queue
+    // Browser HP bisa memutus koneksi saat aplikasi di latar belakang: sambung ulang sekali.
+    .then(() => write().catch(async () => { db = await open(); await write(); }))
+    .then(() => channel?.postMessage('changed'))
+    .catch(() => onError());
 }
 
 /** Catatan versi lama yang belum masuk ke buku sekarang, bila ada. */
