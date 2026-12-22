@@ -15,6 +15,7 @@ interface TransactionEntryFormProps {
   editTx?: Transaction | null;
   active?: boolean;
   compact?: boolean;
+  keepDraft?: boolean;
   onClearPreset?: () => void;
   onCancel?: () => void;
   onOpenStock?: () => void;
@@ -27,12 +28,14 @@ export function TransactionEntryForm({
   editTx,
   active = true,
   compact = false,
+  keepDraft = false,
   onClearPreset,
   onCancel,
   onOpenStock,
   onSuccess,
 }: TransactionEntryFormProps) {
   const form = useTransactionEntryForm({
+    keepDraft,
     preset,
     editTx,
     active,
@@ -178,9 +181,20 @@ export function TransactionEntryForm({
 
       {/* 2. Nominal: satu-satunya isian wajib, ditaruh di atas */}
       <div>
-        <label htmlFor={`${idPrefix}-amount`} className="text-xs font-semibold text-[#14171A]">
-          Nominal
-        </label>
+        <div className="flex items-center justify-between gap-3">
+          <label htmlFor={`${idPrefix}-amount`} className="text-xs font-semibold text-[#14171A]">
+            Nominal
+          </label>
+          {keepDraft && form.hasDraft && (
+            <button
+              type="button"
+              onClick={form.clearForm}
+              className="text-xs font-semibold text-[#0F5C4D] underline underline-offset-2"
+            >
+              Kosongkan isian
+            </button>
+          )}
+        </div>
         <div className="mt-1.5 flex items-center rounded-xl border-2 border-[#D3D0C5] bg-white px-4 focus-within:border-[#0F5C4D] focus-within:ring-2 focus-within:ring-[#0F5C4D]/15">
           <span className="num-tabular text-lg font-medium text-[#5A6169]">Rp</span>
           <input

@@ -14,6 +14,7 @@ import {
   toDateInputValue,
 } from '../../utils/format';
 import { validateTransactionInput } from '../../domain/bookkeeping/validators';
+import { readEntryDraft, writeEntryDraft } from '../../utils/entryDraft';
 
 export type EntryMode = 'cepat' | 'lengkap';
 
@@ -35,6 +36,8 @@ interface UseTransactionEntryFormOptions {
   onClearPreset?: () => void;
   onSuccess?: (result: { kind: TransactionKind; label: string; amount: number; isEdit: boolean }) => void;
   active?: boolean;
+  /** Pertahankan isian yang belum disimpan saat pindah halaman (halaman Catat). */
+  keepDraft?: boolean;
 }
 
 export function useTransactionEntryForm({
@@ -43,16 +46,18 @@ export function useTransactionEntryForm({
   onClearPreset,
   onSuccess,
   active = true,
+  keepDraft = false,
 }: UseTransactionEntryFormOptions) {
   const { state, derived, addTransaction, updateTransaction, voidTransaction, isMonthClosed, notify } =
     useBookkeeping();
 
-  const [entryMode, setEntryMode] = useState<EntryMode>('cepat');
+  const [initial] = useState(() => (keepDraft ? readEntryDraft() : null));
+  const [entryMode, setEntryMode] = useState<EntryMode>(initial?.entryMode ?? 'cepat');
   const [finderQuery, setFinderQuery] = useState('');
-  const [kind, setKind] = useState<TransactionKind>('masuk');
-  const [category, setCategory] = useState(CATEGORIES_BY_KIND.masuk[0].name);
-  const [subcategory, setSubcategory] = useState(CATEGORIES_BY_KIND.masuk[0].subcategories[0]);
-  const [amountInput, setAmountInput] = useState('');
+  const [kind, setKind] = useState<TransactionKind>(initial?.kind ?? 'masuk');
+  const [category, setCategory] = useState(initial?.category ?? CATEGORIES_BY_KIND.masuk[0].name);
+  const [subcategory, setSubcategory] = useState(initial?.subcategory ?? CATEGORIES_BY_KIND.masuk[0].subcategories[0]);
+  const [amountInput, setAmountInput] = useState(initial?.amountInput ?? '');
   // Akun awal = akun yang terakhir dipakai (jika masih ada), supaya tidak perlu memilih ulang.
   const lastUsedAccountId = useMemo(() => {
     const last = [...state.transactions]
@@ -60,17 +65,58 @@ export function useTransactionEntryForm({
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
     return last && state.accounts.some((a) => a.id === last.accountId) ? last.accountId : '';
   }, [state.transactions, state.accounts]);
-  const [accountId, setAccountId] = useState(lastUsedAccountId || state.accounts[0]?.id || '');
-  const [toAccountId, setToAccountId] = useState(
-    state.accounts.find((a) => a.id !== (lastUsedAccountId || state.accounts[0]?.id))?.id || ''
+  const [accountId, setAccountId] = useState(
+    initial?.accountId || lastUsedAccountId || state.accounts[0]?.id || ''
   );
-  const [date, setDate] = useState(toDateInputValue());
-  const [counterparty, setCounterparty] = useState('');
-  const [reference, setReference] = useState('');
-  const [note, setNote] = useState('');
-  const [inventoryItemId, setInventoryItemId] = useState('');
-  const [quantityInput, setQuantityInput] = useState('1');
+  const [toAccountId, setToAccountId] = useState(
+    initial?.toAccountId ||
+      state.accounts.find((a) => a.id !== (lastUsedAccountId || state.accounts[0]?.id))?.id ||
+      ''
+  );
+  const [date, setDate] = useState(initial?.date ?? toDateInputValue());
+  const [counterparty, setCounterparty] = useState(initial?.counterparty ?? '');
+  const [reference, setReference] = useState(initial?.reference ?? '');
+  const [note, setNote] = useState(initial?.note ?? '');
+  const [inventoryItemId, setInventoryItemId] = useState(initial?.inventoryItemId ?? '');
+  const [quantityInput, setQuantityInput] = useState(initial?.quantityInput ?? '1');
   const [error, setError] = useState('');
+
+  const hasDraft = Boolean(amountInput || counterparty || reference || note || inventoryItemId);
+
+  useEffect(() => {
+    if (!keepDraft) return;
+    writeEntryDraft(
+      hasDraft
+        ? {
+            kind,
+            category,
+            subcategory,
+            amountInput,
+            accountId,
+            toAccountId,
+            date: date === toDateInputValue() ? undefined : date,
+            counterparty,
+            reference,
+            note,
+            inventoryItemId,
+            quantityInput,
+            entryMode,
+          }
+        : null
+    );
+  }, [keepDraft, hasDraft, kind, category, subcategory, amountInput, accountId, toAccountId, date,
+    counterparty, reference, note, inventoryItemId, quantityInput, entryMode]);
+
+  const clearForm = useCallback(() => {
+    setAmountInput('');
+    setCounterparty('');
+    setReference('');
+    setNote('');
+    setInventoryItemId('');
+    setQuantityInput('1');
+    setDate(toDateInputValue());
+    setError('');
+  }, []);
 
   // Sync preset or editTx when opened or updated
   useEffect(() => {
@@ -429,5 +475,7 @@ export function useTransactionEntryForm({
     handleCategoryPick,
     handleQuickJump,
     handleSubmit,
+    hasDraft,
+    clearForm,
   };
 }
