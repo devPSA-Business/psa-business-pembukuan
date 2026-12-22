@@ -38,7 +38,7 @@ export function useRestorePicker(onRestored?: () => void, options: RestorePicker
 
   const mergeResult = useMemo(() => {
     if (mode !== 'merge' || !pending) return null;
-    return mergeBackups(state, pending.state);
+    return mergeBackups(state, { ...pending.state, usingSampleData: pending.isSample });
   }, [mode, pending, state]);
 
   const describe = (count: number, last: string | null) =>

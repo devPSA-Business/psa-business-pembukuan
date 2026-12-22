@@ -1,9 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { BookkeepingState } from '../../../types/bookkeeping';
-import { createEmptyState } from '../../../data/seedData';
+import { createEmptyState, createSampleState } from '../../../data/seedData';
 import { BookkeepingAction, applyBookkeepingAction, getStockDeltaForTransaction } from '../reducer';
 import { createBackupEnvelope, parseAndMigrateBookkeepingData } from '../migrations';
 import { mergeBackups } from '../merge';
+import { readBackupText } from '../backupPreview';
 
 // Aksi manusia tidak terjadi dalam milidetik yang sama.
 let clock = Date.parse('2026-12-01T00:00:00.000Z');
@@ -135,5 +136,22 @@ describe('gabung dua HP: HP yang baru disiapkan', () => {
     const filled = { ...old, accounts: old.accounts.map((a) => ({ ...a, openingBalance: 1_000_000 })) };
     const res = mergeBackups(filled, createEmptyState());
     expect(res.mergedState.accounts.every((a) => a.openingBalance === 1_000_000)).toBe(true);
+  });
+});
+
+describe('gabung dua HP: data contoh', () => {
+  const real = () => oneSale().state;
+
+  it('ditolak bila HP ini masih memakai data contoh', () => {
+    const res = mergeBackups(createSampleState(), real());
+    expect(res.hasErrors).toBe(true);
+    expect(res.warnings.some((w) => w.code === 'sample_data')).toBe(true);
+  });
+
+  it('ditolak bila file berisi data contoh, termasuk setelah dibaca dari JSON', () => {
+    const read = readBackupText(JSON.stringify(createBackupEnvelope(createSampleState())));
+    if (!read.ok) throw new Error(read.error);
+    expect(read.isSample).toBe(true);
+    expect(mergeBackups(real(), { ...read.state, usingSampleData: read.isSample }).hasErrors).toBe(true);
   });
 });

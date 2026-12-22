@@ -209,8 +209,7 @@ export function MergePreviewModal({
 
           {hasErrors ? (
             <p className="text-xs font-medium text-[#B42318]">
-              Penggabungan diblokir karena ditemukan error integritas data. Periksa atau perbaiki
-              file cadangan terlebih dahulu.
+              Penggabungan diblokir. Lihat catatan berwarna merah di atas.
             </p>
           ) : (
             <p className="text-xs text-[#5F6772]">

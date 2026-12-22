@@ -41,7 +41,8 @@ export type MergeWarningCode =
   | 'integrity_error'
   | 'tie_conflict'
   | 'stock_corrected'
-  | 'blank_book_adopted';
+  | 'blank_book_adopted'
+  | 'sample_data';
 
 export interface MergeWarning {
   code: MergeWarningCode;
@@ -400,6 +401,18 @@ export function mergeBackups(
       severity: 'warning',
       title: 'Periksa jam perangkat pengirim',
       detail: `File masuk memiliki catatan waktu di masa depan (${maxFutureTimestamp}). Perbedaan jam HP dapat membuat metadata terbaru tertukar.`,
+    });
+  }
+
+  // Data contoh tidak boleh bercampur dengan pembukuan asli.
+  if (localInput.usingSampleData || incomingInput.usingSampleData) {
+    warnings.push({
+      code: 'sample_data',
+      severity: 'error',
+      title: localInput.usingSampleData ? 'HP ini masih berisi data contoh' : 'File ini berisi data contoh',
+      detail: localInput.usingSampleData
+        ? 'Buka Pengaturan, tekan "Mulai Buku Kosong", lalu gabungkan lagi.'
+        : 'Pilih file cadangan dari pembukuan asli.',
     });
   }
 

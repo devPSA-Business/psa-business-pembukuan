@@ -21,6 +21,8 @@ export type BackupReadResult =
       savedAt: string | null;
       migratedFrom?: number;
       warnings: string[];
+      /** File berisi data contoh (penanda ini dilepas dari `state` untuk pemulihan). */
+      isSample: boolean;
       summary: BackupSummary;
     }
   | { ok: false; error: string; encrypted?: boolean };
@@ -55,6 +57,7 @@ export function readBackupText(text: string): BackupReadResult {
       savedAt: typeof json.savedAt === 'string' ? json.savedAt : null,
       migratedFrom: result.migratedFrom,
       warnings: result.warnings,
+      isSample: result.data.state.usingSampleData,
       summary: summarize(state),
     };
   } catch {
