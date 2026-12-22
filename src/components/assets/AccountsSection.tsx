@@ -4,6 +4,7 @@ import { useAccounts } from '../../context/BookkeepingContext';
 import { ACCOUNT_TYPE_LABELS } from '../../data/categories';
 import { Account, AccountType } from '../../types/bookkeeping';
 import { formatInputDigits, formatRp, parseNumericInput } from '../../utils/format';
+import { useBackLayer } from '../../hooks/useBackLayer';
 
 interface AccountsSectionProps {
   addTrigger: number;
@@ -53,6 +54,8 @@ export function AccountsSection({ addTrigger }: AccountsSectionProps) {
     const ok = editAcc ? updateAccount(editAcc.id, payload) : addAccount(payload);
     if (ok) setShowModal(false);
   };
+  useBackLayer(showModal, () => setShowModal(false));
+
 
   return (
     <>

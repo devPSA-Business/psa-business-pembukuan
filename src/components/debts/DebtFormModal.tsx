@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { Account, DebtDirection } from '../../types/bookkeeping';
 import { addDays, formatInputDigits, parseNumericInput, toDateInputValue } from '../../utils/format';
 import { AddDebtInput } from '../../domain/bookkeeping/validators';
+import { useBackLayer } from '../../hooks/useBackLayer';
 
 interface DebtFormModalProps {
   open: boolean;
@@ -43,6 +44,8 @@ export function DebtFormModal({
     setNote('');
     setError('');
   }, [open, initialDirection, accounts]);
+  useBackLayer(open, onClose);
+
 
   if (!open) return null;
 

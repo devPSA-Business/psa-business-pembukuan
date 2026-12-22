@@ -9,6 +9,7 @@ import {
   toDateInputValue,
 } from '../../utils/format';
 import { RecordDebtPaymentInput } from '../../domain/bookkeeping/validators';
+import { useBackLayer } from '../../hooks/useBackLayer';
 
 interface DebtPaymentModalProps {
   target: DebtItem | null;
@@ -33,6 +34,8 @@ export function DebtPaymentModal({ target, accounts, onClose, onSubmit }: DebtPa
     setPayNote('');
     setError('');
   }, [target, accounts]);
+  useBackLayer(Boolean(target), onClose);
+
 
   if (!target) return null;
 

@@ -32,6 +32,7 @@ import { SettingsModal } from './components/SettingsModal';
 import { OnboardingModal } from './components/OnboardingModal';
 import { LockScreen } from './components/LockScreen';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { useBackLayer } from './hooks/useBackLayer';
 
 type RealTab = Exclude<ViewTab, 'aset'>;
 
@@ -147,7 +148,34 @@ function AppShell() {
   const derived = useBookkeepingDerived();
   const { pinEnabled, lockNow } = useLock();
   const { toasts, dismissToast } = useToast();
-  const [activeTab, setActiveTab] = useState<RealTab>(initialTab);
+  // Halaman aktif beserta jejaknya, agar tombol Kembali HP mundur ke halaman sebelumnya.
+  const [{ activeTab, trail }, setPage] = useState<{ activeTab: RealTab; trail: RealTab[] }>(() => ({
+    activeTab: initialTab(),
+    trail: [],
+  }));
+  const goToTab = useCallback((target: RealTab) => {
+    setPage((page) => {
+      if (target === page.activeTab) return page;
+      if (target === 'beranda') return { activeTab: target, trail: [] };
+      const seen = page.trail.indexOf(target);
+      return {
+        activeTab: target,
+        trail: seen >= 0 ? page.trail.slice(0, seen) : [...page.trail, page.activeTab],
+      };
+    });
+  }, []);
+  useBackLayer(
+    trail.length,
+    () => {
+      setPage((page) =>
+        page.trail.length
+          ? { activeTab: page.trail[page.trail.length - 1], trail: page.trail.slice(0, -1) }
+          : page
+      );
+      window.scrollTo({ top: 0 });
+    },
+    0
+  );
   const [recordPreset, setRecordPreset] = useState<QuickEntryPreset | null>(null);
 
   const [editModalOpen, setEditModalOpen] = useState(false);
@@ -169,15 +197,15 @@ function AppShell() {
     } else {
       target = tab;
     }
-    setActiveTab(target);
+    goToTab(target);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  }, [goToTab]);
 
   const startRecord = useCallback((preset?: QuickEntryPreset) => {
     setRecordPreset(preset || null);
-    setActiveTab('catat');
+    goToTab('catat');
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  }, [goToTab]);
 
   const handleHistoryAction = useCallback(
     (preset?: QuickEntryPreset) => {

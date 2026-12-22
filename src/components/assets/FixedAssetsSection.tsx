@@ -11,6 +11,7 @@ import {
   toDateInputValue,
 } from '../../utils/format';
 import { ConfirmDialog } from '../ConfirmDialog';
+import { useBackLayer } from '../../hooks/useBackLayer';
 
 interface FixedAssetsSectionProps {
   addTrigger: number;
@@ -69,6 +70,8 @@ export function FixedAssetsSection({ addTrigger }: FixedAssetsSectionProps) {
     const ok = editAsset ? updateFixedAsset(editAsset.id, payload) : addFixedAsset(payload);
     if (ok) setShowModal(false);
   };
+  useBackLayer(showModal, () => setShowModal(false));
+
 
   return (
     <div className="space-y-4">

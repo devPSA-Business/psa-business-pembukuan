@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useBackLayer } from './useBackLayer';
 
 const FOCUSABLE_SELECTOR = [
   'button:not([disabled])',
@@ -12,7 +13,8 @@ const FOCUSABLE_SELECTOR = [
 /**
  * Lightweight modal accessibility hook: Escape to close, Tab focus trap, and return focus on unmount/close.
  */
-export function useModalA11y(open: boolean, onClose: () => void) {
+export function useModalA11y(open: boolean, onClose: () => void, { closeOnBack = true } = {}) {
+  useBackLayer(open && closeOnBack, onClose);
   const containerRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
