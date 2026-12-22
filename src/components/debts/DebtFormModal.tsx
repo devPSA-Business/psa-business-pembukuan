@@ -1,0 +1,252 @@
+import React, { useEffect, useState } from 'react';
+import { X } from 'lucide-react';
+import { Account, DebtDirection } from '../../types/bookkeeping';
+import { addDays, formatInputDigits, parseNumericInput, toDateInputValue } from '../../utils/format';
+import { AddDebtInput } from '../../domain/bookkeeping/validators';
+
+interface DebtFormModalProps {
+  open: boolean;
+  initialDirection: DebtDirection;
+  accounts: Account[];
+  onClose: () => void;
+  onSubmit: (input: AddDebtInput) => { ok: boolean; error?: string };
+}
+
+export function DebtFormModal({
+  open,
+  initialDirection,
+  accounts,
+  onClose,
+  onSubmit,
+}: DebtFormModalProps) {
+  const [direction, setDirection] = useState<DebtDirection>(initialDirection);
+  const [counterparty, setCounterparty] = useState('');
+  const [title, setTitle] = useState('');
+  const [totalInput, setTotalInput] = useState('');
+  const [dpInput, setDpInput] = useState('');
+  const [dpAccountId, setDpAccountId] = useState(accounts[0]?.id || '');
+  const [dueDate, setDueDate] = useState(addDays(7));
+  const [reference, setReference] = useState('');
+  const [note, setNote] = useState('');
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!open) return;
+    setDirection(initialDirection);
+    setCounterparty('');
+    setTitle('');
+    setTotalInput('');
+    setDpInput('');
+    setDpAccountId(accounts[0]?.id || '');
+    setDueDate(addDays(7));
+    setReference('');
+    setNote('');
+    setError('');
+  }, [open, initialDirection, accounts]);
+
+  if (!open) return null;
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const total = parseNumericInput(totalInput);
+    const dp = parseNumericInput(dpInput);
+    const res = onSubmit({
+      direction,
+      counterparty,
+      title,
+      totalAmount: total,
+      createdDate: toDateInputValue(),
+      dueDate,
+      reference,
+      note,
+      initialPayment: dp > 0 ? dp : undefined,
+      initialAccountId: dp > 0 ? dpAccountId : undefined,
+    });
+    if (res.ok) onClose();
+    else setError(res.error || 'Periksa kembali isian catatan.');
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[#14171A]/40 p-0 backdrop-blur-[1px] sm:items-center sm:p-4"
+      role="dialog"
+      aria-modal="true"
+    >
+      <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-[#E4E2DA] bg-white shadow-2xl sm:rounded-xl">
+        <div className="flex items-center justify-between border-b border-[#E4E2DA] px-6 py-4">
+          <h3 className="text-base font-semibold text-[#14171A]">Catat Piutang / Hutang Usaha</h3>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tutup"
+            className="rounded-lg p-1.5 text-[#5A6169] hover:bg-[#F0EFE9]"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <form onSubmit={handleSubmit} className="space-y-4 px-6 py-5">
+          <div className="flex gap-1 rounded-lg bg-[#F0EFE9] p-1">
+            <button
+              type="button"
+              onClick={() => setDirection('piutang')}
+              className={`flex-1 rounded-md py-2 text-xs font-medium transition-colors ${
+                direction === 'piutang'
+                  ? 'bg-white text-[#14171A] shadow-sm'
+                  : 'text-[#5A6169] hover:text-[#14171A]'
+              }`}
+            >
+              Orang Berhutang ke Saya
+            </button>
+            <button
+              type="button"
+              onClick={() => setDirection('hutang')}
+              className={`flex-1 rounded-md py-2 text-xs font-medium transition-colors ${
+                direction === 'hutang'
+                  ? 'bg-white text-[#14171A] shadow-sm'
+                  : 'text-[#5A6169] hover:text-[#14171A]'
+              }`}
+            >
+              Saya Berhutang (Tagihan)
+            </button>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-[#14171A]">
+              {direction === 'piutang' ? 'Nama Pelanggan' : 'Nama Supplier / Pihak'}
+            </label>
+            <input
+              type="text"
+              required
+              placeholder={direction === 'piutang' ? 'Mis. Sari Wulandari' : 'Mis. Kimia Mas Bandung'}
+              value={counterparty}
+              onChange={(e) => setCounterparty(e.target.value)}
+              className="mt-1.5 w-full rounded-lg border border-[#D3D0C5] px-3 py-2 text-sm"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-[#14171A]">Keterangan Barang / Jasa</label>
+            <input
+              type="text"
+              required
+              placeholder={
+                direction === 'piutang'
+                  ? 'Mis. Sepuh ulang & resize 2 cincin'
+                  : 'Mis. Tempo larutan rhodium 1 liter'
+              }
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className="mt-1.5 w-full rounded-lg border border-[#D3D0C5] px-3 py-2 text-sm"
+            />
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="block text-sm font-medium text-[#14171A]">Total Nominal (Rp)</label>
+              <input
+                type="text"
+                inputMode="numeric"
+                required
+                placeholder="0"
+                value={totalInput}
+                onChange={(e) => {
+                  setTotalInput(formatInputDigits(e.target.value));
+                  setError('');
+                }}
+                className="num-tabular mt-1.5 w-full rounded-lg border border-[#D3D0C5] px-3 py-2 text-sm font-semibold"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-[#14171A]">Tanggal Jatuh Tempo</label>
+              <input
+                type="date"
+                required
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
+                className="mt-1.5 w-full rounded-lg border border-[#D3D0C5] px-3 py-2 text-sm"
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-4 border-t border-[#E4E2DA] pt-4 sm:grid-cols-2">
+            <div>
+              <label className="block text-sm font-medium text-[#14171A]">
+                DP / Bayar Awal <span className="font-normal text-[#5F6772]">(opsional)</span>
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                placeholder="0"
+                value={dpInput}
+                onChange={(e) => {
+                  setDpInput(formatInputDigits(e.target.value));
+                  setError('');
+                }}
+                className="num-tabular mt-1.5 w-full rounded-lg border border-[#D3D0C5] px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-[#14171A]">Akun DP</label>
+              <select
+                value={dpAccountId}
+                onChange={(e) => setDpAccountId(e.target.value)}
+                className="mt-1.5 w-full rounded-lg border border-[#D3D0C5] bg-white px-3 py-2 text-sm"
+              >
+                {accounts.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="block text-sm font-medium text-[#14171A]">
+                Nomor Nota <span className="font-normal text-[#5F6772]">(opsional)</span>
+              </label>
+              <input
+                type="text"
+                placeholder="Mis. NT-218"
+                value={reference}
+                onChange={(e) => setReference(e.target.value)}
+                className="mt-1.5 w-full rounded-lg border border-[#D3D0C5] px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-[#14171A]">
+                Catatan <span className="font-normal text-[#5F6772]">(opsional)</span>
+              </label>
+              <input
+                type="text"
+                placeholder="Janji bayar / kontak"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                className="mt-1.5 w-full rounded-lg border border-[#D3D0C5] px-3 py-2 text-sm"
+              />
+            </div>
+          </div>
+
+          {error && <p className="text-xs font-medium text-[#B42318]">{error}</p>}
+
+          <div className="flex justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg border border-[#D3D0C5] px-4 py-2 text-sm font-medium text-[#14171A]"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              className="rounded-lg bg-[#0F5C4D] px-5 py-2 text-sm font-medium text-white hover:bg-[#0B473B]"
+            >
+              Simpan Catatan
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

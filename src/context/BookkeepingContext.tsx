@@ -1,0 +1,694 @@
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Account,
+  BookkeepingState,
+  Contact,
+  FixedAsset,
+  InventoryItem,
+  Transaction,
+} from '../types/bookkeeping';
+import { createEmptyState, createSampleState } from '../data/seedData';
+import { downloadFile, monthKeyOf, shareFile, toDateInputValue } from '../utils/format';
+import {
+  BusinessReminder,
+  buildBusinessReminders,
+  getAllAccountBalances,
+  getTotalFixedAssetsValue,
+  getTotalInventoryValue,
+  getTotalPayables,
+  getTotalReceivables,
+} from '../utils/analytics';
+import { BookkeepingAction, applyBookkeepingAction } from '../domain/bookkeeping/reducer';
+import {
+  AddDebtInput,
+  ReconcileAccountInput,
+  RecordDebtPaymentInput,
+} from '../domain/bookkeeping/validators';
+import {
+  createBackupEnvelope,
+  parseAndMigrateBookkeepingData,
+} from '../domain/bookkeeping/migrations';
+import {
+  STORAGE_KEY,
+  loadStateFromStorage,
+  markBackupDone,
+  readLastBackupDate,
+  saveStateToStorage,
+} from '../domain/bookkeeping/storage';
+import { ToastAction, useToast } from './ToastContext';
+
+export interface BookkeepingDerived {
+  accountBalances: Record<string, number>;
+  totalCash: number;
+  totalInventoryValue: number;
+  totalFixedAssetsValue: number;
+  totalReceivables: number;
+  totalPayables: number;
+  netWorth: number;
+  reminders: BusinessReminder[];
+  urgentRemindersCount: number;
+  lowStockCount: number;
+  assetAlertCount: number;
+  /** Jumlah pengingat tagihan (piutang lewat jatuh tempo / hutang segera jatuh tempo). */
+  dueDebtsCount: number;
+}
+
+export interface OnboardingOptions {
+  mode: 'empty' | 'sample';
+  businessName: string;
+  openingBalances?: {
+    tunai?: number;
+    bank?: number;
+    ewallet?: number;
+  };
+}
+
+interface BookkeepingContextValue {
+  state: BookkeepingState;
+  derived: BookkeepingDerived;
+  storageWarning: string | null;
+  /** true jika buku yang sama diubah di tab/jendela lain; penyimpanan ditahan agar data tidak tertimpa. */
+  externalChange: boolean;
+  isFirstRun: boolean;
+  lastBackupAt: string | null;
+  dispatch: (action: BookkeepingAction) => { ok: boolean; error?: string; createdId?: string };
+  notify: (text: string, tone?: 'success' | 'warning' | 'error', action?: ToastAction) => void;
+  isMonthClosed: (monthKey: string) => boolean;
+  completeOnboarding: (options: OnboardingOptions) => void;
+  dismissOnboarding: () => void;
+
+  // Transactions
+  addTransaction: (tx: Omit<Transaction, 'id' | 'createdAt'>) => { ok: boolean; error?: string; txId?: string };
+  updateTransaction: (id: string, patch: Partial<Omit<Transaction, 'id' | 'createdAt'>>) => boolean;
+  voidTransaction: (id: string, reason: string) => boolean;
+
+  // Debts & Receivables
+  addDebt: (input: AddDebtInput) => { ok: boolean; error?: string };
+  recordDebtPayment: (input: RecordDebtPaymentInput) => { ok: boolean; error?: string };
+  cancelDebt: (id: string, reason?: string) => boolean;
+  deleteDebt: (id: string) => boolean;
+
+  // Inventory
+  addInventoryItem: (item: Omit<InventoryItem, 'id'>) => boolean;
+  updateInventoryItem: (id: string, patch: Partial<Omit<InventoryItem, 'id'>>) => boolean;
+  adjustInventoryStock: (id: string, delta: number) => void;
+  deleteInventoryItem: (id: string) => void;
+
+  // Fixed Assets
+  addFixedAsset: (asset: Omit<FixedAsset, 'id'>) => boolean;
+  updateFixedAsset: (id: string, patch: Partial<Omit<FixedAsset, 'id'>>) => boolean;
+  deleteFixedAsset: (id: string) => void;
+
+  // Accounts
+  addAccount: (account: Omit<Account, 'id'>) => boolean;
+  updateAccount: (id: string, patch: Partial<Omit<Account, 'id'>>) => boolean;
+
+  // Reconciliation & Month Close
+  reconcileAccount: (input: ReconcileAccountInput) => boolean;
+  toggleMonthClosure: (monthKey: string, note?: string) => void;
+
+  // Contacts (Pelanggan & Supplier)
+  addContact: (contact: Omit<Contact, 'id'>) => boolean;
+  updateContact: (id: string, patch: Partial<Omit<Contact, 'id'>>) => boolean;
+  deleteContact: (id: string) => void;
+
+  // Data Management
+  updateBusinessName: (name: string) => void;
+  exportTransactionsCSV: (monthFilter?: string) => void;
+  exportBackupJSON: () => void;
+  shareBackupJSON: () => Promise<void>;
+  importBackupJSON: (jsonText: string) => { ok: boolean; error?: string };
+  loadSampleData: () => void;
+  resetToEmpty: () => void;
+}
+
+const BookkeepingContext = createContext<BookkeepingContextValue | null>(null);
+
+export function BookkeepingProvider({ children }: { children: React.ReactNode }) {
+  const { notify } = useToast();
+  const initialRef = useRef<ReturnType<typeof loadStateFromStorage> | null>(null);
+  if (initialRef.current === null) {
+    initialRef.current = loadStateFromStorage();
+  }
+
+  const [state, setState] = useState<BookkeepingState>(initialRef.current.state);
+  const stateRef = useRef<BookkeepingState>(state);
+  stateRef.current = state;
+
+  const [isFirstRun, setIsFirstRun] = useState<boolean>(initialRef.current.isFirstRun);
+  const [lastBackupAt, setLastBackupAt] = useState<string | null>(() => readLastBackupDate());
+  const [storageWarning, setStorageWarning] = useState<string | null>(null);
+  const [externalChange, setExternalChange] = useState(false);
+  const externalChangeRef = useRef(false);
+  const initNoticeShownRef = useRef(false);
+
+  // Surface migration / corrupt-storage notices once on mount
+  useEffect(() => {
+    if (initNoticeShownRef.current) return;
+    initNoticeShownRef.current = true;
+    const notice = initialRef.current?.notice;
+    if (notice) {
+      notify(notice.message, notice.tone);
+      if (notice.tone === 'error') setStorageWarning(notice.message);
+    }
+  }, [notify]);
+
+  // Deteksi buku yang sama dibuka & diubah di tab/jendela lain.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === STORAGE_KEY && e.newValue !== null) {
+        externalChangeRef.current = true;
+        setExternalChange(true);
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
+  // Persist safely (skip writing until first-run choice is made so reload keeps onboarding visible)
+  useEffect(() => {
+    if (isFirstRun) return;
+    // Jangan menimpa data yang baru disimpan dari tab lain.
+    if (externalChangeRef.current) return;
+    const res = saveStateToStorage(state);
+    if (!res.ok) {
+      setStorageWarning(res.error);
+      notify(res.error, 'error');
+    } else if (storageWarning) {
+      setStorageWarning(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state, isFirstRun]);
+
+  const dispatch = useCallback(
+    (action: BookkeepingAction): { ok: boolean; error?: string; createdId?: string } => {
+      const result = applyBookkeepingAction(stateRef.current, action);
+      if (result.feedback.ok) {
+        stateRef.current = result.state;
+        setState(result.state);
+      }
+      if (result.feedback.message) {
+        notify(result.feedback.message, result.feedback.tone);
+      }
+      return {
+        ok: result.feedback.ok,
+        error: result.feedback.ok ? undefined : result.feedback.message,
+        createdId: result.feedback.createdId,
+      };
+    },
+    [notify]
+  );
+
+  const isMonthClosed = useCallback(
+    (monthKey: string) => state.closedMonths.some((m) => m.monthKey === monthKey),
+    [state.closedMonths]
+  );
+
+  const derived = useMemo<BookkeepingDerived>(() => {
+    const accountBalances = getAllAccountBalances(state);
+    const totalCash = Object.values(accountBalances).reduce((s, b) => s + b, 0);
+    const totalInventoryValue = getTotalInventoryValue(state);
+    const totalFixedAssetsValue = getTotalFixedAssetsValue(state);
+    const totalReceivables = getTotalReceivables(state);
+    const totalPayables = getTotalPayables(state);
+    const netWorth =
+      totalCash + totalInventoryValue + totalReceivables + totalFixedAssetsValue - totalPayables;
+    const reminders = buildBusinessReminders(state);
+    const urgentRemindersCount = reminders.filter((r) => r.urgency === 'mendesak').length;
+    const lowStockCount = state.inventory.filter((i) => i.stock <= i.minStock).length;
+    const dueDebtsCount = reminders.filter(
+      (r) => r.id === 'rem_overdue_rec' || r.id === 'rem_due_pay'
+    ).length;
+
+    return {
+      accountBalances,
+      totalCash,
+      totalInventoryValue,
+      totalFixedAssetsValue,
+      totalReceivables,
+      totalPayables,
+      netWorth,
+      reminders,
+      urgentRemindersCount,
+      lowStockCount,
+      assetAlertCount: lowStockCount + dueDebtsCount,
+      dueDebtsCount,
+    };
+  }, [state]);
+
+  const addTransaction = useCallback(
+    (input: Omit<Transaction, 'id' | 'createdAt'>) => {
+      const res = dispatch({ type: 'transaction/add', input });
+      return { ok: res.ok, error: res.error, txId: res.createdId };
+    },
+    [dispatch]
+  );
+
+  const updateTransaction = useCallback(
+    (id: string, patch: Partial<Omit<Transaction, 'id' | 'createdAt'>>) =>
+      dispatch({ type: 'transaction/update', id, patch }).ok,
+    [dispatch]
+  );
+
+  const voidTransaction = useCallback(
+    (id: string, reason: string) => dispatch({ type: 'transaction/void', id, reason }).ok,
+    [dispatch]
+  );
+
+  const addDebt = useCallback(
+    (input: AddDebtInput) => dispatch({ type: 'debt/add', input }),
+    [dispatch]
+  );
+
+  const recordDebtPayment = useCallback(
+    (input: RecordDebtPaymentInput) => dispatch({ type: 'debt/recordPayment', input }),
+    [dispatch]
+  );
+
+  const cancelDebt = useCallback(
+    (id: string, reason?: string) => dispatch({ type: 'debt/cancel', id, reason }).ok,
+    [dispatch]
+  );
+
+  const deleteDebt = useCallback(
+    (id: string) => dispatch({ type: 'debt/delete', id }).ok,
+    [dispatch]
+  );
+
+  const addInventoryItem = useCallback(
+    (item: Omit<InventoryItem, 'id'>) => dispatch({ type: 'inventory/add', item }).ok,
+    [dispatch]
+  );
+
+  const updateInventoryItem = useCallback(
+    (id: string, patch: Partial<Omit<InventoryItem, 'id'>>) =>
+      dispatch({ type: 'inventory/update', id, patch }).ok,
+    [dispatch]
+  );
+
+  const adjustInventoryStock = useCallback(
+    (id: string, delta: number) => {
+      dispatch({ type: 'inventory/adjustStock', id, delta });
+    },
+    [dispatch]
+  );
+
+  const deleteInventoryItem = useCallback(
+    (id: string) => {
+      dispatch({ type: 'inventory/delete', id });
+    },
+    [dispatch]
+  );
+
+  const addFixedAsset = useCallback(
+    (asset: Omit<FixedAsset, 'id'>) => dispatch({ type: 'asset/add', asset }).ok,
+    [dispatch]
+  );
+
+  const updateFixedAsset = useCallback(
+    (id: string, patch: Partial<Omit<FixedAsset, 'id'>>) =>
+      dispatch({ type: 'asset/update', id, patch }).ok,
+    [dispatch]
+  );
+
+  const deleteFixedAsset = useCallback(
+    (id: string) => {
+      dispatch({ type: 'asset/delete', id });
+    },
+    [dispatch]
+  );
+
+  const addAccount = useCallback(
+    (account: Omit<Account, 'id'>) => dispatch({ type: 'account/add', account }).ok,
+    [dispatch]
+  );
+
+  const updateAccount = useCallback(
+    (id: string, patch: Partial<Omit<Account, 'id'>>) =>
+      dispatch({ type: 'account/update', id, patch }).ok,
+    [dispatch]
+  );
+
+  const reconcileAccount = useCallback(
+    (input: ReconcileAccountInput) => dispatch({ type: 'reconciliation/record', input }).ok,
+    [dispatch]
+  );
+
+  const toggleMonthClosure = useCallback(
+    (monthKey: string, note?: string) => {
+      dispatch({ type: 'month/toggleClosure', monthKey, note });
+    },
+    [dispatch]
+  );
+
+  const addContact = useCallback(
+    (contact: Omit<Contact, 'id'>) => dispatch({ type: 'contact/add', contact }).ok,
+    [dispatch]
+  );
+
+  const updateContact = useCallback(
+    (id: string, patch: Partial<Omit<Contact, 'id'>>) =>
+      dispatch({ type: 'contact/update', id, patch }).ok,
+    [dispatch]
+  );
+
+  const deleteContact = useCallback(
+    (id: string) => {
+      dispatch({ type: 'contact/delete', id });
+    },
+    [dispatch]
+  );
+
+  const updateBusinessName = useCallback(
+    (name: string) => {
+      dispatch({ type: 'business/rename', name });
+    },
+    [dispatch]
+  );
+
+  const exportTransactionsCSV = useCallback(
+    (monthFilter?: string) => {
+      const current = stateRef.current;
+      const accountName = (id: string) => current.accounts.find((a) => a.id === id)?.name || id;
+      const rows = current.transactions
+        .filter((t) => (!monthFilter ? true : monthKeyOf(t.date) === monthFilter))
+        .sort((a, b) => a.date.localeCompare(b.date));
+
+      const itemName = (id?: string) =>
+        id ? current.inventory.find((i) => i.id === id)?.name || '' : '';
+
+      const header = [
+        'Tanggal',
+        'Jenis',
+        'Kategori',
+        'Sub-kategori',
+        'Nominal',
+        'Akun',
+        'Akun Tujuan',
+        'Pelanggan/Supplier',
+        'Referensi',
+        'Item Stok',
+        'Jumlah',
+        'HPP Total',
+        'Catatan',
+        'Status',
+      ];
+      const csvLines = [
+        header.join(','),
+        ...rows.map((t) =>
+          [
+            t.date,
+            t.kind,
+            `"${(t.category || '').replace(/"/g, '""')}"`,
+            `"${(t.subcategory || '').replace(/"/g, '""')}"`,
+            t.amount,
+            `"${accountName(t.accountId).replace(/"/g, '""')}"`,
+            t.toAccountId ? `"${accountName(t.toAccountId).replace(/"/g, '""')}"` : '',
+            `"${(t.counterparty || '').replace(/"/g, '""')}"`,
+            `"${(t.reference || '').replace(/"/g, '""')}"`,
+            `"${itemName(t.inventoryItemId).replace(/"/g, '""')}"`,
+            t.quantity ?? '',
+            t.inventoryItemId && t.quantity && t.unitCost !== undefined
+              ? t.quantity * t.unitCost
+              : '',
+            `"${(t.note || '').replace(/"/g, '""')}"`,
+            t.voided ? `Batal (${(t.voidReason || '').replace(/"/g, '""')})` : 'Aktif',
+          ].join(',')
+        ),
+      ];
+
+      const suffix = monthFilter || 'semua';
+      downloadFile(
+        `\uFEFF${csvLines.join('\n')}`,
+        `psa-business-transaksi-${suffix}.csv`,
+        'text/csv;charset=utf-8;'
+      );
+      notify('File CSV transaksi berhasil diunduh.');
+    },
+    [notify]
+  );
+
+  const exportBackupJSON = useCallback(() => {
+    const envelope = createBackupEnvelope(stateRef.current);
+    downloadFile(
+      JSON.stringify(envelope, null, 2),
+      `psa-business-cadangan-${toDateInputValue()}.json`,
+      'application/json'
+    );
+    const now = new Date().toISOString();
+    markBackupDone(now);
+    setLastBackupAt(now);
+    notify('Cadangan data lengkap berversi (JSON) berhasil diunduh.');
+  }, [notify]);
+
+  const shareBackupJSON = useCallback(async () => {
+    const envelope = createBackupEnvelope(stateRef.current);
+    const filename = `psa-business-cadangan-${toDateInputValue()}.json`;
+    const content = JSON.stringify(envelope, null, 2);
+    const outcome = await shareFile(content, filename, 'application/json', 'Cadangan PSA-Business');
+    if (outcome === 'dibagikan') {
+      const now = new Date().toISOString();
+      markBackupDone(now);
+      setLastBackupAt(now);
+      notify('Cadangan dibagikan. Pastikan file tersimpan di tujuan yang Anda pilih.');
+    } else if (outcome === 'tidak_didukung') {
+      downloadFile(content, filename, 'application/json');
+      const now = new Date().toISOString();
+      markBackupDone(now);
+      setLastBackupAt(now);
+      notify('Menu Bagikan tidak tersedia di perangkat ini, cadangan diunduh sebagai file.');
+    }
+  }, [notify]);
+
+  const completeOnboarding = useCallback(
+    (options: OnboardingOptions) => {
+      const trimmedName = options.businessName.trim() || 'PSA-Business';
+      if (options.mode === 'sample') {
+        const sample = createSampleState();
+        sample.businessName = trimmedName;
+        stateRef.current = sample;
+        setState(sample);
+        setIsFirstRun(false);
+        notify('Data contoh siap dicoba. Kapan saja Anda bisa beralih ke buku kosong lewat Pengaturan.');
+        return;
+      }
+
+      const empty = createEmptyState();
+      empty.businessName = trimmedName;
+      empty.accounts = empty.accounts.map((acc) => {
+        if (acc.type === 'tunai') return { ...acc, openingBalance: Math.max(0, options.openingBalances?.tunai || 0) };
+        if (acc.type === 'bank') return { ...acc, openingBalance: Math.max(0, options.openingBalances?.bank || 0) };
+        if (acc.type === 'ewallet') return { ...acc, openingBalance: Math.max(0, options.openingBalances?.ewallet || 0) };
+        return acc;
+      });
+      stateRef.current = empty;
+      setState(empty);
+      setIsFirstRun(false);
+      notify(`Buku kas "${trimmedName}" siap digunakan.`);
+    },
+    [notify]
+  );
+
+  const dismissOnboarding = useCallback(() => {
+    setIsFirstRun(false);
+  }, []);
+
+  const importBackupJSON = useCallback(
+    (jsonText: string): { ok: boolean; error?: string } => {
+      try {
+        const parsedJson = JSON.parse(jsonText) as unknown;
+        const result = parseAndMigrateBookkeepingData(parsedJson);
+        if (!result.ok) {
+          notify(result.error, 'error');
+          return { ok: false, error: result.error };
+        }
+        const restoredState: BookkeepingState = {
+          ...result.data.state,
+          usingSampleData: false,
+        };
+        dispatch({ type: 'state/replace', state: restoredState });
+        notify(
+          result.migratedFrom !== undefined
+            ? `Cadangan v${result.migratedFrom} berhasil dimigrasi & dipulihkan ke format terbaru.`
+            : 'Data cadangan berhasil divalidasi & dipulihkan.'
+        );
+        return { ok: true };
+      } catch {
+        const msg = 'File cadangan bukan JSON valid atau rusak.';
+        notify(msg, 'error');
+        return { ok: false, error: msg };
+      }
+    },
+    [dispatch, notify]
+  );
+
+  const loadSampleData = useCallback(() => {
+    dispatch({ type: 'state/replace', state: createSampleState() });
+    notify('Data contoh retail & perawatan perhiasan berhasil dimuat.');
+  }, [dispatch, notify]);
+
+  const resetToEmpty = useCallback(() => {
+    dispatch({ type: 'state/replace', state: createEmptyState() });
+    notify('Buku kas dikosongkan. Anda siap memulai pencatatan usaha yang baru.');
+  }, [dispatch, notify]);
+
+  const value = useMemo<BookkeepingContextValue>(
+    () => ({
+      state,
+      derived,
+      storageWarning,
+      externalChange,
+      isFirstRun,
+      lastBackupAt,
+      dispatch,
+      notify,
+      isMonthClosed,
+      completeOnboarding,
+      dismissOnboarding,
+      addTransaction,
+      updateTransaction,
+      voidTransaction,
+      addDebt,
+      recordDebtPayment,
+      cancelDebt,
+      deleteDebt,
+      addInventoryItem,
+      updateInventoryItem,
+      adjustInventoryStock,
+      deleteInventoryItem,
+      addFixedAsset,
+      updateFixedAsset,
+      deleteFixedAsset,
+      addAccount,
+      updateAccount,
+      reconcileAccount,
+      toggleMonthClosure,
+      addContact,
+      updateContact,
+      deleteContact,
+      updateBusinessName,
+      exportTransactionsCSV,
+      exportBackupJSON,
+      shareBackupJSON,
+      importBackupJSON,
+      loadSampleData,
+      resetToEmpty,
+    }),
+    [
+      state,
+      derived,
+      storageWarning,
+      externalChange,
+      isFirstRun,
+      lastBackupAt,
+      dispatch,
+      notify,
+      isMonthClosed,
+      completeOnboarding,
+      dismissOnboarding,
+      addTransaction,
+      updateTransaction,
+      voidTransaction,
+      addDebt,
+      recordDebtPayment,
+      cancelDebt,
+      deleteDebt,
+      addInventoryItem,
+      updateInventoryItem,
+      adjustInventoryStock,
+      deleteInventoryItem,
+      addFixedAsset,
+      updateFixedAsset,
+      deleteFixedAsset,
+      addAccount,
+      updateAccount,
+      reconcileAccount,
+      toggleMonthClosure,
+      addContact,
+      updateContact,
+      deleteContact,
+      updateBusinessName,
+      exportTransactionsCSV,
+      exportBackupJSON,
+      shareBackupJSON,
+      importBackupJSON,
+      loadSampleData,
+      resetToEmpty,
+    ]
+  );
+
+  return <BookkeepingContext.Provider value={value}>{children}</BookkeepingContext.Provider>;
+}
+
+export function useBookkeeping() {
+  const ctx = useContext(BookkeepingContext);
+  if (!ctx) throw new Error('useBookkeeping must be used inside BookkeepingProvider');
+  return ctx;
+}
+
+export function useBookkeepingDerived() {
+  return useBookkeeping().derived;
+}
+
+export function useTransactions() {
+  const { state, isMonthClosed, addTransaction, updateTransaction, voidTransaction, exportTransactionsCSV } =
+    useBookkeeping();
+  return {
+    transactions: state.transactions,
+    accounts: state.accounts,
+    isMonthClosed,
+    addTransaction,
+    updateTransaction,
+    voidTransaction,
+    exportTransactionsCSV,
+  };
+}
+
+export function useDebts() {
+  const { state, addDebt, recordDebtPayment, cancelDebt, deleteDebt, isMonthClosed } = useBookkeeping();
+  return {
+    debts: state.debts,
+    accounts: state.accounts,
+    transactions: state.transactions,
+    isMonthClosed,
+    addDebt,
+    recordDebtPayment,
+    cancelDebt,
+    deleteDebt,
+  };
+}
+
+export function useInventory() {
+  const { state, addInventoryItem, updateInventoryItem, adjustInventoryStock, deleteInventoryItem } =
+    useBookkeeping();
+  return {
+    inventory: state.inventory,
+    addInventoryItem,
+    updateInventoryItem,
+    adjustInventoryStock,
+    deleteInventoryItem,
+  };
+}
+
+export function useAccounts() {
+  const { state, derived, addAccount, updateAccount } = useBookkeeping();
+  return {
+    accounts: state.accounts,
+    accountBalances: derived.accountBalances,
+    totalCash: derived.totalCash,
+    addAccount,
+    updateAccount,
+  };
+}
+
+export function useContacts() {
+  const { state, addContact, updateContact, deleteContact } = useBookkeeping();
+  return {
+    contacts: state.contacts,
+    transactions: state.transactions,
+    debts: state.debts,
+    addContact,
+    updateContact,
+    deleteContact,
+  };
+}

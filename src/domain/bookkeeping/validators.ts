@@ -1,0 +1,323 @@
+import {
+  Account,
+  BookkeepingState,
+  Contact,
+  DebtDirection,
+  FixedAsset,
+  InventoryItem,
+  Transaction,
+} from '../../types/bookkeeping';
+import { getDebtPaidAmount, isDebtActive, monthKeyOf } from '../../utils/format';
+import { isValidCalendarDate } from './migrations';
+
+export type ValidationResult = { ok: true } | { ok: false; error: string };
+
+export function isMonthLocked(state: BookkeepingState, dateStr: string): boolean {
+  const mk = monthKeyOf(dateStr);
+  return state.closedMonths.some((m) => m.monthKey === mk);
+}
+
+export function validateTransactionInput(
+  input: Omit<Transaction, 'id' | 'createdAt'>,
+  state: BookkeepingState,
+  options?: { editingId?: string }
+): ValidationResult {
+  if (!isValidCalendarDate(input.date)) {
+    return { ok: false, error: 'Tanggal transaksi tidak valid.' };
+  }
+  if (!input.category || !input.category.trim()) {
+    return { ok: false, error: 'Kategori transaksi wajib dipilih.' };
+  }
+  if (!Number.isFinite(input.amount) || input.amount <= 0) {
+    return { ok: false, error: 'Masukkan nominal transaksi lebih dari Rp 0.' };
+  }
+  if (!state.accounts.some((a) => a.id === input.accountId)) {
+    return { ok: false, error: 'Akun kas atau rekening tidak ditemukan.' };
+  }
+  if (input.kind === 'transfer') {
+    if (!input.toAccountId) {
+      return { ok: false, error: 'Pilih akun tujuan untuk pindah saldo.' };
+    }
+    if (input.toAccountId === input.accountId) {
+      return { ok: false, error: 'Akun tujuan harus berbeda dengan akun asal.' };
+    }
+    if (!state.accounts.some((a) => a.id === input.toAccountId)) {
+      return { ok: false, error: 'Akun tujuan tidak ditemukan.' };
+    }
+  }
+  if (input.inventoryItemId) {
+    if (!state.inventory.some((i) => i.id === input.inventoryItemId)) {
+      return { ok: false, error: 'Item stok yang dipilih tidak ditemukan.' };
+    }
+    if (!input.quantity || !Number.isFinite(input.quantity) || input.quantity <= 0) {
+      return { ok: false, error: 'Jumlah unit harus lebih dari 0 saat terhubung ke stok.' };
+    }
+    if (input.unitCost !== undefined && (!Number.isFinite(input.unitCost) || input.unitCost < 0)) {
+      return { ok: false, error: 'Harga modal satuan tidak boleh negatif.' };
+    }
+  }
+  if (isMonthLocked(state, input.date)) {
+    return {
+      ok: false,
+      error: 'Bulan pada tanggal ini sudah dikunci. Buka kunci di menu Laporan jika perlu koreksi.',
+    };
+  }
+
+  if (options?.editingId) {
+    const existing = state.transactions.find((t) => t.id === options.editingId);
+    if (!existing) {
+      return { ok: false, error: 'Transaksi tidak ditemukan.' };
+    }
+    if (existing.voided) {
+      return { ok: false, error: 'Transaksi yang sudah dibatalkan tidak dapat diubah.' };
+    }
+    if (isMonthLocked(state, existing.date)) {
+      return {
+        ok: false,
+        error: 'Bulan transaksi asli sudah dikunci/terverifikasi. Buka kunci di menu Laporan terlebih dahulu.',
+      };
+    }
+    if (existing.debtId) {
+      if (input.kind !== existing.kind) {
+        return {
+          ok: false,
+          error: 'Jenis transaksi yang terhubung dengan hutang/piutang tidak dapat diubah.',
+        };
+      }
+      const debt = state.debts.find((d) => d.id === existing.debtId);
+      if (debt) {
+        const otherPaid = debt.payments.reduce(
+          (sum, p) => (p.voided || p.transactionId === existing.id ? sum : sum + p.amount),
+          0
+        );
+        if (otherPaid + input.amount > debt.totalAmount) {
+          return {
+            ok: false,
+            error: `Nominal melebihi sisa tagihan hutang/piutang terkait (maks. Rp ${(debt.totalAmount - otherPaid).toLocaleString('id-ID')}).`,
+          };
+        }
+      }
+    }
+  }
+
+  return { ok: true };
+}
+
+export function validateVoidTransaction(txId: string, state: BookkeepingState): ValidationResult {
+  const existing = state.transactions.find((t) => t.id === txId);
+  if (!existing) {
+    return { ok: false, error: 'Transaksi tidak ditemukan.' };
+  }
+  if (existing.voided) {
+    return { ok: false, error: 'Transaksi ini sudah dibatalkan sebelumnya.' };
+  }
+  if (isMonthLocked(state, existing.date)) {
+    return {
+      ok: false,
+      error: 'Bulan ini sudah terverifikasi. Buka kunci di menu Laporan terlebih dahulu.',
+    };
+  }
+  return { ok: true };
+}
+
+export interface AddDebtInput {
+  direction: DebtDirection;
+  counterparty: string;
+  title: string;
+  totalAmount: number;
+  dueDate: string;
+  createdDate: string;
+  reference?: string;
+  note?: string;
+  initialPayment?: number;
+  initialAccountId?: string;
+}
+
+export function validateDebtInput(input: AddDebtInput, state: BookkeepingState): ValidationResult {
+  if (!input.counterparty.trim()) {
+    return { ok: false, error: 'Nama pelanggan/supplier wajib diisi.' };
+  }
+  if (!input.title.trim()) {
+    return { ok: false, error: 'Keterangan barang atau jasa wajib diisi.' };
+  }
+  if (!Number.isFinite(input.totalAmount) || input.totalAmount <= 0) {
+    return { ok: false, error: 'Total nominal tagihan harus lebih dari Rp 0.' };
+  }
+  if (!isValidCalendarDate(input.createdDate) || !isValidCalendarDate(input.dueDate)) {
+    return { ok: false, error: 'Tanggal pencatatan atau jatuh tempo tidak valid.' };
+  }
+  if (input.initialPayment !== undefined && input.initialPayment > 0) {
+    if (!Number.isFinite(input.initialPayment) || input.initialPayment > input.totalAmount) {
+      return { ok: false, error: 'DP awal tidak boleh melebihi total tagihan.' };
+    }
+    if (!input.initialAccountId || !state.accounts.some((a) => a.id === input.initialAccountId)) {
+      return { ok: false, error: 'Pilih akun yang valid untuk DP awal.' };
+    }
+    if (isMonthLocked(state, input.createdDate)) {
+      return {
+        ok: false,
+        error: 'Bulan tanggal DP awal sudah dikunci. Buka kunci di menu Laporan terlebih dahulu.',
+      };
+    }
+  }
+  return { ok: true };
+}
+
+export interface RecordDebtPaymentInput {
+  debtId: string;
+  amount: number;
+  date: string;
+  accountId: string;
+  note?: string;
+}
+
+export function validateDebtPayment(
+  input: RecordDebtPaymentInput,
+  state: BookkeepingState
+): ValidationResult {
+  const debt = state.debts.find((d) => d.id === input.debtId);
+  if (!debt) {
+    return { ok: false, error: 'Catatan hutang/piutang tidak ditemukan.' };
+  }
+  if (!isDebtActive(debt)) {
+    return { ok: false, error: 'Catatan hutang/piutang ini sudah dibatalkan/diarsipkan.' };
+  }
+  if (!isValidCalendarDate(input.date)) {
+    return { ok: false, error: 'Tanggal pembayaran tidak valid.' };
+  }
+  if (isMonthLocked(state, input.date)) {
+    return {
+      ok: false,
+      error: 'Bulan pada tanggal pembayaran sudah dikunci. Buka kunci di menu Laporan terlebih dahulu.',
+    };
+  }
+  if (!state.accounts.some((a) => a.id === input.accountId)) {
+    return { ok: false, error: 'Akun kas atau rekening tidak ditemukan.' };
+  }
+  const paid = getDebtPaidAmount(debt.payments);
+  const remaining = Math.max(0, debt.totalAmount - paid);
+  if (!Number.isFinite(input.amount) || input.amount <= 0) {
+    return { ok: false, error: 'Masukkan nominal pembayaran lebih dari Rp 0.' };
+  }
+  if (input.amount > remaining) {
+    return { ok: false, error: 'Nominal pembayaran melebihi sisa tagihan.' };
+  }
+  return { ok: true };
+}
+
+export function validateInventoryItem(
+  input: Partial<Omit<InventoryItem, 'id'>>,
+  isCreate: boolean
+): ValidationResult {
+  if (isCreate && (!input.name || !input.name.trim())) {
+    return { ok: false, error: 'Nama barang atau bahan wajib diisi.' };
+  }
+  if (input.name !== undefined && !input.name.trim()) {
+    return { ok: false, error: 'Nama barang atau bahan tidak boleh kosong.' };
+  }
+  if (input.stock !== undefined && (!Number.isFinite(input.stock) || input.stock < 0)) {
+    return { ok: false, error: 'Jumlah stok tidak boleh negatif.' };
+  }
+  if (input.minStock !== undefined && (!Number.isFinite(input.minStock) || input.minStock < 0)) {
+    return { ok: false, error: 'Batas minimum stok tidak boleh negatif.' };
+  }
+  if (input.costPrice !== undefined && (!Number.isFinite(input.costPrice) || input.costPrice < 0)) {
+    return { ok: false, error: 'Harga modal tidak boleh negatif.' };
+  }
+  if (input.sellPrice !== undefined && (!Number.isFinite(input.sellPrice) || input.sellPrice < 0)) {
+    return { ok: false, error: 'Harga jual tidak boleh negatif.' };
+  }
+  return { ok: true };
+}
+
+export function validateFixedAsset(
+  input: Partial<Omit<FixedAsset, 'id'>>,
+  isCreate: boolean
+): ValidationResult {
+  if (isCreate && (!input.name || !input.name.trim())) {
+    return { ok: false, error: 'Nama peralatan wajib diisi.' };
+  }
+  if (input.name !== undefined && !input.name.trim()) {
+    return { ok: false, error: 'Nama peralatan tidak boleh kosong.' };
+  }
+  if (input.purchaseDate !== undefined && !isValidCalendarDate(input.purchaseDate)) {
+    return { ok: false, error: 'Tanggal beli peralatan tidak valid.' };
+  }
+  if (input.purchasePrice !== undefined && (!Number.isFinite(input.purchasePrice) || input.purchasePrice < 0)) {
+    return { ok: false, error: 'Nilai perolehan tidak boleh negatif.' };
+  }
+  return { ok: true };
+}
+
+export function validateAccount(
+  input: Partial<Omit<Account, 'id'>>,
+  isCreate: boolean
+): ValidationResult {
+  if (isCreate && (!input.name || !input.name.trim())) {
+    return { ok: false, error: 'Nama akun wajib diisi.' };
+  }
+  if (input.name !== undefined && !input.name.trim()) {
+    return { ok: false, error: 'Nama akun tidak boleh kosong.' };
+  }
+  if (
+    input.openingBalance !== undefined &&
+    (!Number.isFinite(input.openingBalance) || input.openingBalance < 0)
+  ) {
+    return { ok: false, error: 'Saldo awal tidak boleh negatif.' };
+  }
+  return { ok: true };
+}
+
+export interface ReconcileAccountInput {
+  accountId: string;
+  actualBalance: number;
+  date: string;
+  reason: string;
+  createAdjustmentTx: boolean;
+}
+
+export function validateReconciliation(
+  input: ReconcileAccountInput,
+  state: BookkeepingState,
+  recordedBalance: number
+): ValidationResult {
+  if (!state.accounts.some((a) => a.id === input.accountId)) {
+    return { ok: false, error: 'Akun yang dipilih tidak ditemukan.' };
+  }
+  if (!isValidCalendarDate(input.date)) {
+    return { ok: false, error: 'Tanggal verifikasi tidak valid.' };
+  }
+  if (!Number.isFinite(input.actualBalance) || input.actualBalance < 0) {
+    return { ok: false, error: 'Saldo nyata tidak valid atau bernilai negatif.' };
+  }
+  const diff = input.actualBalance - recordedBalance;
+  if (diff !== 0 && input.createAdjustmentTx && isMonthLocked(state, input.date)) {
+    return {
+      ok: false,
+      error: 'Bulan pada tanggal ini sudah dikunci sehingga penyesuaian otomatis tidak dapat dibuat.',
+    };
+  }
+  return { ok: true };
+}
+
+export function validateContact(
+  input: Partial<Omit<Contact, 'id'>>,
+  isCreate: boolean
+): ValidationResult {
+  if (isCreate && (!input.name || !input.name.trim())) {
+    return { ok: false, error: 'Nama pelanggan atau supplier wajib diisi.' };
+  }
+  if (input.name !== undefined && !input.name.trim()) {
+    return { ok: false, error: 'Nama kontak tidak boleh kosong.' };
+  }
+  if (input.type !== undefined && input.type !== 'pelanggan' && input.type !== 'supplier') {
+    return { ok: false, error: 'Jenis kontak tidak valid.' };
+  }
+  return { ok: true };
+}
+
+export function hasLinkedTransactionsForDebt(debtId: string, state: BookkeepingState): boolean {
+  const debt = state.debts.find((d) => d.id === debtId);
+  if (debt && debt.payments.length > 0) return true;
+  return state.transactions.some((t) => t.debtId === debtId);
+}

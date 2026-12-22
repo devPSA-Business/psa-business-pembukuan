@@ -1,0 +1,227 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Download, RotateCcw, Share2, Upload, X } from 'lucide-react';
+import { useBookkeeping } from '../context/BookkeepingContext';
+import { useModalA11y } from '../hooks/useModalA11y';
+import { canShareFiles, formatDateID, toDateInputValue } from '../utils/format';
+import { PinSettings } from './PinSettings';
+import { ConfirmDialog } from './ConfirmDialog';
+
+interface SettingsModalProps {
+  open: boolean;
+  onClose: () => void;
+}
+
+export function SettingsModal({ open, onClose }: SettingsModalProps) {
+  const {
+    state,
+    lastBackupAt,
+    updateBusinessName,
+    exportBackupJSON,
+    shareBackupJSON,
+    importBackupJSON,
+    exportTransactionsCSV,
+    loadSampleData,
+    resetToEmpty,
+  } = useBookkeeping();
+
+  const [nameInput, setNameInput] = useState(state.businessName);
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const [showSampleConfirm, setShowSampleConfirm] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const panelRef = useModalA11y(open && !showResetConfirm && !showSampleConfirm, onClose);
+
+  useEffect(() => {
+    if (open) setNameInput(state.businessName);
+  }, [open, state.businessName]);
+
+  if (!open) return null;
+
+  const handleSaveName = (e: React.FormEvent) => {
+    e.preventDefault();
+    updateBusinessName(nameInput);
+  };
+
+  const handleFileImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      importBackupJSON(String(reader.result || ''));
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[#14171A]/40 p-0 backdrop-blur-[1px] sm:items-center sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="settings-title"
+    >
+      <div
+        ref={panelRef}
+        tabIndex={-1}
+        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-[#E4E2DA] bg-white shadow-2xl outline-none sm:rounded-xl"
+      >
+        <div className="flex items-center justify-between border-b border-[#E4E2DA] px-6 py-4">
+          <div>
+            <h2 id="settings-title" className="text-lg font-semibold text-[#14171A]">
+              Pengaturan Bisnis &amp; Sistem
+            </h2>
+            <p className="mt-0.5 text-xs text-[#5A6169]">
+              Identitas toko, cadangan data, dan pengelolaan buku kas.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tutup pengaturan"
+            className="rounded-lg p-1.5 text-[#5A6169] hover:bg-[#F0EFE9] hover:text-[#14171A]"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="divide-y divide-[#E4E2DA] px-6">
+          {/* Business Identity */}
+          <form onSubmit={handleSaveName} className="py-5">
+            <label htmlFor="biz-name" className="block text-sm font-semibold text-[#14171A]">
+              Nama Usaha
+            </label>
+            <div className="mt-2 flex gap-2.5">
+              <input
+                id="biz-name"
+                type="text"
+                value={nameInput}
+                onChange={(e) => setNameInput(e.target.value)}
+                className="flex-1 rounded-lg border border-[#D3D0C5] px-3 py-2 text-sm text-[#14171A]"
+              />
+              <button
+                type="submit"
+                className="whitespace-nowrap rounded-lg bg-[#0F5C4D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0B473B]"
+              >
+                Simpan
+              </button>
+            </div>
+            <p className="mt-2 text-xs text-[#5F6772]">
+              Bidang usaha bawaan: Retail &amp; Jasa Perawatan / Peremajaan Perhiasan.
+            </p>
+          </form>
+
+          {/* Local storage backup */}
+          <div className="py-5">
+            <h3 className="text-sm font-semibold text-[#14171A]">Cadangan Data</h3>
+            <p className="mt-1 text-xs leading-relaxed text-[#5A6169]">
+              Catatan Anda <strong>hanya tersimpan di HP ini</strong>. Jika data browser terhapus atau HP hilang, buku
+              ikut hilang. Buat cadangan rutin lalu kirim ke WhatsApp sendiri atau Google Drive.
+            </p>
+            <p className="mt-1.5 text-xs font-medium text-[#5A6169]">
+              {lastBackupAt
+                ? `Cadangan terakhir: ${formatDateID(toDateInputValue(new Date(lastBackupAt)))}`
+                : 'Belum pernah membuat cadangan di perangkat ini.'}
+            </p>
+            <div className="mt-3.5 flex flex-wrap gap-2.5">
+              {canShareFiles() && (
+                <button
+                  type="button"
+                  onClick={shareBackupJSON}
+                  className="inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg bg-[#0F5C4D] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#0B473B]"
+                >
+                  <Share2 className="h-4 w-4" />
+                  Bagikan Cadangan
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={exportBackupJSON}
+                className={`inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg px-4 py-2.5 text-sm font-medium ${
+                  canShareFiles()
+                    ? 'border border-[#D3D0C5] bg-white text-[#14171A] hover:bg-[#F6F6F3]'
+                    : 'bg-[#0F5C4D] font-semibold text-white hover:bg-[#0B473B]'
+                }`}
+              >
+                <Download className="h-4 w-4" />
+                Simpan ke File (JSON)
+              </button>
+              <button
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                className="inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg border border-[#D3D0C5] bg-white px-4 py-2.5 text-sm font-medium text-[#14171A] hover:bg-[#F6F6F3]"
+              >
+                <Upload className="h-4 w-4" />
+                Pulihkan Cadangan
+              </button>
+              <button
+                type="button"
+                onClick={() => exportTransactionsCSV()}
+                className="inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg border border-[#D3D0C5] bg-white px-4 py-2.5 text-sm font-medium text-[#14171A] hover:bg-[#F6F6F3]"
+              >
+                <Download className="h-4 w-4" />
+                Ekspor CSV
+              </button>
+              <input
+                ref={fileRef}
+                type="file"
+                accept=".json,application/json"
+                onChange={handleFileImport}
+                className="hidden"
+              />
+            </div>
+          </div>
+
+          <PinSettings />
+
+          {/* Data Reset */}
+          <div className="py-5">
+            <h3 className="text-sm font-semibold text-[#14171A]">Uji Coba &amp; Reset Buku</h3>
+            <div className="mt-3 flex flex-wrap gap-2.5">
+              <button
+                type="button"
+                onClick={() => setShowSampleConfirm(true)}
+                className="inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg border border-[#D3D0C5] bg-white px-3.5 py-2 text-xs font-medium text-[#14171A] hover:bg-[#F6F6F3]"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                Muat Data Contoh
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowResetConfirm(true)}
+                className="inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg border border-[#F3B5B0] bg-white px-3.5 py-2 text-xs font-medium text-[#B42318] hover:bg-[#FEF2F2]"
+              >
+                Mulai Buku Kosong
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <ConfirmDialog
+        open={showResetConfirm}
+        title="Mulai Buku Kosong?"
+        description="Seluruh transaksi, hutang, stok, dan peralatan akan dikosongkan. Unduh cadangan JSON dulu jika ada data penting."
+        confirmLabel="Ya, Kosongkan"
+        destructive
+        onConfirm={() => {
+          resetToEmpty();
+          setShowResetConfirm(false);
+          onClose();
+        }}
+        onCancel={() => setShowResetConfirm(false)}
+      />
+
+      <ConfirmDialog
+        open={showSampleConfirm}
+        title="Muat Ulang Data Contoh?"
+        description="Data saat ini akan diganti dengan contoh usaha retail dan jasa perawatan perhiasan."
+        confirmLabel="Muat Contoh"
+        onConfirm={() => {
+          loadSampleData();
+          setShowSampleConfirm(false);
+          onClose();
+        }}
+        onCancel={() => setShowSampleConfirm(false)}
+      />
+    </div>
+  );
+}

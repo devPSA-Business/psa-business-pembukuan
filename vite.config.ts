@@ -1,0 +1,101 @@
+import tailwindcss from '@tailwindcss/vite';
+import react from '@vitejs/plugin-react';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {createHash} from 'node:crypto';
+import {defineConfig, type Plugin} from 'vite';
+
+const rootDir = path.dirname(fileURLToPath(import.meta.url));
+
+// Membuat sw.js saat build: daftar semua berkas hasil build disimpan di cache
+// agar aplikasi bisa dibuka tanpa internet. Tidak ada pustaka tambahan.
+function offlineServiceWorker(): Plugin {
+  const extraFiles = [
+    './',
+    './index.html',
+    './manifest.webmanifest',
+    './icons/icon-192.png',
+    './icons/icon-512.png',
+    './icons/icon-maskable-512.png',
+    './icons/apple-touch-icon.png',
+    './icons/favicon-64.png',
+  ];
+  return {
+    name: 'psa-offline-service-worker',
+    apply: 'build',
+    generateBundle(_options, bundle) {
+      // Font aksara non-Latin tidak diperlukan (teks Indonesia). Berkas .woff lama juga dilewati.
+      const built = Object.keys(bundle)
+        .filter((name) => !/(cyrillic|greek|vietnamese)/.test(name) && !name.endsWith('.woff'))
+        .map((name) => `./${name}`);
+      const precache = Array.from(new Set([...extraFiles, ...built])).sort();
+      const version = createHash('sha256').update(precache.join('|')).digest('hex').slice(0, 10);
+      const source = `// Dibuat otomatis oleh vite.config.ts. Jangan ubah manual.
+const CACHE = 'psa-business-${version}';
+const PRECACHE = ${JSON.stringify(precache)};
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE).then((cache) => cache.addAll(PRECACHE)).then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k.startsWith('psa-business-')).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+
+  // Halaman: coba jaringan dulu (agar pembaruan cepat sampai), lalu cadangan offline.
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put('./index.html', copy));
+          return res;
+        })
+        .catch(() => caches.match('./index.html').then((r) => r || caches.match('./')))
+    );
+    return;
+  }
+
+  // Berkas lain: cache dulu, jaringan jika belum ada.
+  event.respondWith(
+    caches.match(req).then(
+      (hit) =>
+        hit ||
+        fetch(req).then((res) => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put(req, copy));
+          }
+          return res;
+        })
+    )
+  );
+});
+`;
+      this.emitFile({type: 'asset', fileName: 'sw.js', source});
+    },
+  };
+}
+
+export default defineConfig({
+  // './' membuat hasil build bisa ditaruh di alamat mana pun (GitHub Pages, subfolder, dll).
+  base: './',
+  plugins: [react(), tailwindcss(), offlineServiceWorker()],
+  resolve: {
+    dedupe: ['react', 'react-dom'],
+    alias: {'@': rootDir},
+  },
+});

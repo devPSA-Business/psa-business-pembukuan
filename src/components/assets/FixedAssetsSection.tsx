@@ -1,0 +1,269 @@
+import React, { useEffect, useState } from 'react';
+import { Pencil, Trash2, X } from 'lucide-react';
+import { useBookkeeping } from '../../context/BookkeepingContext';
+import { FIXED_ASSET_CATEGORIES } from '../../data/categories';
+import { FixedAsset } from '../../types/bookkeeping';
+import {
+  formatDateID,
+  formatInputDigits,
+  formatRp,
+  parseNumericInput,
+  toDateInputValue,
+} from '../../utils/format';
+import { ConfirmDialog } from '../ConfirmDialog';
+
+interface FixedAssetsSectionProps {
+  addTrigger: number;
+}
+
+export function FixedAssetsSection({ addTrigger }: FixedAssetsSectionProps) {
+  const { state, addFixedAsset, updateFixedAsset, deleteFixedAsset } = useBookkeeping();
+
+  const [showModal, setShowModal] = useState(false);
+  const [editAsset, setEditAsset] = useState<FixedAsset | null>(null);
+  const [name, setName] = useState('');
+  const [category, setCategory] = useState(FIXED_ASSET_CATEGORIES[0]);
+  const [date, setDate] = useState(toDateInputValue());
+  const [price, setPrice] = useState('');
+  const [condition, setCondition] = useState<FixedAsset['condition']>('Baik');
+  const [note, setNote] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<FixedAsset | null>(null);
+
+  const openAdd = () => {
+    setEditAsset(null);
+    setName('');
+    setCategory(FIXED_ASSET_CATEGORIES[0]);
+    setDate(toDateInputValue());
+    setPrice('');
+    setCondition('Baik');
+    setNote('');
+    setShowModal(true);
+  };
+
+  useEffect(() => {
+    if (addTrigger > 0) openAdd();
+  }, [addTrigger]);
+
+  const openEdit = (asset: FixedAsset) => {
+    setEditAsset(asset);
+    setName(asset.name);
+    setCategory(asset.category);
+    setDate(asset.purchaseDate);
+    setPrice(formatInputDigits(String(asset.purchasePrice)));
+    setCondition(asset.condition);
+    setNote(asset.note || '');
+    setShowModal(true);
+  };
+
+  const handleSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    const payload = {
+      name: name.trim(),
+      category,
+      purchaseDate: date,
+      purchasePrice: parseNumericInput(price),
+      condition,
+      note: note.trim() || undefined,
+    };
+    const ok = editAsset ? updateFixedAsset(editAsset.id, payload) : addFixedAsset(payload);
+    if (ok) setShowModal(false);
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="overflow-hidden rounded-xl border border-[#E4E2DA] bg-white">
+        {state.fixedAssets.length === 0 ? (
+          <div className="px-6 py-12 text-center">
+            <p className="text-sm font-medium text-[#14171A]">Belum ada peralatan usaha</p>
+            <p className="mt-1 text-xs text-[#5A6169]">
+              Catat etalase, mesin ultrasonic, unit sepuh, atau timbangan untuk memantau harta usaha.
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[640px] border-collapse text-left">
+              <thead>
+                <tr className="border-b border-[#E4E2DA] bg-[#FAF9F6] text-xs font-medium text-[#5A6169]">
+                  <th className="px-5 py-3">Nama Peralatan</th>
+                  <th className="px-4 py-3">Tanggal Beli</th>
+                  <th className="px-4 py-3">Kondisi</th>
+                  <th className="px-4 py-3 text-right">Nilai Perolehan</th>
+                  <th className="px-5 py-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E4E2DA]">
+                {state.fixedAssets.map((asset) => (
+                  <tr key={asset.id} className="hover:bg-[#FAF9F6]">
+                    <td className="px-5 py-3.5">
+                      <p className="text-sm font-medium text-[#14171A]">{asset.name}</p>
+                      <p className="mt-0.5 text-xs text-[#5A6169]">
+                        {asset.category}
+                        {asset.note ? ` · ${asset.note}` : ''}
+                      </p>
+                    </td>
+                    <td className="num-tabular whitespace-nowrap px-4 py-3.5 text-xs text-[#5A6169]">
+                      {formatDateID(asset.purchaseDate)}
+                    </td>
+                    <td
+                      className={`whitespace-nowrap px-4 py-3.5 text-xs font-medium ${
+                        asset.condition === 'Baik'
+                          ? 'text-[#157347]'
+                          : asset.condition === 'Perlu Servis'
+                            ? 'text-[#B45309]'
+                            : 'text-[#5F6772]'
+                      }`}
+                    >
+                      {asset.condition}
+                    </td>
+                    <td className="num-tabular whitespace-nowrap px-4 py-3.5 text-right text-sm font-semibold text-[#14171A]">
+                      {formatRp(asset.purchasePrice)}
+                    </td>
+                    <td className="whitespace-nowrap px-5 py-3.5 text-right">
+                      <div className="inline-flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => openEdit(asset)}
+                          aria-label={`Edit ${asset.name}`}
+                          className="rounded-md p-1.5 text-[#5A6169] hover:bg-[#F0EFE9]"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget(asset)}
+                          aria-label={`Hapus ${asset.name}`}
+                          className="rounded-md p-1.5 text-[#5A6169] hover:bg-[#FEF2F2] hover:text-[#B42318]"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      <p className="text-xs text-[#5F6772]">
+        Catatan: Nilai peralatan ditampilkan berdasarkan <strong>nilai perolehan (harga beli)</strong>, belum menghitung penyusutan nilai buku.
+      </p>
+
+      {showModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#14171A]/40 p-4 backdrop-blur-[1px]"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="w-full max-w-md rounded-xl border border-[#E4E2DA] bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[#E4E2DA] px-6 py-4">
+              <h3 className="text-base font-semibold text-[#14171A]">
+                {editAsset ? 'Edit Peralatan' : 'Tambah Peralatan'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowModal(false)}
+                aria-label="Tutup"
+                className="rounded-lg p-1.5 text-[#5A6169] hover:bg-[#F0EFE9]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <form onSubmit={handleSave} className="space-y-4 px-6 py-5">
+              <div>
+                <label className="block text-sm font-medium text-[#14171A]">Nama Peralatan</label>
+                <input
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="mt-1.5 w-full rounded-lg border border-[#D3D0C5] px-3 py-2 text-sm"
+                />
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="block text-sm font-medium text-[#14171A]">Kategori</label>
+                  <select
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                    className="mt-1.5 w-full rounded-lg border border-[#D3D0C5] bg-white px-3 py-2 text-sm"
+                  >
+                    {FIXED_ASSET_CATEGORIES.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-[#14171A]">Kondisi</label>
+                  <select
+                    value={condition}
+                    onChange={(e) => setCondition(e.target.value as FixedAsset['condition'])}
+                    className="mt-1.5 w-full rounded-lg border border-[#D3D0C5] bg-white px-3 py-2 text-sm"
+                  >
+                    <option value="Baik">Baik</option>
+                    <option value="Perlu Servis">Perlu Servis</option>
+                    <option value="Tidak Aktif">Tidak Aktif</option>
+                  </select>
+                </div>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="block text-sm font-medium text-[#14171A]">Tanggal Beli</label>
+                  <input
+                    type="date"
+                    value={date}
+                    onChange={(e) => setDate(e.target.value)}
+                    className="mt-1.5 w-full rounded-lg border border-[#D3D0C5] px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-[#14171A]">Nilai Perolehan (Rp)</label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    required
+                    value={price}
+                    onChange={(e) => setPrice(formatInputDigits(e.target.value))}
+                    className="num-tabular mt-1.5 w-full rounded-lg border border-[#D3D0C5] px-3 py-2 text-sm font-semibold"
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowModal(false)}
+                  className="rounded-lg border border-[#D3D0C5] px-4 py-2 text-sm font-medium"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  className="rounded-lg bg-[#0F5C4D] px-5 py-2 text-sm font-medium text-white hover:bg-[#0B473B]"
+                >
+                  Simpan
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        title="Hapus Peralatan?"
+        description={`"${deleteTarget?.name}" akan dihapus dari daftar peralatan tetap.`}
+        confirmLabel="Hapus"
+        destructive
+        onConfirm={() => {
+          if (deleteTarget) deleteFixedAsset(deleteTarget.id);
+          setDeleteTarget(null);
+        }}
+        onCancel={() => setDeleteTarget(null)}
+      />
+    </div>
+  );
+}

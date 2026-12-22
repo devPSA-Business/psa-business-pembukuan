@@ -1,0 +1,21 @@
+import '@fontsource-variable/dm-sans';
+import '@fontsource-variable/plus-jakarta-sans';
+import {createRoot} from 'react-dom/client';
+import App from './App.tsx';
+import './index.css';
+
+createRoot(document.getElementById('root')!).render(<App />);
+
+// Aktifkan mode offline hanya di versi produksi.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {
+      // Tanpa service worker aplikasi tetap berfungsi normal saat online.
+    });
+  });
+}
+
+// Minta browser menjaga data agar tidak dihapus otomatis saat memori HP penuh.
+if (navigator.storage && typeof navigator.storage.persist === 'function') {
+  navigator.storage.persist().catch(() => undefined);
+}

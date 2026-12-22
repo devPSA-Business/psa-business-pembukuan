@@ -1,0 +1,372 @@
+import React, { useEffect, useState } from 'react';
+import { Minus, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { useInventory } from '../../context/BookkeepingContext';
+import { INVENTORY_GROUP_LABELS } from '../../data/categories';
+import { InventoryGroup, InventoryItem } from '../../types/bookkeeping';
+import {
+  daysFromToday,
+  formatInputDigits,
+  formatRp,
+  parseNumericInput,
+  toDateInputValue,
+} from '../../utils/format';
+import { ConfirmDialog } from '../ConfirmDialog';
+
+interface InventorySectionProps {
+  addTrigger: number;
+}
+
+export function InventorySection({ addTrigger }: InventorySectionProps) {
+  const { inventory, addInventoryItem, updateInventoryItem, adjustInventoryStock, deleteInventoryItem } =
+    useInventory();
+
+  const [groupFilter, setGroupFilter] = useState<'semua' | InventoryGroup>('semua');
+  const [showModal, setShowModal] = useState(false);
+  const [editItem, setEditItem] = useState<InventoryItem | null>(null);
+  const [name, setName] = useState('');
+  const [sku, setSku] = useState('');
+  const [group, setGroup] = useState<InventoryGroup>('barang_dagangan');
+  const [stock, setStock] = useState('0');
+  const [unit, setUnit] = useState('pcs');
+  const [minStock, setMinStock] = useState('3');
+  const [cost, setCost] = useState('');
+  const [sell, setSell] = useState('');
+  const [note, setNote] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<InventoryItem | null>(null);
+
+  const openAdd = () => {
+    setEditItem(null);
+    setName('');
+    setSku('');
+    setGroup(groupFilter === 'semua' ? 'barang_dagangan' : groupFilter);
+    setStock('1');
+    setUnit('pcs');
+    setMinStock('3');
+    setCost('');
+    setSell('');
+    setNote('');
+    setShowModal(true);
+  };
+
+  useEffect(() => {
+    if (addTrigger > 0) openAdd();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [addTrigger]);
+
+  const openEdit = (item: InventoryItem) => {
+    setEditItem(item);
+    setName(item.name);
+    setSku(item.sku || '');
+    setGroup(item.group);
+    setStock(String(item.stock));
+    setUnit(item.unit);
+    setMinStock(String(item.minStock));
+    setCost(formatInputDigits(String(item.costPrice)));
+    setSell(item.sellPrice ? formatInputDigits(String(item.sellPrice)) : '');
+    setNote(item.note || '');
+    setShowModal(true);
+  };
+
+  const handleSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    const payload = {
+      name: name.trim(),
+      sku: sku.trim() || undefined,
+      group,
+      stock: Math.max(0, Number(stock) || 0),
+      unit: unit.trim() || 'pcs',
+      minStock: Math.max(0, Number(minStock) || 0),
+      costPrice: parseNumericInput(cost),
+      sellPrice: parseNumericInput(sell) || undefined,
+      lastMovedDate: toDateInputValue(),
+      note: note.trim() || undefined,
+    };
+    const ok = editItem ? updateInventoryItem(editItem.id, payload) : addInventoryItem(payload);
+    if (ok) setShowModal(false);
+  };
+
+  const visibleInventory = inventory.filter((item) =>
+    groupFilter === 'semua' ? true : item.group === groupFilter
+  );
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        {(
+          [
+            ['semua', 'Semua'],
+            ['barang_dagangan', 'Barang Dagangan'],
+            ['bahan_perawatan', 'Bahan Perawatan'],
+            ['kemasan', 'Kemasan & Display'],
+          ] as ['semua' | InventoryGroup, string][]
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setGroupFilter(key)}
+            className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+              groupFilter === key
+                ? 'bg-[#14171A] text-white'
+                : 'border border-[#D3D0C5] bg-white text-[#5A6169] hover:text-[#14171A]'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <div className="overflow-hidden rounded-xl border border-[#E4E2DA] bg-white">
+        {visibleInventory.length === 0 ? (
+          <div className="px-6 py-12 text-center">
+            <p className="text-sm font-medium text-[#14171A]">Belum ada data stok di kelompok ini</p>
+            <p className="mt-1 text-xs text-[#5A6169]">
+              Tambahkan barang paling penting dulu secara bertahap.
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[700px] border-collapse text-left">
+              <thead>
+                <tr className="border-b border-[#E4E2DA] bg-[#FAF9F6] text-xs font-medium text-[#5A6169]">
+                  <th className="px-5 py-3">Barang / Bahan</th>
+                  <th className="px-4 py-3 text-center">Stok</th>
+                  <th className="px-4 py-3 text-right">Harga Modal</th>
+                  <th className="px-4 py-3 text-right">Total Nilai Modal</th>
+                  <th className="px-5 py-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E4E2DA]">
+                {visibleInventory.map((item) => {
+                  const isLow = item.stock <= item.minStock;
+                  const isSlow =
+                    item.group === 'barang_dagangan' &&
+                    item.stock > 0 &&
+                    daysFromToday(item.lastMovedDate) <= -60;
+                  const estMargin =
+                    item.sellPrice && item.sellPrice > item.costPrice
+                      ? Math.round(((item.sellPrice - item.costPrice) / item.sellPrice) * 100)
+                      : null;
+
+                  return (
+                    <tr key={item.id} className="hover:bg-[#FAF9F6]">
+                      <td className="px-5 py-3.5 align-top">
+                        <p className="text-sm font-medium text-[#14171A]">{item.name}</p>
+                        <p className="mt-0.5 text-xs text-[#5A6169]">
+                          {INVENTORY_GROUP_LABELS[item.group]}
+                          {isLow && <span className="font-semibold text-[#B45309]"> · Menipis</span>}
+                          {isSlow && <span className="font-semibold text-[#B42318]"> · Lambat</span>}
+                        </p>
+                        {item.sellPrice && (
+                          <p className="mt-0.5 text-xs text-[#5F6772]">
+                            Jual: <span className="num-tabular">{formatRp(item.sellPrice)}</span>
+                            {estMargin !== null ? ` · Margin ~${estMargin}%` : ''}
+                          </p>
+                        )}
+                      </td>
+                      <td className="px-4 py-3.5 align-top">
+                        <div className="flex items-center justify-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => adjustInventoryStock(item.id, -1)}
+                            disabled={item.stock <= 0}
+                            aria-label={`Kurangi stok ${item.name}`}
+                            className="flex h-8 w-8 items-center justify-center rounded-md border border-[#D3D0C5] text-[#14171A] hover:bg-[#F0EFE9] disabled:opacity-35"
+                          >
+                            <Minus className="h-3.5 w-3.5" />
+                          </button>
+                          <span className="num-tabular min-w-[60px] text-center text-sm font-semibold text-[#14171A]">
+                            {item.stock}{' '}
+                            <span className="font-sans text-xs font-normal text-[#5A6169]">
+                              {item.unit}
+                            </span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => adjustInventoryStock(item.id, 1)}
+                            aria-label={`Tambah stok ${item.name}`}
+                            className="flex h-8 w-8 items-center justify-center rounded-md border border-[#D3D0C5] text-[#14171A] hover:bg-[#F0EFE9]"
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                      <td className="num-tabular whitespace-nowrap px-4 py-3.5 text-right align-top text-sm text-[#5A6169]">
+                        {formatRp(item.costPrice)}
+                      </td>
+                      <td className="num-tabular whitespace-nowrap px-4 py-3.5 text-right align-top text-sm font-semibold text-[#14171A]">
+                        {formatRp(item.stock * item.costPrice)}
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-3.5 text-right align-top">
+                        <div className="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => openEdit(item)}
+                            aria-label={`Edit ${item.name}`}
+                            className="rounded-md p-1.5 text-[#5A6169] hover:bg-[#F0EFE9]"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeleteTarget(item)}
+                            aria-label={`Hapus ${item.name}`}
+                            className="rounded-md p-1.5 text-[#5A6169] hover:bg-[#FEF2F2] hover:text-[#B42318]"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {showModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-[#14171A]/40 p-0 backdrop-blur-[1px] sm:items-center sm:p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-[#E4E2DA] bg-white shadow-2xl sm:rounded-xl">
+            <div className="flex items-center justify-between border-b border-[#E4E2DA] px-6 py-4">
+              <h3 className="text-base font-semibold text-[#14171A]">
+                {editItem ? 'Edit Barang / Bahan' : 'Tambah Stok'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowModal(false)}
+                aria-label="Tutup"
+                className="rounded-lg p-1.5 text-[#5A6169] hover:bg-[#F0EFE9]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <form onSubmit={handleSave} className="space-y-4 px-6 py-5">
+              <div>
+                <label className="block text-sm font-medium text-[#14171A]">Nama Barang / Bahan</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Mis. Cincin Perak 925 / Cairan Rhodium"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="mt-1.5 w-full rounded-lg border border-[#D3D0C5] px-3 py-2 text-sm"
+                />
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="block text-sm font-medium text-[#14171A]">Kelompok</label>
+                  <select
+                    value={group}
+                    onChange={(e) => setGroup(e.target.value as InventoryGroup)}
+                    className="mt-1.5 w-full rounded-lg border border-[#D3D0C5] bg-white px-3 py-2 text-sm"
+                  >
+                    <option value="barang_dagangan">Barang Dagangan</option>
+                    <option value="bahan_perawatan">Bahan Perawatan</option>
+                    <option value="kemasan">Kemasan &amp; Display</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-[#14171A]">Kode / SKU (opsional)</label>
+                  <input
+                    type="text"
+                    value={sku}
+                    onChange={(e) => setSku(e.target.value)}
+                    className="mt-1.5 w-full rounded-lg border border-[#D3D0C5] px-3 py-2 text-sm"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-sm font-medium text-[#14171A]">Stok</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={stock}
+                    onChange={(e) => setStock(e.target.value)}
+                    className="num-tabular mt-1.5 w-full rounded-lg border border-[#D3D0C5] px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-[#14171A]">Satuan</label>
+                  <input
+                    type="text"
+                    value={unit}
+                    onChange={(e) => setUnit(e.target.value)}
+                    className="mt-1.5 w-full rounded-lg border border-[#D3D0C5] px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-[#14171A]">Batas Min.</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={minStock}
+                    onChange={(e) => setMinStock(e.target.value)}
+                    className="num-tabular mt-1.5 w-full rounded-lg border border-[#D3D0C5] px-3 py-2 text-sm"
+                  />
+                </div>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="block text-sm font-medium text-[#14171A]">Harga Modal (Rp)</label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    required
+                    value={cost}
+                    onChange={(e) => setCost(formatInputDigits(e.target.value))}
+                    className="num-tabular mt-1.5 w-full rounded-lg border border-[#D3D0C5] px-3 py-2 text-sm font-semibold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-[#14171A]">Harga Jual (opsional)</label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={sell}
+                    onChange={(e) => setSell(formatInputDigits(e.target.value))}
+                    className="num-tabular mt-1.5 w-full rounded-lg border border-[#D3D0C5] px-3 py-2 text-sm"
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowModal(false)}
+                  className="rounded-lg border border-[#D3D0C5] px-4 py-2 text-sm font-medium"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  className="rounded-lg bg-[#0F5C4D] px-5 py-2 text-sm font-medium text-white hover:bg-[#0B473B]"
+                >
+                  Simpan Stok
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        title="Hapus Item Stok?"
+        description={`"${deleteTarget?.name}" akan dihapus dari daftar stok barang & bahan.`}
+        confirmLabel="Hapus"
+        destructive
+        onConfirm={() => {
+          if (deleteTarget) deleteInventoryItem(deleteTarget.id);
+          setDeleteTarget(null);
+        }}
+        onCancel={() => setDeleteTarget(null)}
+      />
+    </div>
+  );
+}

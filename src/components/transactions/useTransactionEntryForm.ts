@@ -1,0 +1,433 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  CATEGORIES_BY_KIND,
+  KIND_LABELS,
+  searchCategoryPaths,
+} from '../../data/categories';
+import { useBookkeeping } from '../../context/BookkeepingContext';
+import { QuickEntryPreset, Transaction, TransactionKind } from '../../types/bookkeeping';
+import {
+  formatInputDigits,
+  formatRp,
+  monthKeyOf,
+  parseNumericInput,
+  toDateInputValue,
+} from '../../utils/format';
+import { validateTransactionInput } from '../../domain/bookkeeping/validators';
+
+export type EntryMode = 'cepat' | 'lengkap';
+
+export interface FavoriteEntry {
+  kind: TransactionKind;
+  category: string;
+  subcategory: string;
+  accountId: string;
+  count: number;
+}
+
+/** Hanya transaksi 120 hari terakhir yang dipakai untuk menentukan "Sering dipakai". */
+const FAVORITE_WINDOW_DAYS = 120;
+const FAVORITE_LIMIT = 6;
+
+interface UseTransactionEntryFormOptions {
+  preset?: QuickEntryPreset | null;
+  editTx?: Transaction | null;
+  onClearPreset?: () => void;
+  onSuccess?: (result: { kind: TransactionKind; label: string; amount: number; isEdit: boolean }) => void;
+  active?: boolean;
+}
+
+export function useTransactionEntryForm({
+  preset,
+  editTx,
+  onClearPreset,
+  onSuccess,
+  active = true,
+}: UseTransactionEntryFormOptions) {
+  const { state, derived, addTransaction, updateTransaction, voidTransaction, isMonthClosed, notify } =
+    useBookkeeping();
+
+  const [entryMode, setEntryMode] = useState<EntryMode>('cepat');
+  const [finderQuery, setFinderQuery] = useState('');
+  const [kind, setKind] = useState<TransactionKind>('masuk');
+  const [category, setCategory] = useState(CATEGORIES_BY_KIND.masuk[0].name);
+  const [subcategory, setSubcategory] = useState(CATEGORIES_BY_KIND.masuk[0].subcategories[0]);
+  const [amountInput, setAmountInput] = useState('');
+  // Akun awal = akun yang terakhir dipakai (jika masih ada), supaya tidak perlu memilih ulang.
+  const lastUsedAccountId = useMemo(() => {
+    const last = [...state.transactions]
+      .filter((t) => !t.voided)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+    return last && state.accounts.some((a) => a.id === last.accountId) ? last.accountId : '';
+  }, [state.transactions, state.accounts]);
+  const [accountId, setAccountId] = useState(lastUsedAccountId || state.accounts[0]?.id || '');
+  const [toAccountId, setToAccountId] = useState(
+    state.accounts.find((a) => a.id !== (lastUsedAccountId || state.accounts[0]?.id))?.id || ''
+  );
+  const [date, setDate] = useState(toDateInputValue());
+  const [counterparty, setCounterparty] = useState('');
+  const [reference, setReference] = useState('');
+  const [note, setNote] = useState('');
+  const [inventoryItemId, setInventoryItemId] = useState('');
+  const [quantityInput, setQuantityInput] = useState('1');
+  const [error, setError] = useState('');
+
+  // Sync preset or editTx when opened or updated
+  useEffect(() => {
+    if (!active) return;
+    setError('');
+    setFinderQuery('');
+
+    if (editTx) {
+      setKind(editTx.kind);
+      const cats = CATEGORIES_BY_KIND[editTx.kind];
+      const matchedCat = cats.find((c) => c.name === editTx.category) || cats[0];
+      setCategory(editTx.category || matchedCat.name);
+      setSubcategory(editTx.subcategory || matchedCat.subcategories[0] || '');
+      setAmountInput(formatInputDigits(String(editTx.amount)));
+      setAccountId(editTx.accountId);
+      setToAccountId(
+        editTx.toAccountId || state.accounts.find((a) => a.id !== editTx.accountId)?.id || ''
+      );
+      setDate(editTx.date);
+      setCounterparty(editTx.counterparty || '');
+      setReference(editTx.reference || '');
+      setNote(editTx.note || '');
+      setInventoryItemId(editTx.inventoryItemId || '');
+      setQuantityInput(editTx.quantity ? String(editTx.quantity) : '1');
+      setEntryMode(
+        editTx.counterparty || editTx.reference || editTx.note || editTx.inventoryItemId
+          ? 'lengkap'
+          : 'cepat'
+      );
+      return;
+    }
+
+    if (!preset) return;
+    const nextKind = preset.kind || 'masuk';
+    const cats = CATEGORIES_BY_KIND[nextKind];
+    const matchedCat =
+      (preset.category && cats.find((c) => c.name === preset.category)) || cats[0];
+    const matchedSub =
+      (preset.subcategory && matchedCat.subcategories.includes(preset.subcategory)
+        ? preset.subcategory
+        : matchedCat.subcategories[0]) || '';
+    const firstAcc = preset.accountId || state.accounts[0]?.id || '';
+    setKind(nextKind);
+    setCategory(matchedCat.name);
+    setSubcategory(matchedSub);
+    setAccountId(firstAcc);
+    setToAccountId(state.accounts.find((a) => a.id !== firstAcc)?.id || '');
+    setAmountInput('');
+    setDate(toDateInputValue());
+    setCounterparty('');
+    setReference('');
+    setNote('');
+    setInventoryItemId('');
+    setQuantityInput('1');
+    setEntryMode('cepat');
+    onClearPreset?.();
+  }, [active, preset, editTx, state.accounts, onClearPreset]);
+
+  // Keep valid accounts selected if accounts list changes
+  useEffect(() => {
+    if (!state.accounts.some((a) => a.id === accountId) && state.accounts[0]) {
+      setAccountId(state.accounts[0].id);
+    }
+    if (
+      (!toAccountId || toAccountId === accountId || !state.accounts.some((a) => a.id === toAccountId)) &&
+      state.accounts.length > 1
+    ) {
+      setToAccountId(state.accounts.find((a) => a.id !== accountId)?.id || '');
+    }
+  }, [state.accounts, accountId, toAccountId]);
+
+  const finderHits = useMemo(() => searchCategoryPaths(finderQuery), [finderQuery]);
+
+  // "Sering dipakai": kombinasi jenis + kategori + sub-kategori yang paling sering dicatat belakangan ini.
+  const favorites = useMemo<FavoriteEntry[]>(() => {
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - FAVORITE_WINDOW_DAYS);
+    const cutoffKey = toDateInputValue(cutoff);
+    const groups = new Map<string, FavoriteEntry & { lastAt: string }>();
+    for (const t of state.transactions) {
+      if (t.voided || t.kind !== kind || !t.subcategory || t.date < cutoffKey) continue;
+      if (!state.accounts.some((a) => a.id === t.accountId)) continue;
+      const key = `${t.category}|${t.subcategory}`;
+      const prev = groups.get(key);
+      if (!prev) {
+        groups.set(key, {
+          kind: t.kind,
+          category: t.category,
+          subcategory: t.subcategory,
+          accountId: t.accountId,
+          count: 1,
+          lastAt: t.createdAt,
+        });
+      } else {
+        prev.count += 1;
+        if (t.createdAt > prev.lastAt) {
+          prev.lastAt = t.createdAt;
+          prev.accountId = t.accountId;
+        }
+      }
+    }
+    const validCategories = new Set(CATEGORIES_BY_KIND[kind].map((c) => c.name));
+    return [...groups.values()]
+      .filter((g) => validCategories.has(g.category))
+      .sort((a, b) => b.count - a.count || b.lastAt.localeCompare(a.lastAt))
+      .slice(0, FAVORITE_LIMIT)
+      .map(({ lastAt: _lastAt, ...rest }) => rest);
+  }, [state.transactions, state.accounts, kind]);
+
+  const applyFavorite = useCallback(
+    (fav: FavoriteEntry) => {
+      setCategory(fav.category);
+      setSubcategory(fav.subcategory);
+      if (state.accounts.some((a) => a.id === fav.accountId)) {
+        setAccountId(fav.accountId);
+        if (kind === 'transfer' && toAccountId === fav.accountId) {
+          setToAccountId(state.accounts.find((a) => a.id !== fav.accountId)?.id || '');
+        }
+      }
+      setInventoryItemId('');
+      setQuantityInput('1');
+      setError('');
+    },
+    [state.accounts, kind, toAccountId]
+  );
+  const categories = CATEGORIES_BY_KIND[kind];
+  const activeCategoryObj = categories.find((c) => c.name === category) || categories[0];
+
+  const canLinkStock =
+    (kind === 'masuk' && activeCategoryObj.name === 'Penjualan Retail Perhiasan') ||
+    (kind === 'keluar' &&
+      (Boolean(activeCategoryObj.isStockPurchase) || Boolean(activeCategoryObj.isReturn)));
+
+  const linkedInventoryItem = useMemo(
+    () => (inventoryItemId ? state.inventory.find((i) => i.id === inventoryItemId) : undefined),
+    [state.inventory, inventoryItemId]
+  );
+
+  const contactSuggestions = useMemo(() => {
+    const names = new Set<string>();
+    for (const c of state.contacts) {
+      if (c.name.trim()) names.add(c.name.trim());
+    }
+    for (const tx of state.transactions) {
+      if (tx.counterparty?.trim()) names.add(tx.counterparty.trim());
+    }
+    return Array.from(names).sort((a, b) => a.localeCompare(b, 'id'));
+  }, [state.contacts, state.transactions]);
+
+  const handleKindChange = useCallback(
+    (nextKind: TransactionKind) => {
+      if (editTx?.debtId && nextKind !== editTx.kind) {
+        setError('Jenis transaksi yang terhubung dengan hutang/piutang tidak dapat diubah.');
+        return;
+      }
+      setKind(nextKind);
+      const nextCat = CATEGORIES_BY_KIND[nextKind][0];
+      setCategory(nextCat.name);
+      setSubcategory(nextCat.subcategories[0] || '');
+      if (nextKind === 'transfer' && (!toAccountId || toAccountId === accountId)) {
+        setToAccountId(state.accounts.find((a) => a.id !== accountId)?.id || '');
+      }
+      setInventoryItemId('');
+      setQuantityInput('1');
+      setError('');
+    },
+    [editTx, toAccountId, accountId, state.accounts]
+  );
+
+  const handleCategoryPick = useCallback(
+    (catName: string) => {
+      setCategory(catName);
+      const found = categories.find((c) => c.name === catName);
+      setSubcategory(found?.subcategories[0] || '');
+      setInventoryItemId('');
+      setQuantityInput('1');
+      setError('');
+    },
+    [categories]
+  );
+
+  const handleInventoryPick = useCallback(
+    (nextItemId: string) => {
+      setInventoryItemId(nextItemId);
+      setError('');
+      if (!nextItemId) return;
+      const item = state.inventory.find((i) => i.id === nextItemId);
+      if (!item) return;
+      const qty = Math.max(1, Number(quantityInput) || 1);
+      if (!amountInput.trim()) {
+        const unitPrice =
+          kind === 'masuk' || activeCategoryObj.isReturn
+            ? item.sellPrice || item.costPrice
+            : item.costPrice;
+        if (unitPrice > 0) {
+          setAmountInput(formatInputDigits(String(unitPrice * qty)));
+        }
+      }
+    },
+    [state.inventory, quantityInput, amountInput, kind, activeCategoryObj.isReturn]
+  );
+
+  const handleQuickJump = useCallback(
+    (hit: { kind: TransactionKind; category: string; subcategory: string }) => {
+      if (editTx?.debtId && hit.kind !== editTx.kind) {
+        setError('Jenis transaksi yang terhubung dengan hutang/piutang tidak dapat diubah.');
+        return;
+      }
+      setKind(hit.kind);
+      setCategory(hit.category);
+      setSubcategory(hit.subcategory);
+      if (hit.kind === 'transfer' && (!toAccountId || toAccountId === accountId)) {
+        setToAccountId(state.accounts.find((a) => a.id !== accountId)?.id || '');
+      }
+      setFinderQuery('');
+      setError('');
+    },
+    [editTx, toAccountId, accountId, state.accounts]
+  );
+
+  const amount = parseNumericInput(amountInput);
+  const currentAccountBalance = accountId ? derived.accountBalances[accountId] ?? 0 : 0;
+  const effectiveBalance =
+    editTx &&
+    editTx.accountId === accountId &&
+    (editTx.kind === 'keluar' || editTx.kind === 'prive' || editTx.kind === 'transfer')
+      ? currentAccountBalance + editTx.amount
+      : currentAccountBalance;
+
+  const isOutflow = kind === 'keluar' || kind === 'prive' || kind === 'transfer';
+  const willGoNegative = isOutflow && amount > 0 && amount > effectiveBalance;
+  const monthLocked = isMonthClosed(monthKeyOf(date));
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsedQty = Number(quantityInput);
+    const shouldAttachStock = Boolean(canLinkStock && linkedInventoryItem);
+    const payload = {
+      date,
+      kind,
+      category: activeCategoryObj.name,
+      subcategory: subcategory || undefined,
+      amount,
+      accountId,
+      toAccountId: kind === 'transfer' ? toAccountId : undefined,
+      counterparty: counterparty.trim() || undefined,
+      reference: reference.trim() || undefined,
+      note: note.trim() || undefined,
+      inventoryItemId: shouldAttachStock ? linkedInventoryItem!.id : undefined,
+      quantity: shouldAttachStock ? parsedQty : undefined,
+      unitCost: shouldAttachStock
+        ? editTx && editTx.inventoryItemId === linkedInventoryItem!.id && editTx.unitCost !== undefined
+          ? editTx.unitCost
+          : linkedInventoryItem!.costPrice
+        : undefined,
+      isReturn: Boolean(activeCategoryObj.isReturn) || undefined,
+    };
+
+    const validation = validateTransactionInput(payload, state, {
+      editingId: editTx?.id,
+    });
+    if (!validation.ok) {
+      setError(validation.error);
+      return;
+    }
+
+    if (editTx) {
+      const ok = updateTransaction(editTx.id, payload);
+      if (ok) {
+        onSuccess?.({
+          kind,
+          label: subcategory || activeCategoryObj.name,
+          amount,
+          isEdit: true,
+        });
+      }
+      return;
+    }
+
+    const res = addTransaction(payload);
+    if (!res.ok) {
+      setError(res.error || 'Gagal menyimpan transaksi.');
+      return;
+    }
+
+    const savedId = res.txId;
+    notify(
+      `Tersimpan di ${KIND_LABELS[kind]} → ${subcategory || activeCategoryObj.name} (${formatRp(amount)}).`,
+      'success',
+      savedId
+        ? {
+            label: 'Urungkan',
+            onClick: () => voidTransaction(savedId, 'Diurungkan setelah simpan'),
+          }
+        : undefined
+    );
+    setAmountInput('');
+    setCounterparty('');
+    setReference('');
+    setNote('');
+    setInventoryItemId('');
+    setQuantityInput('1');
+    setError('');
+    onSuccess?.({
+      kind,
+      label: subcategory || activeCategoryObj.name,
+      amount,
+      isEdit: false,
+    });
+  };
+
+  return {
+    accounts: state.accounts,
+    entryMode,
+    setEntryMode,
+    finderQuery,
+    setFinderQuery,
+    finderHits,
+    favorites,
+    applyFavorite,
+    kind,
+    category,
+    subcategory,
+    setSubcategory,
+    categories,
+    activeCategoryObj,
+    amountInput,
+    setAmountInput,
+    accountId,
+    setAccountId,
+    toAccountId,
+    setToAccountId,
+    date,
+    setDate,
+    counterparty,
+    setCounterparty,
+    reference,
+    setReference,
+    note,
+    setNote,
+    inventoryItems: state.inventory,
+    canLinkStock,
+    inventoryItemId,
+    handleInventoryPick,
+    quantityInput,
+    setQuantityInput,
+    linkedInventoryItem,
+    contactSuggestions,
+    error,
+    setError,
+    effectiveBalance,
+    willGoNegative,
+    monthLocked,
+    isDebtLinked: Boolean(editTx?.debtId),
+    handleKindChange,
+    handleCategoryPick,
+    handleQuickJump,
+    handleSubmit,
+  };
+}

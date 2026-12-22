@@ -1,0 +1,22 @@
+{
+  "name": "PSA-Business: Pembukuan Usaha",
+  "short_name": "PSA Buku",
+  "description": "Pembukuan sederhana untuk retail dan jasa perawatan perhiasan. Data tersimpan di perangkat dan bisa dipakai tanpa internet.",
+  "lang": "id",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F6F6F3",
+  "theme_color": "#0F5C4D",
+  "categories": ["finance", "business", "productivity"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Catat Transaksi", "short_name": "Catat", "url": "./?aksi=catat", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

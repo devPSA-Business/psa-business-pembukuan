@@ -1,0 +1,573 @@
+import { useCallback, useEffect, useState } from 'react';
+import {
+  AlertTriangle,
+  BookOpen,
+  ChevronLeft,
+  FileBarChart2,
+  Home,
+  LayoutGrid,
+  Lock,
+  Package,
+  Plus,
+  Receipt,
+  RefreshCw,
+  Settings,
+  Users,
+  Wallet,
+  Wrench,
+  X,
+} from 'lucide-react';
+import { ToastProvider, useToast } from './context/ToastContext';
+import { BookkeepingProvider, useBookkeeping, useBookkeepingDerived } from './context/BookkeepingContext';
+import { LockProvider, useLock } from './context/LockContext';
+import { QuickEntryPreset, ViewTab } from './types/bookkeeping';
+import { OverviewView } from './components/OverviewView';
+import { HistoryView } from './components/HistoryView';
+import { RecordView } from './components/RecordView';
+import { AssetsView, AssetTab } from './components/AssetsView';
+import { MenuView } from './components/MenuView';
+import { ReportsView } from './components/ReportsView';
+import { TransactionModal } from './components/TransactionModal';
+import { SettingsModal } from './components/SettingsModal';
+import { OnboardingModal } from './components/OnboardingModal';
+import { LockScreen } from './components/LockScreen';
+import { ErrorBoundary } from './components/ErrorBoundary';
+
+type RealTab = Exclude<ViewTab, 'aset'>;
+
+interface NavItem {
+  id: RealTab;
+  label: string;
+  icon: typeof Home;
+  subtitle: string;
+}
+
+const NAV: Record<RealTab, NavItem> = {
+  beranda: {
+    id: 'beranda',
+    label: 'Beranda',
+    icon: Home,
+    subtitle: 'Uang saya, yang perlu ditindak hari ini, dan catatan terakhir',
+  },
+  riwayat: {
+    id: 'riwayat',
+    label: 'Riwayat',
+    icon: BookOpen,
+    subtitle: 'Daftar seluruh transaksi dan arsip koreksi',
+  },
+  catat: {
+    id: 'catat',
+    label: 'Catat',
+    icon: Plus,
+    subtitle: 'Masukkan nominal, pilih jenisnya, simpan',
+  },
+  stok: {
+    id: 'stok',
+    label: 'Stok',
+    icon: Package,
+    subtitle: 'Barang dagangan, bahan perawatan, dan kemasan',
+  },
+  tagihan: {
+    id: 'tagihan',
+    label: 'Tagihan',
+    icon: Receipt,
+    subtitle: 'Piutang pelanggan dan hutang ke supplier',
+  },
+  kontak: {
+    id: 'kontak',
+    label: 'Pelanggan & Supplier',
+    icon: Users,
+    subtitle: 'Buku kontak untuk saran otomatis saat mencatat',
+  },
+  laporan: {
+    id: 'laporan',
+    label: 'Laporan',
+    icon: FileBarChart2,
+    subtitle: 'Ringkasan bulanan, cocokkan kas, dan tutup buku',
+  },
+  kas: {
+    id: 'kas',
+    label: 'Kas & Rekening',
+    icon: Wallet,
+    subtitle: 'Laci tunai, rekening bank, dan saldo QRIS / e-wallet',
+  },
+  peralatan: {
+    id: 'peralatan',
+    label: 'Peralatan Usaha',
+    icon: Wrench,
+    subtitle: 'Alat kerja dan nilai perolehannya',
+  },
+  lainnya: {
+    id: 'lainnya',
+    label: 'Lainnya',
+    icon: LayoutGrid,
+    subtitle: 'Tagihan, laporan, kontak, kas, peralatan, dan pengaturan',
+  },
+};
+
+/** Halaman yang di HP hanya bisa dicapai lewat menu "Lainnya". */
+const INSIDE_MORE: RealTab[] = ['tagihan', 'laporan', 'kontak', 'kas', 'peralatan', 'lainnya'];
+
+const SIDEBAR_GROUPS: { title: string; ids: RealTab[] }[] = [
+  { title: 'Harian', ids: ['beranda', 'riwayat'] },
+  { title: 'Toko', ids: ['stok', 'tagihan', 'kontak'] },
+  { title: 'Keuangan', ids: ['laporan', 'kas', 'peralatan'] },
+];
+
+const MOBILE_NAV: RealTab[] = ['beranda', 'riwayat', 'catat', 'stok', 'lainnya'];
+
+const LEGACY_SUBTAB_TO_TAB: Record<AssetTab, RealTab> = {
+  stok: 'stok',
+  peralatan: 'peralatan',
+  hutang: 'tagihan',
+  kontak: 'kontak',
+  akun: 'kas',
+};
+
+const SECTION_BY_TAB: Partial<Record<RealTab, AssetTab>> = {
+  stok: 'stok',
+  tagihan: 'hutang',
+  kontak: 'kontak',
+  kas: 'akun',
+  peralatan: 'peralatan',
+};
+
+function initialTab(): RealTab {
+  try {
+    const aksi = new URLSearchParams(window.location.search).get('aksi');
+    if (aksi === 'catat') return 'catat';
+  } catch {
+    // abaikan
+  }
+  return 'beranda';
+}
+
+function AppShell() {
+  const { state, storageWarning, externalChange, isFirstRun, exportBackupJSON } = useBookkeeping();
+  const derived = useBookkeepingDerived();
+  const { pinEnabled, lockNow } = useLock();
+  const { toasts, dismissToast } = useToast();
+  const [activeTab, setActiveTab] = useState<RealTab>(initialTab);
+  const [recordPreset, setRecordPreset] = useState<QuickEntryPreset | null>(null);
+
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [editPreset, setEditPreset] = useState<QuickEntryPreset | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
+  const countForTab = (id: RealTab): number => {
+    if (id === 'beranda') return derived.urgentRemindersCount;
+    if (id === 'stok') return derived.lowStockCount;
+    if (id === 'tagihan') return derived.dueDebtsCount;
+    if (id === 'lainnya') return derived.dueDebtsCount;
+    return 0;
+  };
+
+  const navigate = useCallback((tab: ViewTab, subTab?: AssetTab) => {
+    let target: RealTab;
+    if (tab === 'aset') {
+      target = subTab ? LEGACY_SUBTAB_TO_TAB[subTab] : 'stok';
+    } else {
+      target = tab;
+    }
+    setActiveTab(target);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const startRecord = useCallback((preset?: QuickEntryPreset) => {
+    setRecordPreset(preset || null);
+    setActiveTab('catat');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const handleHistoryAction = useCallback(
+    (preset?: QuickEntryPreset) => {
+      if (preset?.editTransaction) {
+        setEditPreset(preset);
+        setEditModalOpen(true);
+      } else {
+        startRecord(preset);
+      }
+    },
+    [startRecord]
+  );
+
+  const clearRecordPreset = useCallback(() => setRecordPreset(null), []);
+
+  // Pintasan: tekan "N" di luar kolom isian untuk membuka halaman Catat (untuk pengguna PC/keyboard).
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== 'n' || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (editModalOpen || settingsOpen || isFirstRun) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      e.preventDefault();
+      navigate('catat');
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [editModalOpen, settingsOpen, isFirstRun, navigate]);
+
+  const activeNav = NAV[activeTab];
+  const mobileHighlight = (id: RealTab) =>
+    id === 'lainnya' ? INSIDE_MORE.includes(activeTab) : activeTab === id;
+  const showBackToMore = INSIDE_MORE.includes(activeTab) && activeTab !== 'lainnya';
+  const section = SECTION_BY_TAB[activeTab];
+
+  return (
+    <div className="min-h-screen bg-[#F6F6F3] text-[#14171A] lg:flex">
+      {/* Sidebar desktop: tombol Catat di atas, menu dikelompokkan */}
+      <aside className="hidden w-[256px] shrink-0 flex-col border-r border-[#E4E2DA] bg-white lg:sticky lg:top-0 lg:flex lg:h-screen">
+        <div className="border-b border-[#E4E2DA] px-6 py-5">
+          <button type="button" onClick={() => navigate('beranda')} className="text-left">
+            <span className="block font-display text-lg font-bold tracking-tight text-[#14171A]">
+              {state.businessName}
+            </span>
+          </button>
+          <p className="mt-1 text-xs text-[#5A6169]">Retail &amp; Perawatan Perhiasan</p>
+        </div>
+
+        <div className="px-3 pt-4">
+          <button
+            type="button"
+            onClick={() => navigate('catat')}
+            className={`flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 py-2.5 text-sm font-semibold text-white transition-colors ${
+              activeTab === 'catat'
+                ? 'bg-[#0B473B] ring-2 ring-[#0F5C4D]/25'
+                : 'bg-[#0F5C4D] hover:bg-[#0B473B]'
+            }`}
+          >
+            <Plus className="h-4 w-4 shrink-0" />
+            <span>Catat Transaksi</span>
+          </button>
+        </div>
+
+        <nav className="flex-1 space-y-4 overflow-y-auto px-3 py-4" aria-label="Menu utama">
+          {SIDEBAR_GROUPS.map((group) => (
+            <div key={group.title}>
+              <p className="px-3.5 pb-1 text-xs font-semibold uppercase tracking-wide text-[#5A6169]">
+                {group.title}
+              </p>
+              <div className="space-y-0.5">
+                {group.ids.map((id) => {
+                  const item = NAV[id];
+                  const Icon = item.icon;
+                  const active = activeTab === id;
+                  const count = countForTab(id);
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => navigate(id)}
+                      aria-current={active ? 'page' : undefined}
+                      className={`flex w-full items-center justify-between gap-2 whitespace-nowrap rounded-lg px-3.5 py-2.5 text-sm font-medium transition-colors ${
+                        active
+                          ? 'bg-[#EDF5F3] text-[#0F5C4D]'
+                          : 'text-[#5A6169] hover:bg-[#F6F6F3] hover:text-[#14171A]'
+                      }`}
+                    >
+                      <span className="flex items-center gap-3">
+                        <Icon className="h-4 w-4 shrink-0" />
+                        <span>{item.label}</span>
+                      </span>
+                      {count > 0 && (
+                        <span
+                          className={`num-tabular text-xs font-semibold ${
+                            active ? 'text-[#0F5C4D]' : 'text-[#B45309]'
+                          }`}
+                          title={`${count} hal perlu perhatian`}
+                        >
+                          {count}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </nav>
+
+        <div className="space-y-1 border-t border-[#E4E2DA] px-3 py-3">
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(true)}
+            className="flex w-full items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium text-[#5A6169] hover:bg-[#F6F6F3] hover:text-[#14171A]"
+          >
+            <Settings className="h-4 w-4" />
+            Pengaturan &amp; Cadangan
+          </button>
+          {pinEnabled && (
+            <button
+              type="button"
+              onClick={lockNow}
+              className="flex w-full items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium text-[#5A6169] hover:bg-[#F6F6F3] hover:text-[#14171A]"
+            >
+              <Lock className="h-4 w-4" />
+              Kunci Aplikasi
+            </button>
+          )}
+          <p className="px-3.5 pt-2 text-xs leading-relaxed text-[#5A6169]">Tersimpan otomatis di perangkat ini.</p>
+        </div>
+      </aside>
+
+      {/* Area utama */}
+      <div className="flex min-w-0 flex-1 flex-col pb-28 lg:pb-10">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-[#E4E2DA] bg-[#F6F6F3]/95 px-4 py-3.5 backdrop-blur-sm sm:px-8">
+          <div className="flex min-w-0 items-center gap-2 text-sm">
+            <span className="shrink-0 font-display font-bold tracking-tight text-[#14171A] lg:font-medium lg:text-[#5A6169]">
+              {state.businessName}
+            </span>
+            <span className="shrink-0 text-[#6B7280]" aria-hidden="true">
+              /
+            </span>
+            <span className="truncate font-medium text-[#14171A]">{activeNav.label}</span>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2 lg:hidden">
+            {pinEnabled && (
+              <button
+                type="button"
+                onClick={lockNow}
+                aria-label="Kunci aplikasi"
+                title="Kunci aplikasi"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#D3D0C5] bg-white text-[#14171A] transition-colors hover:bg-[#F0EFE9]"
+              >
+                <Lock className="h-4 w-4" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(true)}
+              aria-label="Pengaturan dan cadangan"
+              title="Pengaturan"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#D3D0C5] bg-white text-[#14171A] transition-colors hover:bg-[#F0EFE9]"
+            >
+              <Settings className="h-4 w-4" />
+            </button>
+          </div>
+        </header>
+
+        <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 pt-6 sm:px-8">
+          {externalChange && (
+            <div
+              className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#F3B5B0] bg-[#FEF2F2] px-4 py-3 text-sm text-[#991B1B]"
+              role="alert"
+            >
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>
+                  Buku ini diubah di jendela atau tab lain. <strong>Penyimpanan dihentikan</strong> agar data tidak
+                  tertimpa. Muat ulang halaman ini untuk melanjutkan.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#991B1B] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#7F1D1D]"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                Muat Ulang
+              </button>
+            </div>
+          )}
+
+          {storageWarning && (
+            <div
+              className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#F3B5B0] bg-[#FEF2F2] px-4 py-3 text-sm text-[#991B1B]"
+              role="alert"
+            >
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{storageWarning}</span>
+              </div>
+              <button
+                type="button"
+                onClick={exportBackupJSON}
+                className="shrink-0 whitespace-nowrap font-semibold underline underline-offset-4 hover:text-[#7F1D1D]"
+              >
+                Unduh Cadangan JSON
+              </button>
+            </div>
+          )}
+
+          <div className="mb-6">
+            {showBackToMore && (
+              <button
+                type="button"
+                onClick={() => navigate('lainnya')}
+                className="mb-2 inline-flex items-center gap-1 text-sm font-semibold text-[#0F5C4D] lg:hidden"
+              >
+                <ChevronLeft className="h-4 w-4" />
+                Lainnya
+              </button>
+            )}
+            <h1 className="text-2xl font-bold tracking-tight text-[#14171A]">
+              {activeTab === 'catat' ? 'Catat Transaksi' : activeNav.label}
+            </h1>
+            <p className="mt-1 text-sm text-[#5A6169]">{activeNav.subtitle}</p>
+          </div>
+
+          {activeTab === 'beranda' && (
+            <OverviewView
+              onNavigate={navigate}
+              onStartRecord={startRecord}
+              onOpenSettings={() => setSettingsOpen(true)}
+            />
+          )}
+          {activeTab === 'riwayat' && <HistoryView onOpenQuickEntry={handleHistoryAction} />}
+          {activeTab === 'catat' && (
+            <RecordView preset={recordPreset} onClearPreset={clearRecordPreset} onNavigate={navigate} />
+          )}
+          {section && <AssetsView key={section} section={section} />}
+          {activeTab === 'laporan' && <ReportsView />}
+          {activeTab === 'lainnya' && (
+            <MenuView onNavigate={navigate} onOpenSettings={() => setSettingsOpen(true)} />
+          )}
+        </main>
+      </div>
+
+      {/* Navigasi bawah HP: Catat di tengah agar mudah dijangkau ibu jari */}
+      <nav
+        aria-label="Navigasi utama seluler"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 items-center border-t border-[#E4E2DA] bg-white px-1 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] lg:hidden"
+      >
+        {MOBILE_NAV.map((id) => {
+          const item = NAV[id];
+          const Icon = item.icon;
+          const active = mobileHighlight(id);
+          const count = countForTab(id);
+
+          if (id === 'catat') {
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => navigate('catat')}
+                aria-label="Catat transaksi"
+                className="flex flex-col items-center justify-center gap-0.5 py-0.5"
+              >
+                <span
+                  className={`flex h-11 w-11 items-center justify-center rounded-xl text-white shadow-sm transition-colors ${
+                    active ? 'bg-[#0B473B]' : 'bg-[#0F5C4D]'
+                  }`}
+                >
+                  <Icon className="h-5 w-5" />
+                </span>
+                <span className="whitespace-nowrap text-xs font-semibold text-[#0F5C4D]">{item.label}</span>
+              </button>
+            );
+          }
+
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => navigate(id)}
+              aria-current={active ? 'page' : undefined}
+              className={`relative flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-lg py-1.5 text-xs font-medium transition-colors ${
+                active ? 'text-[#0F5C4D]' : 'text-[#5A6169]'
+              }`}
+            >
+              <span className="relative">
+                <Icon className="h-5 w-5" />
+                {count > 0 && (
+                  <span className="num-tabular absolute -right-3 -top-1.5 min-w-4 rounded-full bg-[#B45309] px-1 text-center text-xs font-semibold leading-4 text-white">
+                    {count}
+                  </span>
+                )}
+              </span>
+              <span className="whitespace-nowrap">{item.label}</span>
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Ubah transaksi lama (dibuka dari Riwayat) */}
+      <TransactionModal
+        open={editModalOpen}
+        preset={editPreset}
+        onClose={() => {
+          setEditModalOpen(false);
+          setEditPreset(null);
+        }}
+      />
+
+      <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+
+      <OnboardingModal />
+
+      {toasts.length > 0 && (
+        <div
+          className="fixed bottom-24 right-4 z-50 flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2 lg:bottom-6 lg:right-6"
+          aria-live="polite"
+        >
+          {toasts.map((toast) => (
+            <div
+              key={toast.id}
+              className={`flex items-start justify-between gap-3 rounded-lg border px-4 py-3 text-sm font-medium shadow-lg ${
+                toast.tone === 'error'
+                  ? 'border-[#F3B5B0] bg-[#FEF2F2] text-[#991B1B]'
+                  : toast.tone === 'warning'
+                    ? 'border-[#F3D19E] bg-[#FEF6E7] text-[#92400E]'
+                    : 'border-[#D3E4DF] bg-white text-[#14171A]'
+              }`}
+            >
+              <div className="min-w-0 flex-1 leading-relaxed">
+                <span>{toast.text}</span>
+                {toast.action && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      toast.action?.onClick();
+                      dismissToast(toast.id);
+                    }}
+                    className="ml-2 font-semibold text-[#0F5C4D] underline underline-offset-2 hover:text-[#0B473B]"
+                  >
+                    {toast.action.label}
+                  </button>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => dismissToast(toast.id)}
+                aria-label="Tutup notifikasi"
+                className="shrink-0 text-[#5A6169] hover:text-[#14171A]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Menampilkan layar kunci bila PIN aktif; isi aplikasi tidak ditampilkan selama terkunci. */
+function LockGate() {
+  const { locked } = useLock();
+  if (locked) return <LockScreen />;
+  return <AppShell />;
+}
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <ToastProvider>
+        <LockProvider>
+          <BookkeepingProvider>
+            <LockGate />
+          </BookkeepingProvider>
+        </LockProvider>
+      </ToastProvider>
+    </ErrorBoundary>
+  );
+}

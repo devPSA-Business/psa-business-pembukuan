@@ -1,0 +1,383 @@
+import { z } from 'zod';
+import {
+  BookkeepingState,
+  CURRENT_SCHEMA_VERSION,
+  PersistedBookkeepingData,
+} from '../../types/bookkeeping';
+
+export function isValidCalendarDate(dateStr: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return false;
+  const [y, m, d] = dateStr.split('-').map(Number);
+  if (m < 1 || m > 12 || d < 1 || d > 31) return false;
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return (
+    dt.getUTCFullYear() === y &&
+    dt.getUTCMonth() === m - 1 &&
+    dt.getUTCDate() === d
+  );
+}
+
+export function isValidMonthKey(monthKey: string): boolean {
+  if (!/^\d{4}-\d{2}$/.test(monthKey)) return false;
+  const [, m] = monthKey.split('-').map(Number);
+  return m >= 1 && m <= 12;
+}
+
+const dateSchema = z.string().refine(isValidCalendarDate, {
+  message: 'Format tanggal tidak valid (harus YYYY-MM-DD dan tanggal kalender benar).',
+});
+
+const monthKeySchema = z.string().refine(isValidMonthKey, {
+  message: 'Format bulan tidak valid (harus YYYY-MM).',
+});
+
+const finiteNonNegative = z.number().finite().min(0);
+const finitePositive = z.number().finite().positive();
+
+export const accountSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  type: z.enum(['tunai', 'bank', 'ewallet']),
+  openingBalance: finiteNonNegative,
+  note: z.string().optional(),
+});
+
+export const transactionSchema = z
+  .object({
+    id: z.string().min(1),
+    date: dateSchema,
+    kind: z.enum(['masuk', 'keluar', 'transfer', 'modal', 'prive']),
+    category: z.string().min(1),
+    subcategory: z.string().optional(),
+    amount: finitePositive,
+    accountId: z.string().min(1),
+    toAccountId: z.string().optional(),
+    counterparty: z.string().optional(),
+    reference: z.string().optional(),
+    note: z.string().optional(),
+    debtId: z.string().optional(),
+    inventoryItemId: z.string().optional(),
+    quantity: finitePositive.optional(),
+    unitCost: finiteNonNegative.optional(),
+    isReturn: z.boolean().optional(),
+    voided: z.boolean().optional(),
+    voidReason: z.string().optional(),
+    voidedAt: z.string().optional(),
+    createdAt: z.string().min(1),
+  })
+  .superRefine((tx, ctx) => {
+    if (tx.kind === 'transfer') {
+      if (!tx.toAccountId) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `Transaksi pindah akun "${tx.id}" tidak memiliki akun tujuan.`,
+          path: ['toAccountId'],
+        });
+      } else if (tx.toAccountId === tx.accountId) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `Transaksi pindah akun "${tx.id}" memiliki akun asal dan tujuan yang sama.`,
+          path: ['toAccountId'],
+        });
+      }
+    }
+  });
+
+export const debtPaymentSchema = z.object({
+  id: z.string().min(1),
+  date: dateSchema,
+  amount: finitePositive,
+  accountId: z.string().min(1),
+  transactionId: z.string().optional(),
+  note: z.string().optional(),
+  voided: z.boolean().optional(),
+  voidedAt: z.string().optional(),
+});
+
+export const debtItemSchema = z.object({
+  id: z.string().min(1),
+  direction: z.enum(['piutang', 'hutang']),
+  counterparty: z.string().min(1),
+  title: z.string().min(1),
+  totalAmount: finitePositive,
+  dueDate: dateSchema,
+  createdDate: dateSchema,
+  reference: z.string().optional(),
+  note: z.string().optional(),
+  payments: z.array(debtPaymentSchema),
+  status: z.enum(['aktif', 'dibatalkan', 'diarsipkan']).optional(),
+  cancelledAt: z.string().optional(),
+  cancelReason: z.string().optional(),
+});
+
+export const inventoryItemSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  sku: z.string().optional(),
+  group: z.enum(['barang_dagangan', 'bahan_perawatan', 'kemasan']),
+  stock: finiteNonNegative,
+  unit: z.string().min(1),
+  minStock: finiteNonNegative,
+  costPrice: finiteNonNegative,
+  sellPrice: finiteNonNegative.optional(),
+  lastMovedDate: dateSchema,
+  note: z.string().optional(),
+});
+
+export const fixedAssetSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  category: z.string().min(1),
+  purchaseDate: dateSchema,
+  purchasePrice: finiteNonNegative,
+  condition: z.enum(['Baik', 'Perlu Servis', 'Tidak Aktif']),
+  note: z.string().optional(),
+});
+
+export const reconciliationLogSchema = z.object({
+  id: z.string().min(1),
+  date: dateSchema,
+  accountId: z.string().min(1),
+  recordedBalance: z.number().finite(),
+  actualBalance: finiteNonNegative,
+  difference: z.number().finite(),
+  reason: z.string(),
+  adjustmentTxId: z.string().optional(),
+});
+
+export const monthClosureSchema = z.object({
+  monthKey: monthKeySchema,
+  closedAt: dateSchema,
+  note: z.string().optional(),
+});
+
+export const contactSchema = z.object({
+  id: z.string().min(1),
+  type: z.enum(['pelanggan', 'supplier']),
+  name: z.string().min(1),
+  phone: z.string().optional(),
+  note: z.string().optional(),
+});
+
+export const bookkeepingStateSchema = z.object({
+  businessName: z.string().min(1).default('PSA-Business'),
+  accounts: z.array(accountSchema),
+  transactions: z.array(transactionSchema),
+  debts: z.array(debtItemSchema).default([]),
+  inventory: z.array(inventoryItemSchema).default([]),
+  fixedAssets: z.array(fixedAssetSchema).default([]),
+  reconciliations: z.array(reconciliationLogSchema).default([]),
+  closedMonths: z.array(monthClosureSchema).default([]),
+  contacts: z.array(contactSchema).default([]),
+  usingSampleData: z.boolean().default(false),
+});
+
+function hasDuplicates(ids: string[]): string | null {
+  const seen = new Set<string>();
+  for (const id of ids) {
+    if (seen.has(id)) return id;
+    seen.add(id);
+  }
+  return null;
+}
+
+function validateReferentialIntegrity(state: BookkeepingState): string | null {
+  const dupAcc = hasDuplicates(state.accounts.map((a) => a.id));
+  if (dupAcc) return `Ditemukan duplikasi ID akun: "${dupAcc}".`;
+
+  const dupTx = hasDuplicates(state.transactions.map((t) => t.id));
+  if (dupTx) return `Ditemukan duplikasi ID transaksi: "${dupTx}".`;
+
+  const dupDebt = hasDuplicates(state.debts.map((d) => d.id));
+  if (dupDebt) return `Ditemukan duplikasi ID hutang/piutang: "${dupDebt}".`;
+
+  const dupInv = hasDuplicates(state.inventory.map((i) => i.id));
+  if (dupInv) return `Ditemukan duplikasi ID stok: "${dupInv}".`;
+
+  const dupAst = hasDuplicates(state.fixedAssets.map((a) => a.id));
+  if (dupAst) return `Ditemukan duplikasi ID peralatan: "${dupAst}".`;
+
+  const dupRec = hasDuplicates(state.reconciliations.map((r) => r.id));
+  if (dupRec) return `Ditemukan duplikasi ID rekonsiliasi: "${dupRec}".`;
+
+  const dupCnt = hasDuplicates((state.contacts || []).map((c) => c.id));
+  if (dupCnt) return `Ditemukan duplikasi ID kontak: "${dupCnt}".`;
+
+  const accountIds = new Set(state.accounts.map((a) => a.id));
+
+  for (const tx of state.transactions) {
+    if (!accountIds.has(tx.accountId)) {
+      return `Transaksi "${tx.id}" merujuk ke akun yang tidak ditemukan ("${tx.accountId}").`;
+    }
+    if (tx.kind === 'transfer' && tx.toAccountId && !accountIds.has(tx.toAccountId)) {
+      return `Transaksi pindah akun "${tx.id}" merujuk ke akun tujuan yang tidak ditemukan ("${tx.toAccountId}").`;
+    }
+  }
+
+  for (const debt of state.debts) {
+    const dupPay = hasDuplicates(debt.payments.map((p) => p.id));
+    if (dupPay) return `Ditemukan duplikasi ID pembayaran pada "${debt.title}": "${dupPay}".`;
+    for (const p of debt.payments) {
+      if (!accountIds.has(p.accountId)) {
+        return `Pembayaran hutang/piutang "${debt.title}" merujuk ke akun tidak valid ("${p.accountId}").`;
+      }
+    }
+  }
+
+  for (const rec of state.reconciliations) {
+    if (!accountIds.has(rec.accountId)) {
+      return `Riwayat cek saldo "${rec.id}" merujuk ke akun yang tidak ditemukan ("${rec.accountId}").`;
+    }
+  }
+
+  return null;
+}
+
+export function createBackupEnvelope(state: BookkeepingState): PersistedBookkeepingData {
+  return {
+    schemaVersion: CURRENT_SCHEMA_VERSION,
+    savedAt: new Date().toISOString(),
+    state,
+  };
+}
+
+export type ParseMigrationResult =
+  | {
+      ok: true;
+      data: PersistedBookkeepingData;
+      migratedFrom?: number;
+      warnings: string[];
+    }
+  | {
+      ok: false;
+      error: string;
+    };
+
+function migrateV1ToV2(v1: BookkeepingState): { state: BookkeepingState; warnings: string[] } {
+  const warnings: string[] = [];
+  const nextDebts = v1.debts.map((debt) => ({
+    ...debt,
+    status: debt.status ?? 'aktif',
+    payments: debt.payments.map((p) => ({
+      ...p,
+      voided: p.voided ?? false,
+    })),
+  }));
+
+  warnings.push('Data format lama (v1) berhasil diperbarui otomatis ke format terbaru (v2).');
+  return {
+    state: {
+      ...v1,
+      debts: nextDebts,
+    },
+    warnings,
+  };
+}
+
+function migrateV2ToV3(v2: BookkeepingState): { state: BookkeepingState; warnings: string[] } {
+  return {
+    state: {
+      ...v2,
+      contacts: Array.isArray(v2.contacts) ? v2.contacts : [],
+    },
+    warnings: ['Data diperbarui otomatis ke format v3 (dukungan kontak, HPP stok & retur).'],
+  };
+}
+
+export function parseAndMigrateBookkeepingData(raw: unknown): ParseMigrationResult {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return {
+      ok: false,
+      error: 'Struktur file cadangan tidak valid (harus berupa objek JSON).',
+    };
+  }
+
+  const record = raw as Record<string, unknown>;
+  const isEnvelope = 'schemaVersion' in record && 'state' in record;
+
+  let detectedVersion = 1;
+  let candidateState: unknown = raw;
+  let savedAt = new Date().toISOString();
+
+  if (isEnvelope) {
+    if (typeof record.schemaVersion !== 'number' || !Number.isInteger(record.schemaVersion)) {
+      return {
+        ok: false,
+        error: 'Versi skema pada file cadangan tidak valid.',
+      };
+    }
+    detectedVersion = record.schemaVersion;
+    if (detectedVersion > CURRENT_SCHEMA_VERSION) {
+      return {
+        ok: false,
+        error: `File cadangan dibuat dengan versi lebih baru (v${detectedVersion}). Aplikasi ini mendukung hingga v${CURRENT_SCHEMA_VERSION}.`,
+      };
+    }
+    if (detectedVersion < 1) {
+      return {
+        ok: false,
+        error: `Versi skema v${detectedVersion} tidak dikenali.`,
+      };
+    }
+    candidateState = record.state;
+    if (typeof record.savedAt === 'string' && record.savedAt.length > 0) {
+      savedAt = record.savedAt;
+    }
+  } else {
+    // Legacy v1 raw state must at least have accounts and transactions arrays
+    if (!Array.isArray(record.accounts) || !Array.isArray(record.transactions)) {
+      return {
+        ok: false,
+        error: 'Format file cadangan tidak sesuai (data akun atau transaksi tidak ditemukan).',
+      };
+    }
+  }
+
+  const parsed = bookkeepingStateSchema.safeParse(candidateState);
+  if (!parsed.success) {
+    const firstIssue = parsed.error.issues[0];
+    const pathLabel = firstIssue?.path?.length ? firstIssue.path.join('.') : 'data';
+    return {
+      ok: false,
+      error: `Data pada bagian "${pathLabel}" tidak valid: ${firstIssue?.message || 'periksa kembali isi file cadangan.'}`,
+    };
+  }
+
+  let validatedState = parsed.data as BookkeepingState;
+
+  const refError = validateReferentialIntegrity(validatedState);
+  if (refError) {
+    return {
+      ok: false,
+      error: refError,
+    };
+  }
+
+  const warnings: string[] = [];
+  let migratedFrom: number | undefined;
+
+  if (detectedVersion < CURRENT_SCHEMA_VERSION) {
+    migratedFrom = detectedVersion;
+    if (detectedVersion < 2) {
+      const m2 = migrateV1ToV2(validatedState);
+      validatedState = m2.state;
+      warnings.push(...m2.warnings);
+    }
+    if (detectedVersion < 3) {
+      const m3 = migrateV2ToV3(validatedState);
+      validatedState = m3.state;
+      warnings.push(...m3.warnings);
+    }
+  }
+
+  return {
+    ok: true,
+    data: {
+      schemaVersion: CURRENT_SCHEMA_VERSION,
+      savedAt,
+      state: validatedState,
+    },
+    migratedFrom,
+    warnings,
+  };
+}
