@@ -107,4 +107,15 @@
   .kartu-stok td:nth-child(1), .kartu-stok td:nth-child(2), .kartu-stok td:nth-child(5) { grid-column: 1 / -1; }
   .kartu-stok td:nth-child(3)::before { content: "Modal: "; }
   .kartu-stok td:nth-child(4)::before { content: "Nilai: "; }
+
+  .kartu-kontak td:nth-child(1), .kartu-kontak td:nth-child(2), .kartu-kontak td:nth-child(5) { grid-column: 1 / -1; }
+  .kartu-kontak td:nth-child(3)::before { content: "Riwayat transaksi"; display: block; }
+  .kartu-kontak td:nth-child(4) { text-align: right; }
+  .kartu-kontak td:nth-child(4)::before { content: "Sisa tagihan"; display: block; font-weight: 400; color: #5A6169; }
+
+  .kartu-aset td:nth-child(1) { grid-column: 1 / -1; }
+  .kartu-aset td:nth-child(2) { grid-area: 2 / 1; }
+  .kartu-aset td:nth-child(3) { grid-area: 3 / 1; align-self: center; }
+  .kartu-aset td:nth-child(4) { grid-area: 2 / 2; text-align: right; }
+  .kartu-aset td:nth-child(5) { grid-area: 3 / 2; text-align: right; }
 }
