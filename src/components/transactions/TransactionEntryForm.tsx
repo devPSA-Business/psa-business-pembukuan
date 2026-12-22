@@ -267,7 +267,7 @@ export function TransactionEntryForm({
             placeholder="Cari: rhodium, kotak, listrik…"
             value={form.finderQuery}
             onChange={(e) => form.setFinderQuery(e.target.value)}
-            className="w-full rounded-lg border border-[#D3D0C5] bg-[#FAF9F6] py-2.5 pl-9 pr-9 text-sm text-[#14171A] placeholder:text-[#6B7280] focus:bg-white"
+            className="w-full rounded-lg border border-[#D3D0C5] bg-[#FAF9F6] py-2.5 pl-9 pr-12 text-sm text-[#14171A] placeholder:text-[#6B7280] focus:bg-white"
           />
           {form.finderQuery && (
             <button

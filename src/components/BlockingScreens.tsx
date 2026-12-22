@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useBookkeeping } from '../context/BookkeepingContext';
 import { useToast } from '../context/ToastContext';
 import { downloadFile, toDateInputValue } from '../utils/format';
@@ -40,15 +40,34 @@ export function RecoveryScreen() {
   const [downloaded, setDownloaded] = useState(false);
   const [confirmEmpty, setConfirmEmpty] = useState(false);
   const [startingEmpty, setStartingEmpty] = useState(false);
+  // Error pemulihan harus tetap terlihat walau toast sudah hilang (layar ini darurat).
+  const [errorText, setErrorText] = useState<string | null>(null);
   const raw = recovery?.raw;
+
+  useEffect(() => {
+    const latestError = [...toasts].reverse().find((t) => t.tone === 'error');
+    if (latestError) setErrorText(latestError.text);
+  }, [toasts]);
 
   return (
     <Screen title="Data tidak bisa dibaca">
       <p className="text-sm leading-relaxed text-[#5A6169]">
         {recovery?.reason} Data asli <strong>tidak diubah</strong>. Jangan hapus data browser.
       </p>
-      {toasts.length > 0 && (
-        <p className="text-sm font-medium text-[#991B1B]">{toasts[toasts.length - 1].text}</p>
+      {errorText && (
+        <div
+          className="flex items-start justify-between gap-3 rounded-lg border border-[#F3B5B0] bg-[#FEF2F2] px-3 py-2.5 text-sm text-[#991B1B]"
+          role="alert"
+        >
+          <span className="min-w-0 flex-1 leading-relaxed">{errorText}</span>
+          <button
+            type="button"
+            onClick={() => setErrorText(null)}
+            className="btn-inline shrink-0 font-semibold underline underline-offset-2 hover:text-[#7F1D1D]"
+          >
+            Tutup
+          </button>
+        </div>
       )}
       {raw ? (
         <>

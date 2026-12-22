@@ -87,8 +87,11 @@
 @media (max-width: 639px) {
   :root { --text-xs: 0.875rem; }
   .text-\[10px\], .text-\[11px\] { font-size: 0.875rem; }
-  button, select, summary, input:not([type="checkbox"]):not([type="radio"]) { min-height: 44px; }
-  button { min-width: 44px; }
+  /* Kontrol utama mendapat area ketuk 44 px; tombol inline (tautan aksi di dalam
+     teks, toast, atau baris tabel) memakai .btn-inline agar tidak melar. */
+  button:not(.btn-inline), select, summary, input:not([type="checkbox"]):not([type="radio"]) { min-height: 44px; }
+  button:not(.btn-inline):not(.ketuk-kecil) { min-width: 44px; }
+  .btn-inline { min-height: 0; min-width: 0; display: inline-flex; align-items: center; }
   .ketuk-kecil { min-height: 0; min-width: 0; position: relative; }
   .ketuk-kecil::after { content: ""; position: absolute; inset: -12px; }
 
