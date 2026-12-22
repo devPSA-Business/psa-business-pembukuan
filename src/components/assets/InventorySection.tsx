@@ -35,35 +35,42 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
   const [sell, setSell] = useState('');
   const [note, setNote] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<InventoryItem | null>(null);
-  const [adjustDraft, setAdjustDraft] = useState<{
-    itemId: string;
-    delta: number;
-    reason: 'opname' | 'adjust';
-    note: string;
-  } | null>(null);
+  // Satu draft per barang agar koreksi barang lain tidak tertimpa.
+  type Draft = { itemId: string; delta: number; reason: 'opname' | 'adjust'; note: string };
+  const [adjustDrafts, setAdjustDrafts] = useState<Record<string, Draft>>({});
+
+  const putDraft = (draft: Draft) =>
+    setAdjustDrafts((prev) => ({ ...prev, [draft.itemId]: draft }));
+  const dropDraft = (itemId: string) =>
+    setAdjustDrafts(({ [itemId]: _removed, ...rest }) => rest);
 
   const stageAdjust = (item: InventoryItem, step: number) => {
-    setAdjustDraft((prev) => {
-      const currentDelta = prev && prev.itemId === item.id ? prev.delta : 0;
+    setAdjustDrafts((prev) => {
+      const current = prev[item.id];
       const minAllowedDelta = item.stock >= 0 ? -item.stock : 0;
-      const nextDelta = Math.max(minAllowedDelta, currentDelta + step);
-      if (nextDelta === 0) return null;
+      const delta = Math.max(minAllowedDelta, (current?.delta ?? 0) + step);
+      const { [item.id]: _removed, ...rest } = prev;
+      if (delta === 0) return rest;
       return {
-        itemId: item.id,
-        delta: nextDelta,
-        reason: prev && prev.itemId === item.id ? prev.reason : 'opname',
-        note: prev && prev.itemId === item.id ? prev.note : '',
+        ...rest,
+        [item.id]: {
+          itemId: item.id,
+          delta,
+          reason: current?.reason ?? 'opname',
+          note: current?.note ?? '',
+        },
       };
     });
   };
 
   const commitAdjust = (item: InventoryItem) => {
-    if (!adjustDraft || adjustDraft.itemId !== item.id || adjustDraft.delta === 0) return;
-    const ok = adjustInventoryStock(item.id, adjustDraft.delta, {
-      reason: adjustDraft.reason,
-      note: adjustDraft.note.trim() || undefined,
+    const draft = adjustDrafts[item.id];
+    if (!draft || draft.delta === 0) return;
+    const ok = adjustInventoryStock(item.id, draft.delta, {
+      reason: draft.reason,
+      note: draft.note.trim() || undefined,
     });
-    if (ok) setAdjustDraft(null);
+    if (ok) dropDraft(item.id);
   };
 
   const openAdd = () => {
@@ -219,7 +226,7 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
                       </td>
                       <td className="px-4 py-3.5 align-top">
                         {(() => {
-                          const draft = adjustDraft?.itemId === item.id ? adjustDraft : null;
+                          const draft = adjustDrafts[item.id] ?? null;
                           const previewStock = item.stock + (draft?.delta ?? 0);
                           return (
                             <div className="flex flex-col items-center gap-1.5">
@@ -263,7 +270,7 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
                                     aria-label="Alasan perubahan stok"
                                     value={draft.reason}
                                     onChange={(e) =>
-                                      setAdjustDraft({
+                                      putDraft({
                                         ...draft,
                                         reason: e.target.value as 'opname' | 'adjust',
                                       })
@@ -278,14 +285,14 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
                                     placeholder="Catatan singkat (opsional)"
                                     value={draft.note}
                                     onChange={(e) =>
-                                      setAdjustDraft({ ...draft, note: e.target.value })
+                                      putDraft({ ...draft, note: e.target.value })
                                     }
                                     className="w-full rounded border border-[#D3D0C5] bg-white px-2 py-1 text-[11px] text-[#14171A]"
                                   />
                                   <div className="flex justify-end gap-1.5">
                                     <button
                                       type="button"
-                                      onClick={() => setAdjustDraft(null)}
+                                      onClick={() => dropDraft(item.id)}
                                       className="rounded border border-[#D3D0C5] bg-white px-2 py-1 text-[11px] font-medium text-[#5A6169]"
                                     >
                                       Batal
@@ -453,6 +460,15 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
                   />
                 </div>
               </div>
+              <label className="block text-sm font-medium text-[#14171A]">
+                Catatan (opsional)
+                <input
+                  type="text"
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  className="mt-1.5 w-full rounded-lg border border-[#D3D0C5] px-3 py-2 text-sm font-normal"
+                />
+              </label>
               <div className="flex justify-end gap-3 pt-2">
                 <button
                   type="button"

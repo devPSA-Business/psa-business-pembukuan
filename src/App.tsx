@@ -406,7 +406,7 @@ function AppShell() {
               <button
                 type="button"
                 onClick={exportBackupJSON}
-                className="shrink-0 whitespace-nowrap font-semibold underline underline-offset-4 hover:text-[#7F1D1D]"
+                className="btn-inline shrink-0 whitespace-nowrap font-semibold underline underline-offset-4 hover:text-[#7F1D1D]"
               >
                 Unduh Cadangan JSON
               </button>
@@ -418,7 +418,7 @@ function AppShell() {
               <button
                 type="button"
                 onClick={() => navigate(previousTab)}
-                className="mb-2 inline-flex items-center gap-1 text-sm font-semibold text-[#0F5C4D] lg:hidden"
+                className="btn-inline mb-2 inline-flex items-center gap-1 text-sm font-semibold text-[#0F5C4D] lg:hidden"
               >
                 <ChevronLeft className="h-4 w-4" />
                 {NAV[previousTab].label}
@@ -536,12 +536,13 @@ function AppShell() {
 
       {toasts.length > 0 && (
         <div
-          className="fixed right-4 top-[calc(4.25rem+env(safe-area-inset-top))] z-40 flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2 lg:bottom-6 lg:right-6 lg:top-auto"
+          className="fixed right-4 top-[calc(4.25rem+env(safe-area-inset-top))] z-[70] flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2 lg:bottom-6 lg:right-6 lg:top-auto"
           aria-live="polite"
         >
           {toasts.map((toast) => (
             <div
               key={toast.id}
+              role={toast.tone === 'error' ? 'alert' : 'status'}
               className={`flex items-start justify-between gap-3 rounded-lg border px-4 py-3 text-sm font-medium shadow-lg ${
                 toast.tone === 'error'
                   ? 'border-[#F3B5B0] bg-[#FEF2F2] text-[#991B1B]'
@@ -559,7 +560,7 @@ function AppShell() {
                       toast.action?.onClick();
                       dismissToast(toast.id);
                     }}
-                    className="ml-2 font-semibold text-[#0F5C4D] underline underline-offset-2 hover:text-[#0B473B]"
+                    className="btn-inline ml-2 font-semibold text-[#0F5C4D] underline underline-offset-2 hover:text-[#0B473B]"
                   >
                     {toast.action.label}
                   </button>
@@ -569,7 +570,7 @@ function AppShell() {
                 type="button"
                 onClick={() => dismissToast(toast.id)}
                 aria-label="Tutup notifikasi"
-                className="shrink-0 text-[#5A6169] hover:text-[#14171A]"
+                className="ketuk-kecil shrink-0 text-[#5A6169] hover:text-[#14171A]"
               >
                 <X className="h-4 w-4" />
               </button>

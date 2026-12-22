@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Download, Lock, Pencil, Plus, Search, SlidersHorizontal, Trash2, X } from 'lucide-react';
+import { Ban, Download, Lock, Pencil, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useBookkeeping } from '../context/BookkeepingContext';
 import { KIND_LABELS } from '../data/categories';
 import { QuickEntryPreset, Transaction, TransactionKind } from '../types/bookkeeping';
@@ -339,10 +339,10 @@ export function HistoryView({ onOpenQuickEntry }: HistoryViewProps) {
                                 setVoidTarget(tx);
                                 setVoidReason('');
                               }}
-                              aria-label={`Batalkan ${tx.counterparty || tx.category}`}
+                              aria-label={`Batalkan ${tx.counterparty || tx.category} (riwayat tetap tersimpan)`}
                               className="rounded-md p-1.5 text-[#5A6169] hover:bg-[#FEF2F2] hover:text-[#B42318]"
                             >
-                              <Trash2 className="h-3.5 w-3.5" />
+                              <Ban className="h-3.5 w-3.5" />
                             </button>
                           </div>
                         ) : (

@@ -94,7 +94,7 @@ interface BookkeepingContextValue {
 
   // Transactions
   addTransaction: (tx: Omit<Transaction, 'id' | 'createdAt'>, options?: { silentError?: boolean }) => { ok: boolean; error?: string; txId?: string };
-  updateTransaction: (id: string, patch: Partial<Omit<Transaction, 'id' | 'createdAt'>>) => boolean;
+  updateTransaction: (id: string, patch: Partial<Omit<Transaction, 'id' | 'createdAt'>>, options?: { silentError?: boolean }) => { ok: boolean; error?: string };
   voidTransaction: (id: string, reason: string) => boolean;
 
   // Debts & Receivables
@@ -305,8 +305,14 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
   );
 
   const updateTransaction = useCallback(
-    (id: string, patch: Partial<Omit<Transaction, 'id' | 'createdAt'>>) =>
-      dispatch({ type: 'transaction/update', id, patch }).ok,
+    (
+      id: string,
+      patch: Partial<Omit<Transaction, 'id' | 'createdAt'>>,
+      options?: { silentError?: boolean }
+    ): { ok: boolean; error?: string } => {
+      const res = dispatch({ type: 'transaction/update', id, patch }, options);
+      return { ok: res.ok, error: res.error };
+    },
     [dispatch]
   );
 

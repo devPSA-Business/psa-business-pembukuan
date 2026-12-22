@@ -149,8 +149,22 @@ export function AccountsSection({ addTrigger }: AccountsSectionProps) {
                     onChange={(e) => setOpenBal(formatInputDigits(e.target.value))}
                     className="num-tabular mt-1.5 w-full rounded-lg border border-[#D3D0C5] px-3 py-2 text-sm font-semibold"
                   />
+                  {editAcc && parseNumericInput(openBal) !== editAcc.openingBalance && (
+                    <p role="alert" className="mt-1.5 text-xs text-[#92400E]">
+                      Mengubah saldo awal ikut menggeser saldo saat ini dan riwayat cocok saldo.
+                    </p>
+                  )}
                 </div>
               </div>
+              <label className="block text-sm font-medium text-[#14171A]">
+                Catatan (opsional)
+                <input
+                  type="text"
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  className="mt-1.5 w-full rounded-lg border border-[#D3D0C5] px-3 py-2 text-sm font-normal"
+                />
+              </label>
               <div className="flex justify-end gap-3 pt-2">
                 <button
                   type="button"

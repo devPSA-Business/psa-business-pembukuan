@@ -87,8 +87,11 @@
 @media (max-width: 639px) {
   :root { --text-xs: 0.875rem; }
   .text-\[10px\], .text-\[11px\] { font-size: 0.875rem; }
-  button, select, summary, input:not([type="checkbox"]):not([type="radio"]) { min-height: 44px; }
-  button { min-width: 44px; }
+  /* Kontrol utama mendapat area ketuk 44 px; tombol inline (tautan aksi di dalam
+     teks, toast, atau baris tabel) memakai .btn-inline agar tidak melar. */
+  button:not(.btn-inline):not(.ketuk-kecil), select, summary, input:not([type="checkbox"]):not([type="radio"]) { min-height: 44px; }
+  button:not(.btn-inline):not(.ketuk-kecil) { min-width: 44px; }
+  .btn-inline { min-height: 0; min-width: 0; display: inline-flex; align-items: center; }
   .ketuk-kecil { min-height: 0; min-width: 0; position: relative; }
   .ketuk-kecil::after { content: ""; position: absolute; inset: -12px; }
 
@@ -119,3 +122,8 @@
   .kartu-aset td:nth-child(4) { grid-area: 2 / 2; text-align: right; }
   .kartu-aset td:nth-child(5) { grid-area: 3 / 2; text-align: right; }
 }
+
+/* Skala lapisan (z-index) terpusat:
+   header/nav z-30 < modal z-50 < dialog lanjutan z-[60] < toast z-[70].
+   Toast harus di atas modal agar hasil simpan/gagal terlihat, tetapi posisinya
+   di bawah header (top 4.25rem) agar tidak menutupi tombol tutup X modal. */
