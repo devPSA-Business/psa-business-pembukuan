@@ -88,6 +88,7 @@ export function useRestorePicker(onRestored?: () => void, options: RestorePicker
     e.target.value = '';
     if (!file) return;
     const reader = new FileReader();
+    onError?.('');
     reader.onload = () => {
       const result = readBackupText(String(reader.result || ''));
       if (result.ok) setPending(result);
