@@ -1,3 +1,4 @@
+import { ConfirmDialog } from './ConfirmDialog';
 import { useMemo, useState } from 'react';
 import {
   ChevronDown,
@@ -31,6 +32,7 @@ interface ReportsViewProps {
 export function ReportsView({ tab, onTabChange }: ReportsViewProps) {
   const { state, derived, isMonthClosed, toggleMonthClosure, exportTransactionsCSV } =
     useBookkeeping();
+  const [confirmClosure, setConfirmClosure] = useState(false);
   const [showBreakdown, setShowBreakdown] = useState(false);
   const [selectedMonth, setSelectedMonth] = useState(monthKeyOf(toDateInputValue()));
 
@@ -123,7 +125,7 @@ export function ReportsView({ tab, onTabChange }: ReportsViewProps) {
               </button>
               <button
                 type="button"
-                onClick={() => toggleMonthClosure(selectedMonth)}
+                onClick={() => setConfirmClosure(true)}
                 className={`inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors ${
                   closed
                     ? 'border border-[#D3D0C5] bg-white text-[#14171A] hover:bg-[#F6F6F3]'
@@ -135,6 +137,22 @@ export function ReportsView({ tab, onTabChange }: ReportsViewProps) {
               </button>
             </div>
           </div>
+
+          <ConfirmDialog
+            open={confirmClosure}
+            title={closed ? 'Buka kunci buku bulan ini?' : 'Tutup buku bulan ini?'}
+            description={
+              closed
+                ? 'Transaksi bulan ini bisa diubah lagi, sehingga angka laporan dapat berubah.'
+                : 'Transaksi bulan ini dikunci. Kunci dapat dibuka lagi bila perlu.'
+            }
+            confirmLabel={closed ? 'Buka Kunci' : 'Tutup Buku'}
+            onConfirm={() => {
+              toggleMonthClosure(selectedMonth);
+              setConfirmClosure(false);
+            }}
+            onCancel={() => setConfirmClosure(false)}
+          />
 
           <section className="rounded-xl border border-[#E4E2DA] bg-white p-6">
             <div className="border-b border-[#E4E2DA] pb-4">
