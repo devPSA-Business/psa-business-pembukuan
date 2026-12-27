@@ -62,14 +62,14 @@ export function RecordView({ preset, onClearPreset, onNavigate, onOpenSettings, 
           <h2 className="text-sm font-semibold text-[#14171A]">Belum Dibayar / Tempo?</h2>
           <p className="mt-1 text-xs leading-relaxed text-[#5A6169]">
             Jika transaksi belum lunas atau ada DP pelanggan / tagihan supplier, catat di tab{' '}
-            <strong>Hutang &amp; Piutang</strong> agar sisa cicilan terhitung otomatis.
+            <strong>Tagihan</strong> agar sisa cicilan terhitung otomatis.
           </p>
           <button
             type="button"
             onClick={() => onNavigate('tagihan')}
             className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#0F5C4D] hover:underline"
           >
-            Buka Hutang &amp; Piutang
+            Buka Tagihan
             <ArrowRight className="h-3.5 w-3.5" />
           </button>
         </div>
