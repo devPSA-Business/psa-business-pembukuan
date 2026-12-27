@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   BookOpen,
@@ -252,6 +252,25 @@ function AppShell() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [editModalOpen, settingsOpen, isFirstRun, navigate]);
 
+  // Di HP toast berada di atas layar; dialog diberi ruang setinggi toast agar tombol X tidak tertutup.
+  const toastRef = useRef<HTMLDivElement>(null);
+  const hasToast = toasts.length > 0;
+  useEffect(() => {
+    const el = toastRef.current;
+    if (!el) return;
+    const root = document.documentElement;
+    const update = () => root.style.setProperty('--ruang-toast', `${el.offsetTop + el.offsetHeight + 8}px`);
+    update();
+    root.classList.add('ada-toast');
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      root.classList.remove('ada-toast');
+      root.style.removeProperty('--ruang-toast');
+    };
+  }, [hasToast]);
+
   const activeNav = NAV[activeTab];
   const mobileHighlight = (id: RealTab) =>
     id === 'lainnya' ? INSIDE_MORE.includes(activeTab) : activeTab === id;
@@ -406,7 +425,7 @@ function AppShell() {
               <button
                 type="button"
                 onClick={exportBackupJSON}
-                className="shrink-0 whitespace-nowrap font-semibold underline underline-offset-4 hover:text-[#7F1D1D]"
+                className="btn-inline shrink-0 whitespace-nowrap font-semibold underline underline-offset-4 hover:text-[#7F1D1D]"
               >
                 Unduh Cadangan JSON
               </button>
@@ -418,7 +437,7 @@ function AppShell() {
               <button
                 type="button"
                 onClick={() => navigate(previousTab)}
-                className="mb-2 inline-flex items-center gap-1 text-sm font-semibold text-[#0F5C4D] lg:hidden"
+                className="-mt-3 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-[#0F5C4D] lg:hidden"
               >
                 <ChevronLeft className="h-4 w-4" />
                 {NAV[previousTab].label}
@@ -536,12 +555,14 @@ function AppShell() {
 
       {toasts.length > 0 && (
         <div
-          className="fixed right-4 top-[calc(4.25rem+env(safe-area-inset-top))] z-40 flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2 lg:bottom-6 lg:right-6 lg:top-auto"
+          ref={toastRef}
+          className="fixed right-4 top-[calc(0.5rem+env(safe-area-inset-top))] z-[70] flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2 lg:bottom-6 lg:right-6 lg:top-auto"
           aria-live="polite"
         >
           {toasts.map((toast) => (
             <div
               key={toast.id}
+              role={toast.tone === 'error' ? 'alert' : 'status'}
               className={`flex items-start justify-between gap-3 rounded-lg border px-4 py-3 text-sm font-medium shadow-lg ${
                 toast.tone === 'error'
                   ? 'border-[#F3B5B0] bg-[#FEF2F2] text-[#991B1B]'
@@ -559,7 +580,7 @@ function AppShell() {
                       toast.action?.onClick();
                       dismissToast(toast.id);
                     }}
-                    className="ml-2 font-semibold text-[#0F5C4D] underline underline-offset-2 hover:text-[#0B473B]"
+                    className="btn-inline ml-2 font-semibold text-[#0F5C4D] underline underline-offset-2 hover:text-[#0B473B]"
                   >
                     {toast.action.label}
                   </button>
@@ -569,7 +590,7 @@ function AppShell() {
                 type="button"
                 onClick={() => dismissToast(toast.id)}
                 aria-label="Tutup notifikasi"
-                className="shrink-0 text-[#5A6169] hover:text-[#14171A]"
+                className="ketuk-kecil shrink-0 text-[#5A6169] hover:text-[#14171A]"
               >
                 <X className="h-4 w-4" />
               </button>

@@ -414,15 +414,17 @@ export function useTransactionEntryForm({
     }
 
     if (editTx) {
-      const ok = updateTransaction(editTx.id, payload);
-      if (ok) {
-        onSuccess?.({
-          kind,
-          label: subcategory || activeCategoryObj.name,
-          amount,
-          isEdit: true,
-        });
+      const res = updateTransaction(editTx.id, payload, { silentError: true });
+      if (!res.ok) {
+        setError(res.error || 'Gagal menyimpan koreksi transaksi.');
+        return;
       }
+      onSuccess?.({
+        kind,
+        label: subcategory || activeCategoryObj.name,
+        amount,
+        isEdit: true,
+      });
       return;
     }
 

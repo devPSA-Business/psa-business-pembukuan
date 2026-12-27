@@ -17,6 +17,8 @@ interface ToastContextValue {
   toasts: ToastMessage[];
   notify: (text: string, tone?: ToastMessage['tone'], action?: ToastAction) => void;
   dismissToast: (id: string) => void;
+  /** Buang error yang sudah usang, mis. setelah pemulihan data berhasil. */
+  clearErrors: () => void;
 }
 
 const ToastContext = createContext<ToastContextValue | null>(null);
@@ -37,8 +39,18 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const notify = useCallback(
     (text: string, tone: ToastMessage['tone'] = 'success', action?: ToastAction) => {
       const id = generateId('toast');
-      setToasts((prev) => [...prev.slice(-1), { id, text, tone, action }]);
-      const duration = action ? 6000 : tone === 'error' ? 5600 : 3800;
+      setToasts((prev) => {
+        const next = [...prev, { id, text, tone, action }];
+        // Maksimal dua: buang yang bukan error lebih dulu agar error tidak tergusur.
+        while (next.length > 2) {
+          const i = next.findIndex((t) => t.tone !== 'error');
+          next.splice(i >= 0 && i < next.length - 1 ? i : 0, 1);
+        }
+        return next;
+      });
+      // Error global bertahan sampai ditutup manual agar tidak terlewat.
+      if (tone === 'error') return;
+      const duration = action ? 6000 : 3800;
       const timer = window.setTimeout(() => {
         timersRef.current.delete(id);
         setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -48,9 +60,14 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
+  // Error tidak punya timer, jadi cukup dibuang dari daftar.
+  const clearErrors = useCallback(() => {
+    setToasts((prev) => prev.filter((t) => t.tone !== 'error'));
+  }, []);
+
   const value = useMemo(
-    () => ({ toasts, notify, dismissToast }),
-    [toasts, notify, dismissToast]
+    () => ({ toasts, notify, dismissToast, clearErrors }),
+    [toasts, notify, dismissToast, clearErrors]
   );
 
   return <ToastContext.Provider value={value}>{children}</ToastContext.Provider>;
