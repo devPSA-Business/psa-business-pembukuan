@@ -4,6 +4,8 @@ import {
   Contact,
   DebtItem,
   DebtPayment,
+  GoldItem,
+  GoldSale,
   FixedAsset,
   InventoryItem,
   MonthClosure,
@@ -20,6 +22,7 @@ import {
   monthKeyOf,
 } from '../../utils/format';
 import { getStockDeltaForTransaction } from './reducer';
+import { resolveGold } from './gold';
 import { buildStockCorrections, recomputeInventoryStocks } from './stock';
 
 const EPOCH_ISO = '1970-01-01T00:00:00.000Z';
@@ -42,7 +45,8 @@ export type MergeWarningCode =
   | 'tie_conflict'
   | 'stock_corrected'
   | 'blank_book_adopted'
-  | 'sample_data';
+  | 'sample_data'
+  | 'gold_conflict';
 
 export interface MergeWarning {
   code: MergeWarningCode;
@@ -69,6 +73,8 @@ export interface MergePreviewSummary {
   updatedAccounts: number;
   newReconciliations: number;
   updatedClosedMonths: number;
+  newGoldItems: number;
+  newGoldSales: number;
 }
 
 export interface MergeResult {
@@ -176,6 +182,12 @@ function detectClockSkew(incoming: BookkeepingState, nowIso: string): string | n
   }
   for (const r of incoming.reconciliations) inspect(r.createdAt);
   for (const m of incoming.closedMonths) inspect(m.updatedAt);
+
+  for (const g of [...incoming.goldItems, ...incoming.goldSales]) {
+    inspect(g.createdAt);
+    inspect(g.updatedAt);
+    inspect(g.voidedAt);
+  }
 
   return maxFutureIso;
 }
@@ -308,6 +320,23 @@ function mergePayments(
   );
 }
 
+/** Catatan emas tidak bisa diubah, hanya dibatalkan: gabung per id, status batal selalu menang. */
+function mergeGoldRecords<T extends GoldItem | GoldSale>(local: T[], incoming: T[], summary: MergePreviewSummary) {
+  const map = new Map(local.map((r) => [r.id, r]));
+  const added: T[] = [];
+  for (const inc of incoming) {
+    const cur = map.get(inc.id);
+    if (!cur) {
+      map.set(inc.id, inc);
+      added.push(inc);
+    } else if (inc.voided && !cur.voided) {
+      map.set(inc.id, { ...cur, voided: true, voidedAt: inc.voidedAt, updatedAt: inc.updatedAt });
+      summary.syncedVoids++;
+    }
+  }
+  return { merged: byIdAsc(Array.from(map.values())), added };
+}
+
 function warnDuplicateMasterNames(
   items: { id: string; name: string; deletedAt?: string }[],
   label: string,
@@ -351,6 +380,8 @@ function isBlankBook(state: BookkeepingState): boolean {
     state.reconciliations,
     state.closedMonths,
     state.contacts,
+    state.goldItems,
+    state.goldSales,
   ].every((list) => list.length === 0);
 }
 
@@ -391,6 +422,8 @@ export function mergeBackups(
     updatedAccounts: 0,
     newReconciliations: 0,
     updatedClosedMonths: 0,
+    newGoldItems: 0,
+    newGoldSales: 0,
   };
 
   // 0. Deteksi clock skew (jam perangkat pengirim > 10 menit di masa depan).
@@ -889,7 +922,53 @@ export function mergeBackups(
     });
   }
 
+  // 14. Buyback emas.
+  const goldItemMerge = mergeGoldRecords(localInput.goldItems, incomingInput.goldItems, summary);
+  const goldSaleMerge = mergeGoldRecords(localInput.goldSales, incomingInput.goldSales, summary);
+  summary.newGoldItems = goldItemMerge.added.length;
+  summary.newGoldSales = goldSaleMerge.added.length;
+  const { conflictSales } = resolveGold({ goldItems: goldItemMerge.merged, goldSales: goldSaleMerge.merged });
+  if (conflictSales.length > 0) {
+    warnings.push({
+      code: 'gold_conflict',
+      severity: 'warning',
+      title: `${conflictSales.length} penjualan emas bentrok`,
+      detail: `Barang yang sama tercatat terjual dua kali, atau pembeliannya sudah dibatalkan. Penjualan bentrok (${conflictSales
+        .map((s) => `${s.date} ${formatRp(s.amount)}`)
+        .join(', ')}) tidak dihitung. Periksa lalu batalkan yang salah.`,
+    });
+  }
+  const goldAdded = [...goldItemMerge.added, ...goldSaleMerge.added];
+  const goldClosed = goldAdded.filter((r) => closedMonthKeys.has(monthKeyOf(r.date))).length;
+  if (goldClosed > 0) {
+    warnings.push({
+      code: 'closed_month_tx',
+      severity: 'warning',
+      title: `${goldClosed} catatan emas masuk ke bulan tertutup`,
+      detail: 'Catatan tetap disimpan. Buka kembali bulan tersebut dan cek ulang laporannya.',
+    });
+  }
+  const goldBeforeRec = goldAdded.filter((r) => r.date <= (latestRecByAccount.get(r.accountId) ?? '')).length;
+  if (goldBeforeRec > 0) {
+    warnings.push({
+      code: 'reconciliation_affected',
+      severity: 'warning',
+      title: `${goldBeforeRec} catatan emas mendahului cek saldo`,
+      detail: 'Lakukan cek saldo ulang bila perlu.',
+    });
+  }
+  if ([...goldItemMerge.merged, ...goldSaleMerge.merged].some((r) => !validAccIds.has(r.accountId))) {
+    warnings.push({
+      code: 'dangling_ref',
+      severity: 'error',
+      title: 'Catatan emas merujuk ke akun yang tidak ada',
+      detail: 'Penggabungan dibatalkan agar data tidak rusak.',
+    });
+  }
+
   const mergedState: BookkeepingState = {
+    goldItems: goldItemMerge.merged,
+    goldSales: goldSaleMerge.merged,
     businessName: localInput.businessName,
     accounts: mergedAccounts,
     transactions: normalizedTransactions,

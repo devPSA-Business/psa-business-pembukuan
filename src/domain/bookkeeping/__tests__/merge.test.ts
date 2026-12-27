@@ -10,6 +10,8 @@ function baseState(): BookkeepingState {
   return {
     businessName: 'PSA-Business',
     usingSampleData: false,
+    goldItems: [],
+    goldSales: [],
     accounts: [
       {
         id: 'acc_cash',

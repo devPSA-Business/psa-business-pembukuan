@@ -10,6 +10,7 @@ import {
   shiftMonthKey,
   toDateInputValue,
 } from './format';
+import { getGoldCashDeltas, getGoldMonthlyResult, getHeldGoldValue } from '../domain/bookkeeping/gold';
 
 export function getActiveTransactions(transactions: Transaction[]): Transaction[] {
   return transactions.filter((t) => !t.voided);
@@ -34,6 +35,9 @@ export function getAllAccountBalances(state: BookkeepingState): Record<string, n
       if (tx.toAccountId && tx.toAccountId in balances) balances[tx.toAccountId] += tx.amount;
     }
   }
+  for (const [accountId, delta] of getGoldCashDeltas(state)) {
+    if (accountId in balances) balances[accountId] += delta;
+  }
   return balances;
 }
 
@@ -53,7 +57,7 @@ export function getAccountBalance(state: BookkeepingState, accountId: string): n
       if (tx.toAccountId === accountId) balance += tx.amount;
     }
   }
-  return balance;
+  return balance + (getGoldCashDeltas(state).get(accountId) ?? 0);
 }
 
 export function getTotalCash(state: BookkeepingState): number {
@@ -89,6 +93,7 @@ export function getNetWorth(state: BookkeepingState): number {
   return (
     getTotalCash(state) +
     getTotalInventoryValue(state) +
+    getHeldGoldValue(state) +
     getTotalReceivables(state) +
     getTotalFixedAssetsValue(state) -
     getTotalPayables(state)
@@ -122,6 +127,10 @@ export interface MonthlySummary {
   privateDrawings: number;
   transfersTotal: number;
   txCount: number;
+  /** Buyback emas, terpisah dari pemasukan/biaya. */
+  goldSales: number;
+  goldCost: number;
+  goldProfit: number;
   topExpenses: { category: string; amount: number; share: number }[];
   incomeByCategory: { category: string; amount: number }[];
 }
@@ -235,6 +244,7 @@ export function getMonthlySummary(state: BookkeepingState, monthKey: string): Mo
     privateDrawings,
     transfersTotal,
     txCount,
+    ...getGoldMonthlyResult(state, monthKey),
     topExpenses,
     incomeByCategory,
   };

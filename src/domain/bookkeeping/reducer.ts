@@ -20,6 +20,7 @@ import {
 import { getLocalDeviceId } from '../../utils/deviceId';
 import { getAccountBalance } from '../../utils/analytics';
 import { recomputeInventoryStocks } from './stock';
+import { GoldAction, applyGoldAction } from './goldActions';
 import {
   AddDebtInput,
   ReconcileAccountInput,
@@ -155,6 +156,7 @@ function applyStockChanges(
 }
 
 export type BookkeepingAction =
+  | GoldAction
   | { type: 'state/replace'; state: BookkeepingState }
   | { type: 'business/rename'; name: string }
   | { type: 'transaction/add'; input: Omit<Transaction, 'id' | 'createdAt'> }
@@ -206,6 +208,13 @@ export function applyBookkeepingAction(
   const deviceId = getLocalDeviceId();
 
   switch (action.type) {
+    case 'gold/buy':
+    case 'gold/sell':
+    case 'gold/buyAndSell':
+    case 'gold/voidItem':
+    case 'gold/voidSale':
+      return applyGoldAction(state, action, nowIso, deviceId);
+
     case 'state/replace':
       return {
         state: action.state,

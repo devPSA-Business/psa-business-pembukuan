@@ -54,6 +54,8 @@ export function MergePreviewModal({
     summary.newStockMovements +
     summary.newDebts +
     summary.newReconciliations +
+    summary.newGoldItems +
+    summary.newGoldSales +
     summary.syncedVoids +
     masterNew +
     masterUpdated;
@@ -153,6 +155,12 @@ export function MergePreviewModal({
             </div>
           )}
 
+          {summary.newGoldItems + summary.newGoldSales > 0 && (
+            <p className="text-xs text-slate-600">
+              Buyback emas: <strong>+{summary.newGoldItems}</strong> barang,{' '}
+              <strong>+{summary.newGoldSales}</strong> penjualan.
+            </p>
+          )}
           {summary.newReconciliations > 0 && (
             <p className="text-xs text-[#5A6169]">
               Termasuk <strong>+{summary.newReconciliations}</strong> catatan verifikasi / cek saldo.

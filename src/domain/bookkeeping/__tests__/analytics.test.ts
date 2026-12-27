@@ -15,6 +15,8 @@ function makeBaseState(): BookkeepingState {
   return {
     businessName: 'Test Jewelry',
     usingSampleData: false,
+    goldItems: [],
+    goldSales: [],
     accounts: [
       { id: 'acc_cash', name: 'Laci Tunai', type: 'tunai', openingBalance: 1_000_000 },
       { id: 'acc_bank', name: 'BCA Usaha', type: 'bank', openingBalance: 5_000_000 },
