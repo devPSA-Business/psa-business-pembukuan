@@ -6,7 +6,7 @@ import { ConfirmDialog } from './ConfirmDialog';
 
 const box = 'rounded-2xl border border-[#E4E2DA] bg-white p-4 space-y-3';
 const field = 'w-full min-h-11 rounded-xl border border-[#E4E2DA] bg-white px-3 text-base';
-const primary = 'w-full min-h-12 rounded-xl bg-slate-900 font-semibold text-white disabled:opacity-40';
+const primary = 'w-full min-h-12 rounded-xl bg-[#0F5C4D] font-semibold text-white transition-colors hover:bg-[#0B473B] disabled:cursor-not-allowed disabled:opacity-50';
 const link = 'min-h-11 px-2 text-sm font-semibold text-red-700';
 
 const digits = (v: string) => Number(v.replace(/\D/g, ''));
