@@ -31,8 +31,20 @@ export const CATEGORIES_BY_KIND: Record<TransactionKind, CategoryOption[]> = {
     {
       name: 'Penjualan Retail Perhiasan',
       hint: 'Pendapatan dari jualan barang jadi di etalase atau online.',
-      subcategories: ['Cincin', 'Gelang', 'Kalung', 'Anting', 'Liontin / Set', 'Aksesoris Lain'],
-      keywords: ['jual', 'cincin', 'gelang', 'kalung', 'anting', 'liontin', 'retail', 'perak', 'emas', 'pembeli', 'order'],
+      // Nama lama dipertahankan agar catatan lama tetap cocok; tambahkan saja, jangan ganti nama.
+      subcategories: [
+        'Cincin',
+        'Anting',
+        'Gelang',
+        'Gelang Kaki',
+        'Kalung',
+        'Liontin / Set',
+        'Bros',
+        'Full Set',
+        'Couple',
+        'Aksesoris Lain',
+      ],
+      keywords: ['jual', 'cincin', 'gelang', 'kalung', 'anting', 'liontin', 'bros', 'couple', 'retail', 'perak', 'emas', 'pembeli', 'order'],
     },
     {
       name: 'Jasa Perawatan & Peremajaan',
