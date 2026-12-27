@@ -1,3 +1,4 @@
+import { csvText } from '../utils/csv';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { getGoldLedger, getHeldGoldValue } from '../domain/bookkeeping/gold';
 import {
@@ -477,20 +478,20 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
           [
             t.date,
             t.kind,
-            `"${(t.category || '').replace(/"/g, '""')}"`,
-            `"${(t.subcategory || '').replace(/"/g, '""')}"`,
+            csvText(t.category),
+            csvText(t.subcategory),
             t.amount,
-            `"${accountName(t.accountId).replace(/"/g, '""')}"`,
-            t.toAccountId ? `"${accountName(t.toAccountId).replace(/"/g, '""')}"` : '',
-            `"${(t.counterparty || '').replace(/"/g, '""')}"`,
-            `"${(t.reference || '').replace(/"/g, '""')}"`,
-            `"${itemName(t.inventoryItemId).replace(/"/g, '""')}"`,
+            csvText(accountName(t.accountId)),
+            t.toAccountId ? csvText(accountName(t.toAccountId)) : '',
+            csvText(t.counterparty),
+            csvText(t.reference),
+            csvText(itemName(t.inventoryItemId)),
             t.quantity ?? '',
             t.inventoryItemId && t.quantity && t.unitCost !== undefined
               ? t.quantity * t.unitCost
               : '',
-            `"${(t.note || '').replace(/"/g, '""')}"`,
-            t.voided ? `Batal (${(t.voidReason || '').replace(/"/g, '""')})` : 'Aktif',
+            csvText(t.note),
+            t.voided ? csvText(`Batal (${t.voidReason || ''})`) : 'Aktif',
           ].join(',')
         ),
         ...getGoldLedger(current)
@@ -498,9 +499,9 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
           .reverse()
           .map((g) =>
             [
-              g.date, g.amount < 0 ? 'keluar' : 'masuk', `"${g.label}"`, '', Math.abs(g.amount),
-              `"${accountName(g.accountId).replace(/"/g, '""')}"`, '', '', '', '', '', '',
-              `"${g.detail.replace(/"/g, '""')}"`, g.status,
+              g.date, g.amount < 0 ? 'keluar' : 'masuk', csvText(g.label), '', Math.abs(g.amount),
+              csvText(accountName(g.accountId)), '', '', '', '', '', '',
+              csvText(g.detail), g.status,
             ].join(',')
           ),
       ];
