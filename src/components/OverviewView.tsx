@@ -64,7 +64,7 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
   const profitDelta = summary.netProfit - prevSummary.netProfit;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 lg:space-y-6">
       {/* Sample data quiet notice */}
       {state.usingSampleData && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#D9E6E2] bg-[#EDF5F3] px-4 py-3 text-xs text-[#1E3B35]">
@@ -102,8 +102,8 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
       )}
 
       {/* Ringkasan: satu angka utama + dua angka pendamping. Kekayaan bersih ada di Laporan. */}
-      <section className="overflow-hidden rounded-xl border border-[#E4E2DA] bg-white">
-        <div className="p-5 sm:p-6">
+      <section className="overflow-hidden rounded-xl border border-line bg-surface">
+        <div className="p-4 sm:p-6">
           <div className="flex items-center gap-1.5">
             <span className="text-sm font-medium text-[#5A6169]">Uang Siap Pakai</span>
             <InfoHint
