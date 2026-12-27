@@ -1,0 +1,43 @@
+# Uji di HP (sekitar 20 menit)
+
+Alamat: https://devpsa-business.github.io/psa-business-pembukuan/preview/
+
+Data pratinjau **terpisah** dari data asli. Tetap bagikan cadangan dari versi asli sebelum mulai.
+
+Saldo dilihat di **Menu > Kas & Rekening > Laci Tunai**. Semua uang di bawah memakai **Tunai**.
+Kalau angka berbeda: berhenti, screenshot, tulis nomor langkahnya.
+
+## Bagian A: satu HP
+
+| No | Lakukan | Harus terlihat |
+|---|---|---|
+| 1 | Pengaturan > **Mulai Buku Kosong**. Isi Laci Tunai 1.000.000 | Tunai 1.000.000 |
+| 2 | Catat uang masuk 100.000 | 1.100.000 |
+| 3 | Catat uang keluar 30.000 | 1.070.000 |
+| 4 | Riwayat > **Batalkan** pengeluaran 30.000 | 1.100.000; catatannya muncul bila "Tampilkan transaksi dibatalkan" |
+| 5 | Stok: tambah "Cincin Uji" 2 buah. Jual **3** seharga 50.000 | Ditolak, isian tidak hilang |
+| 6 | Ubah jumlah jadi **2**, simpan | 1.150.000; stok 0 |
+| 7 | Tagihan: piutang 100.000, lalu catat pembayaran 40.000 | 1.190.000; sisa 60.000 |
+| 8 | Menu > Beli Emas: beli 1 barang 500.000 | 690.000 |
+| 9 | Jual barang itu 600.000 | 1.290.000 |
+| 10 | Catat uang masuk 10.000 | 1.300.000 |
+| 11 | Pengaturan > **Simpan ke File (JSON)** | File ada di folder Unduhan |
+| 12 | Catat uang masuk 7.000, lalu **Pulihkan & Timpa Total** pakai file langkah 11 | 1.300.000 |
+| 13 | Pengaturan > **Kembalikan data sebelum pemulihan** | 1.307.000 |
+| 14 | Ulangi **Pulihkan & Timpa Total** pakai file langkah 11 | 1.300.000 |
+| 15 | Nyalakan mode pesawat, tutup aplikasi, buka lagi | Terbuka, tetap 1.300.000 |
+
+Selama A, catat juga bila ada tombol tertutup keyboard atau navigasi bawah, atau tulisan terpotong.
+
+## Bagian B: dua HP (matikan mode pesawat)
+
+| No | Lakukan | Harus terlihat |
+|---|---|---|
+| 16 | HP A: **Bagikan Cadangan** ke HP B. HP B (buku pratinjau kosong): **Gabungkan Cadangan** | HP B 1.300.000 |
+| 17 | HP B: uang masuk 5.000, bagikan ke HP A. HP A gabungkan **dua kali** | HP A 1.305.000, tidak berlipat |
+| 18 | HP A: **Arsipkan** piutang tadi. HP B (belum terima file baru): catat pembayaran 10.000 di piutang itu, bagikan. HP A gabungkan | HP A 1.315.000; piutang tetap di Arsip; muncul peringatan |
+
+## Aturan pakai dua HP
+
+- Hitung fisik stok (opname) dan cek saldo: kerjakan di **satu HP saja**. Bila di dua HP, koreksinya terhitung dua kali.
+- Barang tinggal sedikit yang terjual di dua HP bisa membuat stok minus setelah digabung. Ikuti peringatannya dan hitung ulang.
