@@ -229,6 +229,16 @@ export function ReportsView({ tab, onTabChange }: ReportsViewProps) {
                 </div>
               </div>
 
+              {(summary.goldSales > 0 || summary.goldCost > 0) && (
+                <div className="mt-3 rounded-lg border border-[#E4E2DA] px-4 py-3 text-sm">
+                  <p className="font-semibold">Buyback Emas (di luar selisih kas)</p>
+                  <p>Dijual {formatRp(summary.goldSales)}, harga beli {formatRp(summary.goldCost)}</p>
+                  <p className="num-tabular font-semibold">
+                    {summary.goldProfit < 0 ? 'Rugi' : 'Laba'} {formatRp(Math.abs(summary.goldProfit))}
+                  </p>
+                </div>
+              )}
+
               <div className="mt-3 flex items-center justify-between rounded-lg bg-[#F6F6F3] px-4 py-3.5">
                 <div>
                   <span className="block text-sm font-semibold text-[#14171A]">
@@ -370,6 +380,10 @@ export function ReportsView({ tab, onTabChange }: ReportsViewProps) {
                   <span className="num-tabular font-medium">
                     {formatRp(derived.totalFixedAssetsValue)}
                   </span>
+                </li>
+                <li className="flex items-center justify-between py-2.5">
+                  <span className="text-[#5A6169]">Emas Disimpan (Harga Beli)</span>
+                  <span className="num-tabular font-medium">{formatRp(derived.totalGoldValue)}</span>
                 </li>
                 <li className="flex items-center justify-between py-2.5">
                   <span className="text-[#B42318]">Hutang Usaha</span>

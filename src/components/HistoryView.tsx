@@ -1,3 +1,4 @@
+import { GoldHistory } from './GoldHistory';
 import { useMemo, useState } from 'react';
 import { Ban, Download, Lock, Pencil, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useBookkeeping } from '../context/BookkeepingContext';
@@ -235,6 +236,8 @@ export function HistoryView({ onOpenQuickEntry }: HistoryViewProps) {
           </div>
         )}
       </div>
+
+      <GoldHistory />
 
       {/* Ledger list */}
       <div className="overflow-hidden rounded-xl border border-[#E4E2DA] bg-white">

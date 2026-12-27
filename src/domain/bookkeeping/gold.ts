@@ -72,3 +72,32 @@ export function getGoldMonthlyResult(state: GoldState, monthKey: string) {
   }
   return { goldSales: sales, goldCost: cost, goldProfit: sales - cost };
 }
+
+export interface GoldLedgerRow {
+  id: string;
+  date: string;
+  label: 'Beli Emas' | 'Jual Emas';
+  detail: string;
+  /** Positif = uang masuk, negatif = uang keluar. */
+  amount: number;
+  accountId: string;
+  status: 'Aktif' | 'Batal' | 'Bentrok (tidak dihitung)';
+}
+
+/** Pergerakan uang buyback untuk Riwayat dan CSV. */
+export function getGoldLedger(state: GoldState): GoldLedgerRow[] {
+  const names = new Map(state.goldItems.map((i) => [i.id, i.description]));
+  const conflicts = new Set(resolveGold(state).conflictSales.map((s) => s.id));
+  return [
+    ...state.goldItems.map((i): GoldLedgerRow => ({
+      id: i.id, date: i.date, label: 'Beli Emas', detail: i.description,
+      amount: -i.cost, accountId: i.accountId, status: i.voided ? 'Batal' : 'Aktif',
+    })),
+    ...state.goldSales.map((s): GoldLedgerRow => ({
+      id: s.id, date: s.date, label: 'Jual Emas',
+      detail: s.itemIds.map((id) => names.get(id) ?? '?').join(', '),
+      amount: s.amount, accountId: s.accountId,
+      status: s.voided ? 'Batal' : conflicts.has(s.id) ? 'Bentrok (tidak dihitung)' : 'Aktif',
+    })),
+  ].sort((a, b) => b.date.localeCompare(a.date));
+}

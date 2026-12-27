@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { getGoldLedger, getHeldGoldValue } from '../domain/bookkeeping/gold';
 import {
   Account,
   BookkeepingState,
@@ -56,6 +57,7 @@ export interface BookkeepingDerived {
   totalCash: number;
   totalInventoryValue: number;
   totalFixedAssetsValue: number;
+  totalGoldValue: number;
   totalReceivables: number;
   totalPayables: number;
   netWorth: number;
@@ -269,8 +271,10 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
     const totalFixedAssetsValue = getTotalFixedAssetsValue(state);
     const totalReceivables = getTotalReceivables(state);
     const totalPayables = getTotalPayables(state);
+    const totalGoldValue = getHeldGoldValue(state);
     const netWorth =
-      totalCash + totalInventoryValue + totalReceivables + totalFixedAssetsValue - totalPayables;
+      totalCash + totalInventoryValue + totalReceivables + totalFixedAssetsValue - totalPayables +
+      totalGoldValue;
     const reminders = buildBusinessReminders(state);
     const urgentRemindersCount = reminders.filter((r) => r.urgency === 'mendesak').length;
     const lowStockCount = state.inventory.filter(
@@ -288,6 +292,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
       totalReceivables,
       totalPayables,
       netWorth,
+      totalGoldValue,
       reminders,
       urgentRemindersCount,
       lowStockCount,
@@ -488,6 +493,16 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
             t.voided ? `Batal (${(t.voidReason || '').replace(/"/g, '""')})` : 'Aktif',
           ].join(',')
         ),
+        ...getGoldLedger(current)
+          .filter((g) => !monthFilter || monthKeyOf(g.date) === monthFilter)
+          .reverse()
+          .map((g) =>
+            [
+              g.date, g.amount < 0 ? 'keluar' : 'masuk', `"${g.label}"`, '', Math.abs(g.amount),
+              `"${accountName(g.accountId).replace(/"/g, '""')}"`, '', '', '', '', '', '',
+              `"${g.detail.replace(/"/g, '""')}"`, g.status,
+            ].join(',')
+          ),
       ];
 
       const suffix = monthFilter || 'semua';
