@@ -19,11 +19,13 @@ Proyek: PSA-Business, pembukuan toko perhiasan imitasi (2 pemilik, tanpa tim IT)
 ## Aturan uang dan tampilan
 - Buyback Emas tidak masuk `transactions`. Setiap tampilan, ringkasan, atau ekspor uang baru wajib menghitung emas, atau menulis jelas bahwa emas belum termasuk.
 - Teks bebas pada ekspor CSV wajib lewat `csvText()` di `src/utils/csv.ts`.
+- Aksi yang memindahkan uang emas (jual, beli-langsung-jual, batal) wajib dikonfirmasi dengan dialog yang menyebut angkanya.
 - Perubahan tampilan diuji pada lebar 360 px: header, navigasi bawah, dialog, dan notifikasi tidak saling menutupi.
 - "Lulus" hanya untuk yang benar-benar dijalankan. Selain itu tulis "Perlu verifikasi".
 
 ## Sebelum rilis yang menaikkan versi data
 - Pemilik mencadangkan data kedua HP ke luar HP, lalu memperbarui kedua HP pada hari yang sama.
+- Bila rilis bermasalah, perbaiki maju. Kode lama menolak data versi baru: data tidak diubah, tetapi aplikasi terkunci di layar pemulihan. Jangan pilih mulai buku baru di layar itu.
 
 ## Laporan akhir
 Sebutkan yang selesai, cara mengujinya, yang belum diuji, dan risikonya.
