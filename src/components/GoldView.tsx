@@ -4,10 +4,10 @@ import { resolveGold } from '../domain/bookkeeping/gold';
 import { formatRp, toDateInputValue } from '../utils/format';
 import { ConfirmDialog } from './ConfirmDialog';
 
-const box = 'rounded-2xl border border-[#E4E2DA] bg-white p-4 space-y-3';
-const field = 'w-full min-h-11 rounded-xl border border-[#E4E2DA] bg-white px-3 text-base';
-const primary = 'w-full min-h-12 rounded-xl bg-[#0F5C4D] font-semibold text-white transition-colors hover:bg-[#0B473B] disabled:cursor-not-allowed disabled:opacity-50';
-const link = 'min-h-11 px-2 text-sm font-semibold text-red-700';
+const box = 'rounded-2xl border border-line bg-surface p-4 space-y-3';
+const field = 'w-full min-h-11 rounded-xl border border-line bg-surface px-3 text-base';
+const primary = 'w-full min-h-12 rounded-xl bg-accent font-semibold text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50';
+const link = 'min-h-11 px-2 text-sm font-semibold text-negative';
 
 const digits = (v: string) => Number(v.replace(/\D/g, ''));
 const money = (v: string) => (digits(v) ? digits(v).toLocaleString('id-ID') : '');
@@ -31,7 +31,8 @@ export function GoldView() {
   const [sellAccount, setSellAccount] = useState(firstAccount);
   const [amount, setAmount] = useState('');
   const [tab, setTab] = useState<'beli' | 'simpan'>('beli');
-  const [toVoid, setToVoid] = useState<{ kind: 'gold/voidItem' | 'gold/voidSale'; id: string; label: string } | null>(null);
+  const [toVoid, setToVoid] = useState<{ kind: 'gold/voidItem' | 'gold/voidSale'; id: string; description: string } | null>(null);
+  const [showOptional, setShowOptional] = useState(false);
 
   const [pendingSale, setPendingSale] = useState<{ title: string; description: string; run: () => void } | null>(null);
   const accountName = (id: string) => state.accounts.find((a) => a.id === id)?.name ?? '?';
@@ -121,11 +122,12 @@ export function GoldView() {
           <div key={i} className="space-y-2 border-b border-[#E4E2DA] pb-3">
             <label className="block text-sm">Barang<input className={field} required aria-label={`Keterangan barang ${i + 1}`} placeholder="mis. cincin polos" value={row.description} onChange={(e) => setRow(i, { description: e.target.value })} /></label>
             <label className="block text-sm">Harga beli (Rp)<input className={field} required inputMode="numeric" aria-label={`Harga beli barang ${i + 1}`} placeholder="0" value={money(row.cost)} onChange={(e) => setRow(i, { cost: e.target.value })} /></label>
-            <p className="text-xs text-slate-600">Berat dan kadar boleh dikosongkan.</p>
-            <div className="grid grid-cols-2 gap-2">
-              <label className="block text-sm">Berat, gram<input className={field} inputMode="decimal" aria-label={`Berat gram barang ${i + 1}`} placeholder="mis. 2,5" value={row.weight} onChange={(e) => setRow(i, { weight: e.target.value })} /></label>
-              <label className="block text-sm">Kadar<input className={field} aria-label={`Kadar barang ${i + 1}`} placeholder="mis. 8K" value={row.karat} onChange={(e) => setRow(i, { karat: e.target.value })} /></label>
-            </div>
+            {(showOptional || Boolean(row.weight || row.karat)) && (
+              <div className="grid grid-cols-2 gap-2">
+                <label className="block text-sm">Berat, gram<input className={field} inputMode="decimal" aria-label={`Berat gram barang ${i + 1}`} placeholder="mis. 2,5" value={row.weight} onChange={(e) => setRow(i, { weight: e.target.value })} /></label>
+                <label className="block text-sm">Kadar<input className={field} aria-label={`Kadar barang ${i + 1}`} placeholder="mis. 8K" value={row.karat} onChange={(e) => setRow(i, { karat: e.target.value })} /></label>
+              </div>
+            )}
             {rows.length > 1 && (
               <button type="button" className={link} onClick={() => setRows(rows.filter((_, n) => n !== i))}>Hapus baris</button>
             )}
@@ -134,7 +136,19 @@ export function GoldView() {
         <button type="button" className="min-h-11 text-sm font-semibold underline" onClick={() => setRows([...rows, emptyRow])}>Tambah barang</button>
         <label className="block text-sm">Tanggal beli<input type="date" className={field} value={date} onChange={(e) => setDate(e.target.value)} /></label>
         {accountSelect(accountId, setAccountId, 'Dibayar dari')}
-        <label className="block text-sm">Nama penjual (boleh kosong)<input className={field} aria-label="Nama penjual" value={seller} onChange={(e) => setSeller(e.target.value)} /></label>
+        <button
+          type="button"
+          onClick={() => setShowOptional((v) => !v)}
+          aria-expanded={showOptional || Boolean(seller || rows.some((r) => r.weight || r.karat))}
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-accent underline-offset-4 hover:underline"
+        >
+          {showOptional || Boolean(seller || rows.some((r) => r.weight || r.karat))
+            ? 'Sembunyikan detail opsional'
+            : 'Tambah detail opsional (berat, kadar, penjual)'}
+        </button>
+        {(showOptional || Boolean(seller)) && (
+          <label className="block text-sm">Nama penjual (boleh kosong)<input className={field} aria-label="Nama penjual" value={seller} onChange={(e) => setSeller(e.target.value)} /></label>
+        )}
         <label className="flex min-h-11 items-center gap-2 text-sm">
           <input type="checkbox" className="h-5 w-5" checked={direct} onChange={(e) => setDirect(e.target.checked)} />
           Langsung jual ke pengepul
@@ -163,7 +177,19 @@ export function GoldView() {
                 </span>
               </span>
             </label>
-            <button type="button" className={link} onClick={() => setToVoid({ kind: 'gold/voidItem', id: item.id, label: item.description })}>Batalkan</button>
+            <button
+              type="button"
+              className={link}
+              onClick={() =>
+                setToVoid({
+                  kind: 'gold/voidItem',
+                  id: item.id,
+                  description: `${item.description} · ${formatRp(item.cost)} dikembalikan ke ${accountName(item.accountId)}.`,
+                })
+              }
+            >
+              Batalkan
+            </button>
           </div>
         ))}
         {chosen.length > 0 && (
@@ -193,7 +219,19 @@ export function GoldView() {
                 <span className="block text-slate-600">{describe(sale.itemIds)}</span>
                 {conflictSales.includes(sale) && <span className="block font-semibold text-red-700">Bentrok, tidak dihitung. Batalkan yang salah.</span>}
               </div>
-              <button type="button" className={link} onClick={() => setToVoid({ kind: 'gold/voidSale', id: sale.id, label: formatRp(sale.amount) })}>Batalkan</button>
+              <button
+                type="button"
+                className={link}
+                onClick={() =>
+                  setToVoid({
+                    kind: 'gold/voidSale',
+                    id: sale.id,
+                    description: `${describe(sale.itemIds)} · ${formatRp(sale.amount)} dikurangi dari ${accountName(sale.accountId)}.`,
+                  })
+                }
+              >
+                Batalkan
+              </button>
             </div>
           ))}
         </section>
@@ -215,7 +253,7 @@ export function GoldView() {
       <ConfirmDialog
         open={toVoid !== null}
         title={toVoid?.kind === 'gold/voidSale' ? 'Batalkan penjualan?' : 'Batalkan pembelian?'}
-        description={`${toVoid?.label ?? ''}. Saldo kas akan disesuaikan kembali.`}
+        description={toVoid?.description ?? ''}
         confirmLabel="Ya, batalkan"
         cancelLabel="Tidak"
         destructive

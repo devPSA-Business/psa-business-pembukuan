@@ -428,8 +428,8 @@ export function TransactionEntryForm({
           <p className="text-xs font-semibold text-[#14171A]">Detail tambahan (opsional)</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label htmlFor={`${idPrefix}-party`} className="block text-xs font-medium text-[#5A6169]">
-                Pelanggan / Supplier
+              <label htmlFor={`${idPrefix}-party`} className="block text-xs font-medium text-ink-muted">
+                Pelanggan / Pemasok
               </label>
               <input
                 id={`${idPrefix}-party`}
