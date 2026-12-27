@@ -10,6 +10,7 @@ import {
   Package,
   Plus,
   Receipt,
+  Coins,
   Settings,
   Users,
   Wallet,
@@ -24,6 +25,7 @@ import { OverviewView } from './components/OverviewView';
 import { HistoryView } from './components/HistoryView';
 import { RecordView } from './components/RecordView';
 import { AssetsView, AssetTab } from './components/AssetsView';
+import { GoldView } from './components/GoldView';
 import { MenuView } from './components/MenuView';
 import { ReportsView } from './components/ReportsView';
 import { TransactionModal } from './components/TransactionModal';
@@ -100,6 +102,12 @@ const NAV: Record<RealTab, NavItem> = {
     icon: Wrench,
     subtitle: 'Alat kerja dan nilai perolehannya',
   },
+  emas: {
+    id: 'emas',
+    label: 'Buyback Emas',
+    icon: Coins,
+    subtitle: 'Beli dari konsumen, jual ke pengepul',
+  },
   lainnya: {
     id: 'lainnya',
     label: 'Lainnya',
@@ -109,11 +117,11 @@ const NAV: Record<RealTab, NavItem> = {
 };
 
 /** Halaman yang di HP hanya bisa dicapai lewat menu "Lainnya". */
-const INSIDE_MORE: RealTab[] = ['tagihan', 'laporan', 'kontak', 'kas', 'peralatan', 'lainnya'];
+const INSIDE_MORE: RealTab[] = ['tagihan', 'laporan', 'kontak', 'kas', 'peralatan', 'emas', 'lainnya'];
 
 const SIDEBAR_GROUPS: { title: string; ids: RealTab[] }[] = [
   { title: 'Harian', ids: ['beranda', 'riwayat'] },
-  { title: 'Toko', ids: ['stok', 'tagihan', 'kontak'] },
+  { title: 'Toko', ids: ['stok', 'emas', 'tagihan', 'kontak'] },
   { title: 'Keuangan', ids: ['laporan', 'kas', 'peralatan'] },
 ];
 
@@ -468,6 +476,7 @@ function AppShell() {
           )}
           {section && <AssetsView key={section} section={section} />}
           {activeTab === 'laporan' && <ReportsView tab={reportTab} onTabChange={setReportTab} />}
+          {activeTab === 'emas' && <GoldView />}
           {activeTab === 'lainnya' && (
             <MenuView onNavigate={navigate} onOpenSettings={() => setSettingsOpen(true)} />
           )}

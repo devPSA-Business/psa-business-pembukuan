@@ -235,6 +235,7 @@ export type ViewTab =
   | 'kontak'
   | 'kas'
   | 'peralatan'
+  | 'emas'
   /** Nama lama (sebelum menu dipecah). Masih diterima agar pengingat lama tetap berfungsi. */
   | 'aset';
 

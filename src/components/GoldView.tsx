@@ -1,0 +1,184 @@
+import { FormEvent, useState } from 'react';
+import { useBookkeeping } from '../context/BookkeepingContext';
+import { resolveGold } from '../domain/bookkeeping/gold';
+import { formatRp, toDateInputValue } from '../utils/format';
+import { ConfirmDialog } from './ConfirmDialog';
+
+const box = 'rounded-2xl border border-[#E4E2DA] bg-white p-4 space-y-3';
+const field = 'w-full min-h-11 rounded-xl border border-[#E4E2DA] bg-white px-3 text-base';
+const primary = 'w-full min-h-12 rounded-xl bg-slate-900 font-semibold text-white disabled:opacity-40';
+const link = 'min-h-11 px-2 text-sm font-semibold text-red-700';
+
+const digits = (v: string) => Number(v.replace(/\D/g, ''));
+const money = (v: string) => (digits(v) ? digits(v).toLocaleString('id-ID') : '');
+const emptyRow = { description: '', cost: '', weight: '', karat: '' };
+
+export function GoldView() {
+  const { state, dispatch } = useBookkeeping();
+  const { held, validSales, conflictSales } = resolveGold(state);
+  const today = toDateInputValue();
+  const firstAccount = state.accounts[0]?.id ?? '';
+
+  const [rows, setRows] = useState([emptyRow]);
+  const [date, setDate] = useState(today);
+  const [accountId, setAccountId] = useState(firstAccount);
+  const [seller, setSeller] = useState('');
+  const [directAmount, setDirectAmount] = useState('');
+  const [direct, setDirect] = useState(false);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [sellDate, setSellDate] = useState(today);
+  const [sellAccount, setSellAccount] = useState(firstAccount);
+  const [amount, setAmount] = useState('');
+  const [toVoid, setToVoid] = useState<{ kind: 'gold/voidItem' | 'gold/voidSale'; id: string; label: string } | null>(null);
+
+  const chosen = held.filter((i) => picked.includes(i.id));
+  const chosenCost = chosen.reduce((s, i) => s + i.cost, 0);
+  const result = digits(amount) - chosenCost;
+  const describe = (ids: string[]) =>
+    ids.map((id) => state.goldItems.find((i) => i.id === id)?.description ?? '?').join(', ');
+  const setRow = (index: number, patch: Partial<typeof emptyRow>) =>
+    setRows(rows.map((r, i) => (i === index ? { ...r, ...patch } : r)));
+
+  const accountSelect = (value: string, onChange: (v: string) => void, label: string) => (
+    <label className="block text-sm">
+      {label}
+      <select className={field} value={value} onChange={(e) => onChange(e.target.value)}>
+        {state.accounts.map((a) => (
+          <option key={a.id} value={a.id}>{a.name}</option>
+        ))}
+      </select>
+    </label>
+  );
+
+  const submitBuy = (e: FormEvent) => {
+    e.preventDefault();
+    const input = {
+      date,
+      accountId,
+      sellerName: seller,
+      items: rows.map((r) => ({
+        description: r.description,
+        cost: digits(r.cost),
+        weightGram: r.weight.trim() ? Number(r.weight.replace(',', '.')) : undefined,
+        karat: r.karat,
+      })),
+    };
+    const res = dispatch(
+      direct
+        ? { type: 'gold/buyAndSell', input, sale: { accountId, amount: digits(directAmount) } }
+        : { type: 'gold/buy', input }
+    );
+    if (!res.ok) return;
+    setRows([emptyRow]);
+    setSeller('');
+    setDirectAmount('');
+  };
+
+  const submitSale = (e: FormEvent) => {
+    e.preventDefault();
+    const res = dispatch({
+      type: 'gold/sell',
+      input: { date: sellDate, accountId: sellAccount, itemIds: chosen.map((i) => i.id), amount: digits(amount) },
+    });
+    if (!res.ok) return;
+    setPicked([]);
+    setAmount('');
+  };
+
+  return (
+    <div className="space-y-4" data-component-id="gold-view">
+      <form onSubmit={submitBuy} className={box}>
+        <h2 className="font-bold">Beli dari konsumen</h2>
+        {rows.map((row, i) => (
+          <div key={i} className="space-y-2 border-b border-[#E4E2DA] pb-3">
+            <input className={field} required aria-label={`Keterangan barang ${i + 1}`} placeholder="Barang, mis. cincin polos" value={row.description} onChange={(e) => setRow(i, { description: e.target.value })} />
+            <input className={field} required inputMode="numeric" aria-label={`Harga beli barang ${i + 1}`} placeholder="Harga beli (Rp)" value={money(row.cost)} onChange={(e) => setRow(i, { cost: e.target.value })} />
+            <div className="grid grid-cols-2 gap-2">
+              <input className={field} inputMode="decimal" aria-label={`Berat gram barang ${i + 1}`} placeholder="Gram (opsional)" value={row.weight} onChange={(e) => setRow(i, { weight: e.target.value })} />
+              <input className={field} aria-label={`Kadar barang ${i + 1}`} placeholder="Kadar (opsional)" value={row.karat} onChange={(e) => setRow(i, { karat: e.target.value })} />
+            </div>
+            {rows.length > 1 && (
+              <button type="button" className={link} onClick={() => setRows(rows.filter((_, n) => n !== i))}>Hapus baris</button>
+            )}
+          </div>
+        ))}
+        <button type="button" className="min-h-11 text-sm font-semibold underline" onClick={() => setRows([...rows, emptyRow])}>Tambah barang</button>
+        <label className="block text-sm">Tanggal beli<input type="date" className={field} value={date} onChange={(e) => setDate(e.target.value)} /></label>
+        {accountSelect(accountId, setAccountId, direct ? 'Kas bayar dan terima' : 'Dibayar dari')}
+        <input className={field} aria-label="Nama penjual" placeholder="Nama penjual (opsional)" value={seller} onChange={(e) => setSeller(e.target.value)} />
+        <label className="flex min-h-11 items-center gap-2 text-sm">
+          <input type="checkbox" className="h-5 w-5" checked={direct} onChange={(e) => setDirect(e.target.checked)} />
+          Langsung jual ke pengepul
+        </label>
+        {direct && (
+          <input className={field} required inputMode="numeric" aria-label="Uang dari pengepul" placeholder="Uang dari pengepul (Rp)" value={money(directAmount)} onChange={(e) => setDirectAmount(e.target.value)} />
+        )}
+        <p className="text-sm">Total beli: <strong>{formatRp(rows.reduce((s, r) => s + digits(r.cost), 0))}</strong></p>
+        <button className={primary}>{direct ? 'Simpan beli dan jual' : 'Simpan pembelian'}</button>
+      </form>
+
+      <section className={box}>
+        <h2 className="font-bold">Disimpan ({held.length}) · {formatRp(held.reduce((s, i) => s + i.cost, 0))}</h2>
+        {held.length === 0 && <p className="text-sm text-slate-600">Belum ada emas disimpan. Catat pembelian di atas.</p>}
+        {held.map((item) => (
+          <div key={item.id} className="flex items-center gap-2 border-b border-[#E4E2DA] pb-2">
+            <label className="flex min-h-11 flex-1 items-center gap-3 text-sm">
+              <input type="checkbox" className="h-5 w-5 shrink-0" checked={picked.includes(item.id)} onChange={(e) => setPicked(e.target.checked ? [...picked, item.id] : picked.filter((id) => id !== item.id))} />
+              <span className="min-w-0 break-words">
+                <strong>{item.description}</strong> · {formatRp(item.cost)}
+                <span className="block text-slate-600">
+                  {[item.date, item.weightGram && `${item.weightGram} g`, item.karat, item.sellerName].filter(Boolean).join(', ')}
+                </span>
+              </span>
+            </label>
+            <button type="button" className={link} onClick={() => setToVoid({ kind: 'gold/voidItem', id: item.id, label: item.description })}>Batalkan</button>
+          </div>
+        ))}
+        {chosen.length > 0 && (
+          <form onSubmit={submitSale} className="space-y-2 pt-1">
+            <p className="text-sm">{chosen.length} barang dipilih, harga beli {formatRp(chosenCost)}</p>
+            <input className={field} required inputMode="numeric" aria-label="Total uang diterima" placeholder="Total uang diterima (Rp)" value={money(amount)} onChange={(e) => setAmount(e.target.value)} />
+            {digits(amount) > 0 && (
+              <p className={`text-sm font-semibold ${result < 0 ? 'text-red-700' : 'text-emerald-700'}`}>
+                {result < 0 ? 'Rugi' : 'Laba'} {formatRp(Math.abs(result))}
+              </p>
+            )}
+            <label className="block text-sm">Tanggal jual<input type="date" className={field} value={sellDate} onChange={(e) => setSellDate(e.target.value)} /></label>
+            {accountSelect(sellAccount, setSellAccount, 'Uang masuk ke')}
+            <button className={primary}>Jual {chosen.length} barang</button>
+          </form>
+        )}
+      </section>
+
+      {validSales.length + conflictSales.length > 0 && (
+        <section className={box}>
+          <h2 className="font-bold">Penjualan</h2>
+          {[...conflictSales, ...[...validSales].sort((a, b) => b.date.localeCompare(a.date))].map((sale) => (
+            <div key={sale.id} className="flex items-center gap-2 border-b border-[#E4E2DA] pb-2 text-sm">
+              <div className="min-w-0 flex-1 break-words">
+                <strong>{formatRp(sale.amount)}</strong> · {sale.date}
+                <span className="block text-slate-600">{describe(sale.itemIds)}</span>
+                {conflictSales.includes(sale) && <span className="block font-semibold text-red-700">Bentrok, tidak dihitung. Batalkan yang salah.</span>}
+              </div>
+              <button type="button" className={link} onClick={() => setToVoid({ kind: 'gold/voidSale', id: sale.id, label: formatRp(sale.amount) })}>Batalkan</button>
+            </div>
+          ))}
+        </section>
+      )}
+
+      <ConfirmDialog
+        open={toVoid !== null}
+        title={toVoid?.kind === 'gold/voidSale' ? 'Batalkan penjualan?' : 'Batalkan pembelian?'}
+        description={`${toVoid?.label ?? ''}. Saldo kas akan disesuaikan kembali.`}
+        confirmLabel="Ya, batalkan"
+        cancelLabel="Tidak"
+        destructive
+        onCancel={() => setToVoid(null)}
+        onConfirm={() => {
+          if (toVoid) dispatch({ type: toVoid.kind, id: toVoid.id });
+          setToVoid(null);
+        }}
+      />
+    </div>
+  );
+}
