@@ -3,7 +3,7 @@ import { applyGoldAction } from '../domain/bookkeeping/goldActions';
 import { filterGoldLedger, getGoldLedger } from '../domain/bookkeeping/gold';
 import { createSampleState } from '../data/seedData';
 import { BookkeepingState } from '../types/bookkeeping';
-import { getRecentActivity, needsBackupReminder } from './analytics';
+import { getDayCash, getRecentActivity, needsBackupReminder } from './analytics';
 import { toDateInputValue } from './format';
 
 const today = toDateInputValue();
@@ -31,6 +31,13 @@ describe('Beranda dan emas', () => {
     expect(getRecentActivity(state).map((e) => e.source)).toEqual(['emas']);
     const voided = applyGoldAction(state, { type: 'gold/voidItem', id: state.goldItems[0].id }, new Date().toISOString(), 'hp-a').state;
     expect(getRecentActivity(voided)).toEqual([]);
+  });
+});
+
+describe('Uang hari ini', () => {
+  it('menghitung emas terpisah dan mengabaikan hari lain', () => {
+    expect(getDayCash(goldOnlyBook(), today)).toEqual({ masuk: 0, keluar: 0, emas: -500_000 });
+    expect(getDayCash(goldOnlyBook(), '2000-01-01')).toEqual({ masuk: 0, keluar: 0, emas: 0 });
   });
 });
 

@@ -12,7 +12,7 @@ import {
 import { useBookkeeping, useBookkeepingDerived } from '../context/BookkeepingContext';
 import { useLock } from '../context/LockContext';
 import { ViewTab } from '../types/bookkeeping';
-import { formatDateID, toDateInputValue } from '../utils/format';
+import { daysFromToday, formatDateID, toDateInputValue } from '../utils/format';
 import { needsBackupReminder } from '../utils/analytics';
 
 interface MenuViewProps {
@@ -24,13 +24,10 @@ function backupStatusLine(lastBackupAt: string | null, needsBackup: boolean): st
   if (!lastBackupAt) {
     return needsBackup ? 'Belum pernah dicadangkan' : 'Belum ada cadangan';
   }
+  // Selisih hari kalender, bukan kelipatan 24 jam: cadangan semalam bukan "hari ini".
   const day = toDateInputValue(new Date(lastBackupAt));
-  const today = toDateInputValue();
-  if (day === today) return 'Terakhir: hari ini';
-  const ms = Date.now() - new Date(lastBackupAt).getTime();
-  const days = Math.floor(ms / (24 * 60 * 60 * 1000));
+  const days = -daysFromToday(day);
   if (days <= 0) return 'Terakhir: hari ini';
-  if (days === 1) return 'Terakhir: 1 hari lalu';
   if (days < 30) return `Terakhir: ${days} hari lalu`;
   return `Terakhir: ${formatDateID(day)}`;
 }

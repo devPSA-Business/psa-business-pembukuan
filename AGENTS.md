@@ -15,6 +15,7 @@ Proyek: PSA-Business, pembukuan toko perhiasan imitasi (2 pemilik, tanpa tim IT)
 - Transaksi dibatalkan (void), bukan dihapus. Stok tidak boleh minus.
 - Jangan simpan token, kata sandi, atau file cadangan usaha di repo (repo ini publik).
 - Satu perbaikan satu commit, pesan dalam bahasa Indonesia.
+- Pesan commit dan laporan hanya menyebut yang benar-benar ada di diff. Cocokkan dengan `git diff --stat` sebelum commit.
 
 ## Aturan uang dan tampilan
 - Buyback Emas tidak masuk `transactions`. Setiap tampilan, ringkasan, atau ekspor uang baru wajib menghitung emas, atau menulis jelas bahwa emas belum termasuk.

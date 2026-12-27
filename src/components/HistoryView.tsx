@@ -196,7 +196,7 @@ export function HistoryView({ onOpenQuickEntry }: HistoryViewProps) {
                 {formatRp(totals.keluar)}
               </strong>
             </span>
-            {state.goldItems.length > 0 && <span>Belum termasuk Buyback Emas</span>}
+            {state.goldItems.length > 0 && <span>Belum termasuk Beli/Jual Emas</span>}
           </div>
         </div>
 

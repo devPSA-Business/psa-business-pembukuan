@@ -34,6 +34,8 @@ import { OnboardingModal } from './components/OnboardingModal';
 import { LockScreen } from './components/LockScreen';
 import { RecoveryScreen, ReloadScreen } from './components/BlockingScreens';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { needsBackupReminder } from './utils/analytics';
+import { toDateInputValue } from './utils/format';
 import { IS_PREVIEW } from './utils/namespace';
 import { useBackLayer } from './hooks/useBackLayer';
 import { useKeyboardOpen } from './hooks/useKeyboardOpen';
@@ -82,7 +84,7 @@ const NAV: Record<RealTab, NavItem> = {
   },
   kontak: {
     id: 'kontak',
-    label: 'Pelanggan & Supplier',
+    label: 'Pelanggan & Pemasok',
     icon: Users,
     subtitle: 'Buku kontak untuk saran otomatis saat mencatat',
   },
@@ -106,19 +108,19 @@ const NAV: Record<RealTab, NavItem> = {
   },
   emas: {
     id: 'emas',
-    label: 'Buyback Emas',
+    label: 'Beli Emas',
     icon: Coins,
     subtitle: 'Beli dari konsumen, jual ke pengepul',
   },
   lainnya: {
     id: 'lainnya',
-    label: 'Lainnya',
+    label: 'Menu',
     icon: LayoutGrid,
     subtitle: 'Tagihan, laporan, kontak, kas, peralatan, dan pengaturan',
   },
 };
 
-/** Halaman yang di HP hanya bisa dicapai lewat menu "Lainnya". */
+/** Halaman yang di HP hanya bisa dicapai lewat menu "Menu". */
 const INSIDE_MORE: RealTab[] = ['tagihan', 'laporan', 'kontak', 'kas', 'peralatan', 'emas', 'lainnya'];
 
 const SIDEBAR_GROUPS: { title: string; ids: RealTab[] }[] = [
@@ -156,7 +158,7 @@ function initialTab(): RealTab {
 }
 
 function AppShell() {
-  const { state, storageWarning, isFirstRun, exportBackupJSON } = useBookkeeping();
+  const { state, storageWarning, isFirstRun, exportBackupJSON, lastBackupAt } = useBookkeeping();
   const derived = useBookkeepingDerived();
   const keyboardOpen = useKeyboardOpen();
   const { pinEnabled, lockNow } = useLock();
@@ -203,6 +205,8 @@ function AppShell() {
     if (id === 'lainnya') return derived.dueDebtsCount;
     return 0;
   };
+
+  const needsBackup = needsBackupReminder(state, lastBackupAt ? toDateInputValue(new Date(lastBackupAt)) : null);
 
   const navigate = useCallback((tab: ViewTab, subTab?: AppSubTab) => {
     let target: RealTab;
@@ -457,7 +461,7 @@ function AppShell() {
                 className="-mt-3 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-[#0F5C4D] lg:hidden"
               >
                 <ChevronLeft className="h-4 w-4" />
-                {NAV[previousTab].label}
+                {previousTab === 'beranda' || previousTab === 'lainnya' ? NAV[previousTab].label : 'Kembali'}
               </button>
             )}
             <h1 className="text-2xl font-bold tracking-tight text-[#14171A]">
@@ -503,7 +507,8 @@ function AppShell() {
           const item = NAV[id];
           const Icon = item.icon;
           const active = mobileHighlight(id);
-          const count = countForTab(id);
+          // Di HP hanya tagihan jatuh tempo yang berangka; cadangan cukup titik di Beranda.
+          const count = id === 'lainnya' ? derived.dueDebtsCount : 0;
 
           if (id === 'catat') {
             return (
@@ -538,6 +543,11 @@ function AppShell() {
             >
               <span className="relative">
                 <Icon className="h-5 w-5" />
+                {id === 'beranda' && needsBackup && (
+                  <span className="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-warning">
+                    <span className="sr-only">Cadangan perlu dibuat</span>
+                  </span>
+                )}
                 {count > 0 && (
                   <span className="num-tabular absolute -right-3 -top-1.5 min-w-4 rounded-full bg-[#B45309] px-1 text-center text-xs font-semibold leading-4 text-white">
                     {count}
