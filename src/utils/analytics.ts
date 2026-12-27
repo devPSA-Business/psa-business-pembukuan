@@ -10,7 +10,7 @@ import {
   shiftMonthKey,
   toDateInputValue,
 } from './format';
-import { getGoldCashDeltas, getGoldLedger, getGoldMonthlyResult, getHeldGoldValue, GoldLedgerRow } from '../domain/bookkeeping/gold';
+import { getGoldCashDeltas, getGoldLedger, getGoldMonthlyResult, getHeldGoldValue, GoldLedgerRow, resolveGold } from '../domain/bookkeeping/gold';
 
 export function getActiveTransactions(transactions: Transaction[]): Transaction[] {
   return transactions.filter((t) => !t.voided);
@@ -302,7 +302,7 @@ export interface BusinessReminder {
   label: string;
   title: string;
   detail: string;
-  actionView: 'aset' | 'laporan' | 'riwayat' | 'catat';
+  actionView: 'aset' | 'laporan' | 'riwayat' | 'catat' | 'emas';
   actionSubTab?: AppSubTab;
   actionLabel: string;
 }
@@ -312,6 +312,21 @@ export function buildBusinessReminders(state: BookkeepingState): BusinessReminde
   const today = toDateInputValue();
   const prevMonth = shiftMonthKey(monthKeyOf(today), -1);
   const totalCash = getTotalCash(state);
+
+  // Urgent 0: Conflicting gold sales from multi-device merge (excluded from cash & profit)
+  const { conflictSales } = resolveGold(state);
+  if (conflictSales.length > 0) {
+    items.push({
+      id: 'rem_gold_conflict',
+      urgency: 'mendesak',
+      tone: 'danger',
+      label: 'Mendesak · Emas',
+      title: `${conflictSales.length} penjualan emas bentrok (tidak dihitung)`,
+      detail: 'Buka Beli Emas lalu tab Disimpan untuk membatalkan catatan yang salah.',
+      actionView: 'emas',
+      actionLabel: 'Periksa Emas',
+    });
+  }
 
   // Urgent 1: Overdue receivables (active only)
   const overdueRec = state.debts.filter((d) => {

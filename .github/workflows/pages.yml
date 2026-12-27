@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -40,7 +40,8 @@ jobs:
         with:
           ref: preview
           path: pratinjau
-      - if: steps.cek.outputs.ada == 'ya'
+      - id: bangun_pratinjau
+        if: steps.cek.outputs.ada == 'ya'
         continue-on-error: true
         working-directory: pratinjau
         run: |
@@ -49,6 +50,11 @@ jobs:
           npm ci
           npx vite build --mode preview --outDir ../pratinjau-dist
           cp -r ../pratinjau-dist ../dist/preview
+      - if: steps.cek.outputs.ada == 'ya' && steps.bangun_pratinjau.outcome == 'failure'
+        run: |
+          echo "::warning::Build pratinjau (/preview/) gagal. Versi asli tetap diterbitkan."
+          echo "### Peringatan Pratinjau" >> "$GITHUB_STEP_SUMMARY"
+          echo 'Build branch `preview` untuk `/preview/` **gagal**. Periksa log langkah sebelumnya.' >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

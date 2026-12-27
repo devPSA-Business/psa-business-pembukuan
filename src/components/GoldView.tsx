@@ -1,5 +1,5 @@
 import { FormEvent, useState } from 'react';
-import { useBookkeeping } from '../context/BookkeepingContext';
+import { useBookkeeping, useBookkeepingDerived } from '../context/BookkeepingContext';
 import { resolveGold } from '../domain/bookkeeping/gold';
 import { formatRp, toDateInputValue } from '../utils/format';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -15,6 +15,7 @@ const emptyRow = { description: '', cost: '', weight: '', karat: '' };
 
 export function GoldView() {
   const { state, dispatch } = useBookkeeping();
+  const derived = useBookkeepingDerived();
   const { held, validSales, conflictSales } = resolveGold(state);
   const today = toDateInputValue();
   const firstAccount = state.accounts[0]?.id ?? '';
@@ -40,6 +41,10 @@ export function GoldView() {
 
   const chosen = held.filter((i) => picked.includes(i.id));
   const chosenCost = chosen.reduce((s, i) => s + i.cost, 0);
+  const totalBuy = rows.reduce((s, r) => s + digits(r.cost), 0);
+  const buyAccountBalance = accountId ? derived.accountBalances[accountId] ?? 0 : 0;
+  const buyOutflow = direct && directAccount === accountId ? totalBuy - digits(directAmount) : totalBuy;
+  const buyWillGoNegative = buyOutflow > 0 && buyOutflow > buyAccountBalance;
   const result = digits(amount) - chosenCost;
   const describe = (ids: string[]) =>
     ids.map((id) => state.goldItems.find((i) => i.id === id)?.description ?? '?').join(', ');
@@ -157,7 +162,15 @@ export function GoldView() {
           <label className="block text-sm">Uang dari pengepul (Rp)<input className={field} required inputMode="numeric" aria-label="Uang dari pengepul" placeholder="0" value={money(directAmount)} onChange={(e) => setDirectAmount(e.target.value)} /></label>
         )}
         {direct && accountSelect(directAccount, setDirectAccount, 'Uang pengepul masuk ke')}
-        <p className="text-sm">Total beli: <strong>{formatRp(rows.reduce((s, r) => s + digits(r.cost), 0))}</strong></p>
+        <p className="num-tabular text-sm">
+          Total beli: <strong>{formatRp(totalBuy)}</strong>
+        </p>
+        {buyWillGoNegative && (
+          <p className="rounded-lg border border-line bg-surface-muted px-3 py-2 text-xs font-medium text-warning">
+            Saldo {accountName(accountId)} saat ini {formatRp(buyAccountBalance)}. Setelah transaksi ini saldo akan menjadi{' '}
+            <strong className="num-tabular">{formatRp(buyAccountBalance - buyOutflow)}</strong>. Pastikan sumber dana sudah tercatat.
+          </p>
+        )}
         <button className={primary}>{direct ? 'Simpan beli dan jual' : 'Simpan pembelian'}</button>
       </form>
       )}
