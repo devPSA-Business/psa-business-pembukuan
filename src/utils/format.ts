@@ -91,6 +91,22 @@ export function formatDateID(dateStr: string): string {
   return `${d} ${MONTHS_SHORT_ID[m - 1]} ${y}`;
 }
 
+export function formatTimeID(isoStr: string): string {
+  if (!isoStr) return '';
+  const d = new Date(isoStr);
+  if (Number.isNaN(d.getTime())) return '';
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  return `${hh}.${mm}`;
+}
+
+export function formatDateTimeID(isoStr: string): string {
+  if (!isoStr) return '-';
+  const d = new Date(isoStr);
+  if (Number.isNaN(d.getTime())) return '-';
+  return `${formatDateID(toDateInputValue(d))}, ${formatTimeID(isoStr)}`;
+}
+
 export function formatDateShortID(dateStr: string): string {
   if (!dateStr) return '-';
   const [, m, d] = dateStr.split('-').map(Number);

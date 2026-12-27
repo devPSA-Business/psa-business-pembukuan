@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Download, GitMerge, RotateCcw, Share2, Upload, X } from 'lucide-react';
 import { useBookkeeping } from '../context/BookkeepingContext';
 import { useModalA11y } from '../hooks/useModalA11y';
-import { canShareFiles, downloadFile, formatDateID, toDateInputValue } from '../utils/format';
+import { canShareFiles, downloadFile, formatDateID, formatDateTimeID, toDateInputValue } from '../utils/format';
 import { dismissStrayCopy, readStrayCopy } from '../domain/bookkeeping/bookStore';
 import { readBookSizeKB } from '../domain/bookkeeping/storage';
 import { PinSettings } from './PinSettings';
@@ -127,7 +127,7 @@ export function SettingsModal({ open, onClose, onOpenStock }: SettingsModalProps
             </p>
             <p className="mt-1.5 text-xs font-medium text-[#5A6169]">
               {lastBackupAt
-                ? `Cadangan terakhir: ${formatDateID(toDateInputValue(new Date(lastBackupAt)))}`
+                ? `Cadangan terakhir: ${formatDateTimeID(lastBackupAt)}`
                 : 'Belum pernah membuat cadangan di perangkat ini.'}
               {lastMergeAt &&
                 ` · Terakhir digabung: ${formatDateID(toDateInputValue(new Date(lastMergeAt)))}`}

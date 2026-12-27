@@ -12,6 +12,7 @@ import {
 import {
   canShareFiles,
   formatDateID,
+  formatDateTimeID,
   formatMonthID,
   formatRp,
   monthKeyOf,
@@ -85,8 +86,8 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#F3D19E] bg-[#FEF6E7] px-4 py-3.5 text-sm text-[#92400E]">
           <p className="min-w-0 flex-1 leading-relaxed">
             <strong>Data Anda hanya ada di HP ini.</strong>{' '}
-            {lastBackupDay
-              ? `Cadangan terakhir ${formatDateID(lastBackupDay)} pukul ${new Date(lastBackupAt!).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}. Simpan salinan baru supaya aman jika HP hilang atau rusak.`
+            {lastBackupAt
+              ? `Cadangan terakhir ${formatDateTimeID(lastBackupAt)}. Simpan salinan baru supaya aman jika HP hilang atau rusak.`
               : 'Anda belum pernah membuat cadangan. Simpan salinan supaya aman jika HP hilang atau rusak.'}
           </p>
           <button
@@ -119,6 +120,8 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
           )}
           <p className="num-tabular mt-3 border-t border-line pt-3 text-sm text-ink">
             <span className="font-semibold">Hari ini:</span> masuk {formatRp(today.masuk)} · keluar {formatRp(today.keluar)}
+            {today.modal > 0 && ` · modal +${formatRp(today.modal)}`}
+            {today.prive > 0 && ` · pribadi -${formatRp(today.prive)}`}
             {today.emas !== 0 && ` · emas ${today.emas > 0 ? '+' : '-'}${formatRp(Math.abs(today.emas))}`}
           </p>
         </div>
