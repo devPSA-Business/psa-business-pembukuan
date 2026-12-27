@@ -8,6 +8,8 @@ function makeState(): BookkeepingState {
   return {
     businessName: 'PSA-Business',
     usingSampleData: false,
+    goldItems: [],
+    goldSales: [],
     accounts: [
       { id: 'a1', name: 'Laci', type: 'tunai', openingBalance: 1_000_000 },
       { id: 'a2', name: 'BCA', type: 'bank', openingBalance: 2_000_000 },

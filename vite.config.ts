@@ -3,9 +3,19 @@ import react from '@vitejs/plugin-react';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
+import {execSync} from 'node:child_process';
 import {defineConfig, type Plugin} from 'vite';
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
+
+// Kode commit ditampilkan di spanduk pratinjau agar pemilik tahu versi mana yang diuji.
+function commitId(): string {
+  try {
+    return execSync('git rev-parse --short HEAD', {cwd: rootDir}).toString().trim();
+  } catch {
+    return 'tanpa-versi';
+  }
+}
 
 // Membuat sw.js saat build: daftar semua berkas hasil build disimpan di cache
 // agar aplikasi bisa dibuka tanpa internet. Tidak ada pustaka tambahan.
@@ -97,6 +107,7 @@ self.addEventListener('fetch', (event) => {
 export default defineConfig({
   // './' membuat hasil build bisa ditaruh di alamat mana pun (GitHub Pages, subfolder, dll).
   base: './',
+  define: {__COMMIT__: JSON.stringify(commitId())},
   server: {
     host: '0.0.0.0',
     port: 3000,

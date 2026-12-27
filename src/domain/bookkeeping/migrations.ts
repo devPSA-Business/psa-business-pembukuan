@@ -209,7 +209,43 @@ export const contactSchema = z.object({
   deviceId: optionalIso,
 });
 
+const rupiah = z.number().int().positive();
+
+export const goldItemSchema = z.object({
+  id: z.string().min(1),
+  date: dateSchema,
+  description: z.string().min(1),
+  cost: rupiah,
+  accountId: z.string().min(1),
+  weightGram: finitePositive.optional(),
+  karat: z.string().optional(),
+  sellerName: z.string().optional(),
+  sellerPhone: z.string().optional(),
+  note: z.string().optional(),
+  voided: z.boolean().optional(),
+  voidedAt: z.string().optional(),
+  createdAt: z.string().min(1),
+  updatedAt: optionalIso,
+  deviceId: optionalIso,
+});
+
+export const goldSaleSchema = z.object({
+  id: z.string().min(1),
+  date: dateSchema,
+  itemIds: z.array(z.string().min(1)).min(1),
+  amount: rupiah,
+  accountId: z.string().min(1),
+  note: z.string().optional(),
+  voided: z.boolean().optional(),
+  voidedAt: z.string().optional(),
+  createdAt: z.string().min(1),
+  updatedAt: optionalIso,
+  deviceId: optionalIso,
+});
+
 export const bookkeepingStateSchema = z.object({
+  goldItems: z.array(goldItemSchema).default([]),
+  goldSales: z.array(goldSaleSchema).default([]),
   businessName: z.string().min(1).default('PSA-Business'),
   accounts: z.array(accountSchema),
   transactions: z.array(transactionSchema),
@@ -274,6 +310,23 @@ function validateReferentialIntegrity(state: BookkeepingState): string | null {
     }
     if (tx.debtId && !debtMap.has(tx.debtId)) {
       return `Transaksi "${tx.id}" merujuk ke hutang/piutang yang tidak ditemukan ("${tx.debtId}").`;
+    }
+  }
+
+  const dupGold = hasDuplicates(state.goldItems.map((i) => i.id));
+  if (dupGold) return `Ditemukan duplikasi ID barang emas: "${dupGold}".`;
+  const dupSale = hasDuplicates(state.goldSales.map((s) => s.id));
+  if (dupSale) return `Ditemukan duplikasi ID penjualan emas: "${dupSale}".`;
+  const goldIds = new Set(state.goldItems.map((i) => i.id));
+  for (const item of state.goldItems) {
+    if (!accountIds.has(item.accountId)) {
+      return `Barang emas "${item.description}" merujuk ke akun yang tidak ditemukan.`;
+    }
+  }
+  for (const sale of state.goldSales) {
+    if (!accountIds.has(sale.accountId)) return `Penjualan emas "${sale.id}" merujuk ke akun yang tidak ditemukan.`;
+    if (sale.itemIds.some((id) => !goldIds.has(id)) || hasDuplicates(sale.itemIds)) {
+      return `Penjualan emas "${sale.id}" berisi barang yang tidak valid.`;
     }
   }
 
@@ -478,6 +531,10 @@ export function parseAndMigrateBookkeepingData(raw: unknown): ParseMigrationResu
       const m4 = migrateV3ToV4(validatedState);
       validatedState = m4.state;
       warnings.push(...m4.warnings);
+    }
+    // v4 -> v5: hanya menambah daftar emas kosong (sudah diisi default skema).
+    if (detectedVersion < 5) {
+      warnings.push('Data diperbarui otomatis ke format v5 (Buyback Emas).');
     }
   }
 

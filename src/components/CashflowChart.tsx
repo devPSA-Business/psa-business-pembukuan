@@ -23,7 +23,7 @@ export function CashflowChart({ data }: CashflowChartProps) {
             Perbandingan Uang Masuk &amp; Keluar
           </h2>
           <p className="mt-0.5 text-xs text-[#5A6169]">
-            Ketuk atau arahkan kursor ke batang bulan untuk melihat rincian angkanya
+            Ketuk batang bulan untuk rincian. Belum termasuk Buyback Emas.
           </p>
         </div>
         <div className="flex items-center gap-4 text-xs text-[#5A6169]">

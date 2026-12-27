@@ -17,6 +17,8 @@ export function createEmptyState(): BookkeepingState {
     reconciliations: [],
     closedMonths: [],
     contacts: [],
+    goldItems: [],
+    goldSales: [],
     usingSampleData: false,
   };
 }
@@ -41,6 +43,8 @@ export function createSampleState(): BookkeepingState {
 
   return {
     businessName: 'PSA-Business',
+    goldItems: [],
+    goldSales: [],
     usingSampleData: true,
     accounts: [
       {

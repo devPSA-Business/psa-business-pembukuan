@@ -1,4 +1,6 @@
+import { csvText } from '../utils/csv';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { getGoldLedger, getHeldGoldValue } from '../domain/bookkeeping/gold';
 import {
   Account,
   BookkeepingState,
@@ -56,6 +58,7 @@ export interface BookkeepingDerived {
   totalCash: number;
   totalInventoryValue: number;
   totalFixedAssetsValue: number;
+  totalGoldValue: number;
   totalReceivables: number;
   totalPayables: number;
   netWorth: number;
@@ -269,8 +272,10 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
     const totalFixedAssetsValue = getTotalFixedAssetsValue(state);
     const totalReceivables = getTotalReceivables(state);
     const totalPayables = getTotalPayables(state);
+    const totalGoldValue = getHeldGoldValue(state);
     const netWorth =
-      totalCash + totalInventoryValue + totalReceivables + totalFixedAssetsValue - totalPayables;
+      totalCash + totalInventoryValue + totalReceivables + totalFixedAssetsValue - totalPayables +
+      totalGoldValue;
     const reminders = buildBusinessReminders(state);
     const urgentRemindersCount = reminders.filter((r) => r.urgency === 'mendesak').length;
     const lowStockCount = state.inventory.filter(
@@ -288,6 +293,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
       totalReceivables,
       totalPayables,
       netWorth,
+      totalGoldValue,
       reminders,
       urgentRemindersCount,
       lowStockCount,
@@ -472,22 +478,32 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
           [
             t.date,
             t.kind,
-            `"${(t.category || '').replace(/"/g, '""')}"`,
-            `"${(t.subcategory || '').replace(/"/g, '""')}"`,
+            csvText(t.category),
+            csvText(t.subcategory),
             t.amount,
-            `"${accountName(t.accountId).replace(/"/g, '""')}"`,
-            t.toAccountId ? `"${accountName(t.toAccountId).replace(/"/g, '""')}"` : '',
-            `"${(t.counterparty || '').replace(/"/g, '""')}"`,
-            `"${(t.reference || '').replace(/"/g, '""')}"`,
-            `"${itemName(t.inventoryItemId).replace(/"/g, '""')}"`,
+            csvText(accountName(t.accountId)),
+            t.toAccountId ? csvText(accountName(t.toAccountId)) : '',
+            csvText(t.counterparty),
+            csvText(t.reference),
+            csvText(itemName(t.inventoryItemId)),
             t.quantity ?? '',
             t.inventoryItemId && t.quantity && t.unitCost !== undefined
               ? t.quantity * t.unitCost
               : '',
-            `"${(t.note || '').replace(/"/g, '""')}"`,
-            t.voided ? `Batal (${(t.voidReason || '').replace(/"/g, '""')})` : 'Aktif',
+            csvText(t.note),
+            t.voided ? csvText(`Batal (${t.voidReason || ''})`) : 'Aktif',
           ].join(',')
         ),
+        ...getGoldLedger(current)
+          .filter((g) => !monthFilter || monthKeyOf(g.date) === monthFilter)
+          .reverse()
+          .map((g) =>
+            [
+              g.date, g.amount < 0 ? 'keluar' : 'masuk', csvText(g.label), '', Math.abs(g.amount),
+              csvText(accountName(g.accountId)), '', '', '', '', '', '',
+              csvText(g.detail), g.status,
+            ].join(',')
+          ),
       ];
 
       const suffix = monthFilter || 'semua';

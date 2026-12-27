@@ -1,16 +1,35 @@
 import { BookkeepingState } from '../../types/bookkeeping';
+import { resolveGold } from './gold';
 import { parseAndMigrateBookkeepingData } from './migrations';
 
 export interface BackupSummary {
   transactions: number;
+  /** Barang emas yang masih disimpan (belum terjual dan tidak batal). */
+  goldHeld: number;
+  /** Penjualan emas yang sah dan dihitung. */
+  goldSales: number;
+  /** Jumlah catatan emas (barang + penjualan), termasuk yang batal. 0 berarti cadangan tidak memuat emas. */
+  goldNotes: number;
+  /** Tanggal terakhir dari transaksi aktif maupun catatan emas yang dihitung. */
   lastDate: string | null;
 }
 
 export function summarize(state: BookkeepingState): BackupSummary {
   const active = state.transactions.filter((t) => !t.voided);
+  const goldItems = state.goldItems ?? [];
+  const goldSales = state.goldSales ?? [];
+  const gold = resolveGold({ goldItems, goldSales });
+  const dates = [
+    ...active.map((t) => t.date),
+    ...goldItems.filter((i) => !i.voided).map((i) => i.date),
+    ...gold.validSales.map((s) => s.date),
+  ];
   return {
     transactions: active.length,
-    lastDate: active.reduce<string | null>((max, t) => (!max || t.date > max ? t.date : max), null),
+    goldHeld: gold.held.length,
+    goldSales: gold.validSales.length,
+    goldNotes: goldItems.length + goldSales.length,
+    lastDate: dates.reduce<string | null>((max, d) => (!max || d > max ? d : max), null),
   };
 }
 

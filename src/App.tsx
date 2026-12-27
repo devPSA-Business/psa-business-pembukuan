@@ -10,6 +10,7 @@ import {
   Package,
   Plus,
   Receipt,
+  Coins,
   Settings,
   Users,
   Wallet,
@@ -24,6 +25,7 @@ import { OverviewView } from './components/OverviewView';
 import { HistoryView } from './components/HistoryView';
 import { RecordView } from './components/RecordView';
 import { AssetsView, AssetTab } from './components/AssetsView';
+import { GoldView } from './components/GoldView';
 import { MenuView } from './components/MenuView';
 import { ReportsView } from './components/ReportsView';
 import { TransactionModal } from './components/TransactionModal';
@@ -35,6 +37,8 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { IS_PREVIEW } from './utils/namespace';
 import { useBackLayer } from './hooks/useBackLayer';
 import { useKeyboardOpen } from './hooks/useKeyboardOpen';
+
+declare const __COMMIT__: string;
 
 type RealTab = Exclude<ViewTab, 'aset'>;
 
@@ -100,6 +104,12 @@ const NAV: Record<RealTab, NavItem> = {
     icon: Wrench,
     subtitle: 'Alat kerja dan nilai perolehannya',
   },
+  emas: {
+    id: 'emas',
+    label: 'Buyback Emas',
+    icon: Coins,
+    subtitle: 'Beli dari konsumen, jual ke pengepul',
+  },
   lainnya: {
     id: 'lainnya',
     label: 'Lainnya',
@@ -109,11 +119,11 @@ const NAV: Record<RealTab, NavItem> = {
 };
 
 /** Halaman yang di HP hanya bisa dicapai lewat menu "Lainnya". */
-const INSIDE_MORE: RealTab[] = ['tagihan', 'laporan', 'kontak', 'kas', 'peralatan', 'lainnya'];
+const INSIDE_MORE: RealTab[] = ['tagihan', 'laporan', 'kontak', 'kas', 'peralatan', 'emas', 'lainnya'];
 
 const SIDEBAR_GROUPS: { title: string; ids: RealTab[] }[] = [
   { title: 'Harian', ids: ['beranda', 'riwayat'] },
-  { title: 'Toko', ids: ['stok', 'tagihan', 'kontak'] },
+  { title: 'Toko', ids: ['stok', 'emas', 'tagihan', 'kontak'] },
   { title: 'Keuangan', ids: ['laporan', 'kas', 'peralatan'] },
 ];
 
@@ -252,14 +262,20 @@ function AppShell() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [editModalOpen, settingsOpen, isFirstRun, navigate]);
 
-  // Di HP toast berada di atas layar; dialog diberi ruang setinggi toast agar tombol X tidak tertutup.
+  // Di HP toast berada tepat di bawah header; saat dialog terbuka ia naik ke atas layar
+  // dan dialog diberi ruang setinggi toast agar tombol X tidak tertutup (lihat index.css).
+  const headerRef = useRef<HTMLElement>(null);
   const toastRef = useRef<HTMLDivElement>(null);
   const hasToast = toasts.length > 0;
   useEffect(() => {
     const el = toastRef.current;
     if (!el) return;
     const root = document.documentElement;
-    const update = () => root.style.setProperty('--ruang-toast', `${el.offsetTop + el.offsetHeight + 8}px`);
+    const update = () => {
+      const headerBottom = headerRef.current?.getBoundingClientRect().bottom ?? 0;
+      root.style.setProperty('--bawah-header', `${Math.max(0, headerBottom)}px`);
+      root.style.setProperty('--ruang-toast', `${el.offsetHeight + 16}px`);
+    };
     update();
     root.classList.add('ada-toast');
     const observer = new ResizeObserver(update);
@@ -268,6 +284,7 @@ function AppShell() {
       observer.disconnect();
       root.classList.remove('ada-toast');
       root.style.removeProperty('--ruang-toast');
+      root.style.removeProperty('--bawah-header');
     };
   }, [hasToast]);
 
@@ -377,7 +394,7 @@ function AppShell() {
 
       {/* Area utama */}
       <div className={`flex min-w-0 flex-1 flex-col lg:pb-10 ${keyboardOpen ? 'pb-4' : 'pb-28'}`}>
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-[#E4E2DA] bg-[#F6F6F3]/95 px-4 py-3.5 backdrop-blur-sm sm:px-8">
+        <header ref={headerRef} className="sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-[#E4E2DA] bg-[#F6F6F3]/95 px-4 py-3.5 backdrop-blur-sm sm:px-8">
           <div className="flex min-w-0 items-center gap-2 text-sm">
             <span className="shrink-0 font-display font-bold tracking-tight text-[#14171A] lg:font-medium lg:text-[#5A6169]">
               {state.businessName}
@@ -468,6 +485,7 @@ function AppShell() {
           )}
           {section && <AssetsView key={section} section={section} />}
           {activeTab === 'laporan' && <ReportsView tab={reportTab} onTabChange={setReportTab} />}
+          {activeTab === 'emas' && <GoldView />}
           {activeTab === 'lainnya' && (
             <MenuView onNavigate={navigate} onOpenSettings={() => setSettingsOpen(true)} />
           )}
@@ -556,7 +574,7 @@ function AppShell() {
       {toasts.length > 0 && (
         <div
           ref={toastRef}
-          className="fixed right-4 top-[calc(0.5rem+env(safe-area-inset-top))] z-[70] flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2 lg:bottom-6 lg:right-6 lg:top-auto"
+          className="toast-wadah fixed right-4 top-[calc(0.5rem+env(safe-area-inset-top))] z-[70] flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2 lg:bottom-6 lg:right-6 lg:top-auto"
           aria-live="polite"
         >
           {toasts.map((toast) => (
@@ -623,7 +641,7 @@ export default function App() {
       <>
         {IS_PREVIEW && (
           <div className="bg-[#B45309] px-3 py-1.5 text-center text-xs font-bold text-white" role="status">
-            PRATINJAU · data terpisah
+            PRATINJAU · data terpisah · {__COMMIT__}
           </div>
         )}
         <ToastProvider>

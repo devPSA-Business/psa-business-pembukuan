@@ -10,6 +10,7 @@ import {
   shiftMonthKey,
   toDateInputValue,
 } from './format';
+import { getGoldCashDeltas, getGoldLedger, getGoldMonthlyResult, getHeldGoldValue, GoldLedgerRow } from '../domain/bookkeeping/gold';
 
 export function getActiveTransactions(transactions: Transaction[]): Transaction[] {
   return transactions.filter((t) => !t.voided);
@@ -34,6 +35,9 @@ export function getAllAccountBalances(state: BookkeepingState): Record<string, n
       if (tx.toAccountId && tx.toAccountId in balances) balances[tx.toAccountId] += tx.amount;
     }
   }
+  for (const [accountId, delta] of getGoldCashDeltas(state)) {
+    if (accountId in balances) balances[accountId] += delta;
+  }
   return balances;
 }
 
@@ -53,7 +57,7 @@ export function getAccountBalance(state: BookkeepingState, accountId: string): n
       if (tx.toAccountId === accountId) balance += tx.amount;
     }
   }
-  return balance;
+  return balance + (getGoldCashDeltas(state).get(accountId) ?? 0);
 }
 
 export function getTotalCash(state: BookkeepingState): number {
@@ -89,6 +93,7 @@ export function getNetWorth(state: BookkeepingState): number {
   return (
     getTotalCash(state) +
     getTotalInventoryValue(state) +
+    getHeldGoldValue(state) +
     getTotalReceivables(state) +
     getTotalFixedAssetsValue(state) -
     getTotalPayables(state)
@@ -122,6 +127,10 @@ export interface MonthlySummary {
   privateDrawings: number;
   transfersTotal: number;
   txCount: number;
+  /** Buyback emas, terpisah dari pemasukan/biaya. */
+  goldSales: number;
+  goldCost: number;
+  goldProfit: number;
   topExpenses: { category: string; amount: number; share: number }[];
   incomeByCategory: { category: string; amount: number }[];
 }
@@ -235,6 +244,7 @@ export function getMonthlySummary(state: BookkeepingState, monthKey: string): Mo
     privateDrawings,
     transfersTotal,
     txCount,
+    ...getGoldMonthlyResult(state, monthKey),
     topExpenses,
     incomeByCategory,
   };
@@ -545,4 +555,30 @@ export function buildStrategicRecommendations(
   }
 
   return recs;
+}
+
+/** Buku berisi catatan asli (transaksi atau emas) dan cadangan terakhir sudah lewat 3 hari atau belum ada. */
+export function needsBackupReminder(state: BookkeepingState, lastBackupDay: string | null): boolean {
+  if (state.usingSampleData) return false;
+  if (state.transactions.length === 0 && state.goldItems.length === 0) return false;
+  return !lastBackupDay || daysFromToday(lastBackupDay) <= -3;
+}
+
+export type RecentActivity = { date: string; createdAt: string } & (
+  | { source: 'tx'; tx: Transaction }
+  | { source: 'emas'; row: GoldLedgerRow }
+);
+
+/** Catatan terakhir Beranda: transaksi dan uang emas yang dihitung, terbaru di atas. */
+export function getRecentActivity(state: BookkeepingState, limit = 5): RecentActivity[] {
+  return [
+    ...getActiveTransactions(state.transactions).map(
+      (tx): RecentActivity => ({ source: 'tx', tx, date: tx.date, createdAt: tx.createdAt })
+    ),
+    ...getGoldLedger(state)
+      .filter((row) => row.status === 'Aktif')
+      .map((row): RecentActivity => ({ source: 'emas', row, date: row.date, createdAt: row.createdAt })),
+  ]
+    .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
+    .slice(0, limit);
 }

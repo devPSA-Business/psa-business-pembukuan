@@ -1,5 +1,6 @@
 import {
   ChevronRight,
+  Coins,
   FileBarChart2,
   Lock,
   Receipt,
@@ -35,6 +36,13 @@ export function MenuView({ onNavigate, onOpenSettings }: MenuViewProps) {
     {
       title: 'Toko',
       items: [
+        {
+          id: 'emas',
+          label: 'Buyback Emas',
+          desc: 'Beli dari konsumen, simpan, jual ke pengepul',
+          icon: Coins,
+          onClick: () => onNavigate('emas'),
+        },
         {
           id: 'tagihan',
           label: 'Tagihan (Piutang & Hutang)',

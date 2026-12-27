@@ -166,7 +166,43 @@ export interface MonthClosure {
   deviceId?: string;
 }
 
+/** Satu barang emas yang dibeli dari konsumen. Status (disimpan/terjual/batal) diturunkan, tidak disimpan. */
+export interface GoldItem {
+  id: string;
+  date: string; // YYYY-MM-DD tanggal beli
+  description: string;
+  cost: number; // harga beli barang ini (rupiah bulat)
+  accountId: string; // kas yang dipakai membayar
+  weightGram?: number;
+  karat?: string;
+  sellerName?: string;
+  sellerPhone?: string;
+  note?: string;
+  voided?: boolean;
+  voidedAt?: string;
+  createdAt: string;
+  updatedAt?: string;
+  deviceId?: string;
+}
+
+/** Satu penjualan ke pengepul, bisa berisi beberapa barang. */
+export interface GoldSale {
+  id: string;
+  date: string;
+  itemIds: string[];
+  amount: number; // total uang diterima
+  accountId: string; // kas tujuan
+  note?: string;
+  voided?: boolean;
+  voidedAt?: string;
+  createdAt: string;
+  updatedAt?: string;
+  deviceId?: string;
+}
+
 export interface BookkeepingState {
+  goldItems: GoldItem[];
+  goldSales: GoldSale[];
   businessName: string;
   accounts: Account[];
   transactions: Transaction[];
@@ -180,7 +216,7 @@ export interface BookkeepingState {
   usingSampleData: boolean;
 }
 
-export const CURRENT_SCHEMA_VERSION = 4;
+export const CURRENT_SCHEMA_VERSION = 5;
 
 export interface PersistedBookkeepingData {
   schemaVersion: number;
@@ -199,6 +235,7 @@ export type ViewTab =
   | 'kontak'
   | 'kas'
   | 'peralatan'
+  | 'emas'
   /** Nama lama (sebelum menu dipecah). Masih diterima agar pengingat lama tetap berfungsi. */
   | 'aset';
 
