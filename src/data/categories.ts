@@ -31,8 +31,20 @@ export const CATEGORIES_BY_KIND: Record<TransactionKind, CategoryOption[]> = {
     {
       name: 'Penjualan Retail Perhiasan',
       hint: 'Pendapatan dari jualan barang jadi di etalase atau online.',
-      subcategories: ['Cincin', 'Gelang', 'Kalung', 'Anting', 'Liontin / Set', 'Aksesoris Lain'],
-      keywords: ['jual', 'cincin', 'gelang', 'kalung', 'anting', 'liontin', 'retail', 'perak', 'emas', 'pembeli', 'order'],
+      // Nama lama dipertahankan agar catatan lama tetap cocok; tambahkan saja, jangan ganti nama.
+      subcategories: [
+        'Cincin',
+        'Anting',
+        'Gelang',
+        'Gelang Kaki',
+        'Kalung',
+        'Liontin / Set',
+        'Bros',
+        'Full Set',
+        'Couple',
+        'Aksesoris Lain',
+      ],
+      keywords: ['jual', 'cincin', 'gelang', 'kalung', 'anting', 'liontin', 'bros', 'couple', 'retail', 'perak', 'emas', 'pembeli', 'order'],
     },
     {
       name: 'Jasa Perawatan & Peremajaan',
@@ -150,6 +162,16 @@ export const CATEGORIES_BY_KIND: Record<TransactionKind, CategoryOption[]> = {
     },
   ],
 };
+
+/** Penjualan barang: jenisnya harus dipilih sendiri agar tidak salah catat. */
+export function requiresSubcategoryChoice(kind: TransactionKind, category: string): boolean {
+  return kind === 'masuk' && category === 'Penjualan Retail Perhiasan';
+}
+
+export function defaultSubcategory(kind: TransactionKind, category: string): string {
+  if (requiresSubcategoryChoice(kind, category)) return '';
+  return CATEGORIES_BY_KIND[kind].find((c) => c.name === category)?.subcategories[0] ?? '';
+}
 
 export interface CategorySearchHit {
   kind: TransactionKind;

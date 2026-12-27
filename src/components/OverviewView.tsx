@@ -165,7 +165,7 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
           <span className="mr-1 text-xs font-medium text-[#5A6169]">Catat cepat:</span>
           <button
             type="button"
-            onClick={() => onStartRecord({ kind: 'masuk', category: 'Penjualan Retail Perhiasan', subcategory: 'Cincin' })}
+            onClick={() => onStartRecord({ kind: 'masuk', category: 'Penjualan Retail Perhiasan' })}
             className="whitespace-nowrap rounded-lg border border-[#D3D0C5] bg-white px-3.5 py-2.5 text-sm font-medium text-[#14171A] hover:border-[#0F5C4D] hover:text-[#0F5C4D]"
           >
             + Penjualan
