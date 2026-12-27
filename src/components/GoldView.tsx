@@ -25,6 +25,7 @@ export function GoldView() {
   const [seller, setSeller] = useState('');
   const [directAmount, setDirectAmount] = useState('');
   const [direct, setDirect] = useState(false);
+  const [directAccount, setDirectAccount] = useState(firstAccount);
   const [picked, setPicked] = useState<string[]>([]);
   const [sellDate, setSellDate] = useState(today);
   const [sellAccount, setSellAccount] = useState(firstAccount);
@@ -65,7 +66,7 @@ export function GoldView() {
     };
     const res = dispatch(
       direct
-        ? { type: 'gold/buyAndSell', input, sale: { accountId, amount: digits(directAmount) } }
+        ? { type: 'gold/buyAndSell', input, sale: { accountId: directAccount, amount: digits(directAmount) } }
         : { type: 'gold/buy', input }
     );
     if (!res.ok) return;
@@ -104,7 +105,7 @@ export function GoldView() {
         ))}
         <button type="button" className="min-h-11 text-sm font-semibold underline" onClick={() => setRows([...rows, emptyRow])}>Tambah barang</button>
         <label className="block text-sm">Tanggal beli<input type="date" className={field} value={date} onChange={(e) => setDate(e.target.value)} /></label>
-        {accountSelect(accountId, setAccountId, direct ? 'Kas bayar dan terima' : 'Dibayar dari')}
+        {accountSelect(accountId, setAccountId, 'Dibayar dari')}
         <input className={field} aria-label="Nama penjual" placeholder="Nama penjual (opsional)" value={seller} onChange={(e) => setSeller(e.target.value)} />
         <label className="flex min-h-11 items-center gap-2 text-sm">
           <input type="checkbox" className="h-5 w-5" checked={direct} onChange={(e) => setDirect(e.target.checked)} />
@@ -113,6 +114,7 @@ export function GoldView() {
         {direct && (
           <input className={field} required inputMode="numeric" aria-label="Uang dari pengepul" placeholder="Uang dari pengepul (Rp)" value={money(directAmount)} onChange={(e) => setDirectAmount(e.target.value)} />
         )}
+        {direct && accountSelect(directAccount, setDirectAccount, 'Uang pengepul masuk ke')}
         <p className="text-sm">Total beli: <strong>{formatRp(rows.reduce((s, r) => s + digits(r.cost), 0))}</strong></p>
         <button className={primary}>{direct ? 'Simpan beli dan jual' : 'Simpan pembelian'}</button>
       </form>
