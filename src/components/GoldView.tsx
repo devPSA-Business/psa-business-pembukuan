@@ -111,9 +111,10 @@ export function GoldView() {
           <div key={i} className="space-y-2 border-b border-[#E4E2DA] pb-3">
             <input className={field} required aria-label={`Keterangan barang ${i + 1}`} placeholder="Barang, mis. cincin polos" value={row.description} onChange={(e) => setRow(i, { description: e.target.value })} />
             <input className={field} required inputMode="numeric" aria-label={`Harga beli barang ${i + 1}`} placeholder="Harga beli (Rp)" value={money(row.cost)} onChange={(e) => setRow(i, { cost: e.target.value })} />
+            <p className="text-xs text-slate-600">Berat dan kadar boleh dikosongkan.</p>
             <div className="grid grid-cols-2 gap-2">
-              <input className={field} inputMode="decimal" aria-label={`Berat gram barang ${i + 1}`} placeholder="Gram (opsional)" value={row.weight} onChange={(e) => setRow(i, { weight: e.target.value })} />
-              <input className={field} aria-label={`Kadar barang ${i + 1}`} placeholder="Kadar (opsional)" value={row.karat} onChange={(e) => setRow(i, { karat: e.target.value })} />
+              <input className={field} inputMode="decimal" aria-label={`Berat gram barang ${i + 1}`} placeholder="Gram" value={row.weight} onChange={(e) => setRow(i, { weight: e.target.value })} />
+              <input className={field} aria-label={`Kadar barang ${i + 1}`} placeholder="Kadar" value={row.karat} onChange={(e) => setRow(i, { karat: e.target.value })} />
             </div>
             {rows.length > 1 && (
               <button type="button" className={link} onClick={() => setRows(rows.filter((_, n) => n !== i))}>Hapus baris</button>
