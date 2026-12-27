@@ -103,3 +103,24 @@ export function getGoldLedger(state: GoldState): GoldLedgerRow[] {
     })),
   ].sort((a, b) => b.date.localeCompare(a.date));
 }
+
+export interface GoldFilter {
+  query: string;
+  accountId: string;
+  kind: string;
+  showVoided: boolean;
+  matchesDate: (date: string) => boolean;
+  accountName: (id: string) => string;
+}
+
+/** Filter Riwayat yang sama untuk uang emas: periode, jenis, akun, batal, dan pencarian. */
+export function filterGoldLedger(rows: GoldLedgerRow[], f: GoldFilter): GoldLedgerRow[] {
+  const q = f.query.trim().toLowerCase();
+  return rows.filter((r) => {
+    if (!f.showVoided && r.status === 'Batal') return false;
+    if (f.kind !== 'semua' && f.kind !== (r.amount < 0 ? 'keluar' : 'masuk')) return false;
+    if (f.accountId !== 'semua' && r.accountId !== f.accountId) return false;
+    if (!f.matchesDate(r.date)) return false;
+    return !q || `${r.label} ${r.detail} ${f.accountName(r.accountId)}`.toLowerCase().includes(q);
+  });
+}
