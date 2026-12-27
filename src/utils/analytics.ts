@@ -10,7 +10,7 @@ import {
   shiftMonthKey,
   toDateInputValue,
 } from './format';
-import { getGoldCashDeltas, getGoldMonthlyResult, getHeldGoldValue } from '../domain/bookkeeping/gold';
+import { getGoldCashDeltas, getGoldLedger, getGoldMonthlyResult, getHeldGoldValue, GoldLedgerRow } from '../domain/bookkeeping/gold';
 
 export function getActiveTransactions(transactions: Transaction[]): Transaction[] {
   return transactions.filter((t) => !t.voided);
@@ -562,4 +562,23 @@ export function needsBackupReminder(state: BookkeepingState, lastBackupDay: stri
   if (state.usingSampleData) return false;
   if (state.transactions.length === 0 && state.goldItems.length === 0) return false;
   return !lastBackupDay || daysFromToday(lastBackupDay) <= -3;
+}
+
+export type RecentActivity = { date: string; createdAt: string } & (
+  | { source: 'tx'; tx: Transaction }
+  | { source: 'emas'; row: GoldLedgerRow }
+);
+
+/** Catatan terakhir Beranda: transaksi dan uang emas yang dihitung, terbaru di atas. */
+export function getRecentActivity(state: BookkeepingState, limit = 5): RecentActivity[] {
+  return [
+    ...getActiveTransactions(state.transactions).map(
+      (tx): RecentActivity => ({ source: 'tx', tx, date: tx.date, createdAt: tx.createdAt })
+    ),
+    ...getGoldLedger(state)
+      .filter((row) => row.status === 'Aktif')
+      .map((row): RecentActivity => ({ source: 'emas', row, date: row.date, createdAt: row.createdAt })),
+  ]
+    .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
+    .slice(0, limit);
 }

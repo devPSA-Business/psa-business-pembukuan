@@ -6,6 +6,7 @@ import {
   getMonthlySummary,
   getRecentCashflowSeries,
   needsBackupReminder,
+  getRecentActivity,
 } from '../utils/analytics';
 import {
   canShareFiles,
@@ -37,17 +38,12 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
   const needsBackup = needsBackupReminder(state, lastBackupDay);
   const canShare = canShareFiles();
 
-  const { summary, prevSummary, series, recentTx } = useMemo(
+  const { summary, prevSummary, series, recent } = useMemo(
     () => ({
       summary: getMonthlySummary(state, thisMonth),
       prevSummary: getMonthlySummary(state, prevMonth),
       series: getRecentCashflowSeries(state, 6, thisMonth),
-      recentTx: [...state.transactions]
-        .filter((t) => !t.voided)
-        .sort((a, b) =>
-          a.date === b.date ? b.createdAt.localeCompare(a.createdAt) : b.date.localeCompare(a.date)
-        )
-        .slice(0, 5),
+      recent: getRecentActivity(state),
     }),
     [state, thisMonth, prevMonth]
   );
@@ -124,7 +120,7 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
               </span>
               <InfoHint
                 title="Selisih Kas Bulan Ini"
-                description="Uang masuk usaha dikurangi uang keluar usaha bulan ini (tidak termasuk modal pribadi, ambil pribadi, atau pindah akun). Belanja stok ikut mengurangi, jadi bulan restok besar bisa tampak minus padahal barangnya masih ada di rak."
+                description="Uang masuk usaha dikurangi uang keluar usaha bulan ini (tidak termasuk modal pribadi, ambil pribadi, pindah akun, atau Buyback Emas). Belanja stok ikut mengurangi, jadi bulan restok besar bisa tampak minus padahal barangnya masih ada di rak."
               />
             </div>
             <p
@@ -173,6 +169,13 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
             className="whitespace-nowrap rounded-lg border border-[#D3D0C5] bg-white px-3.5 py-2.5 text-sm font-medium text-[#14171A] hover:border-[#0F5C4D] hover:text-[#0F5C4D]"
           >
             + Jasa Perawatan
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('emas')}
+            className="whitespace-nowrap rounded-lg border border-[#D3D0C5] bg-white px-3.5 py-2.5 text-sm font-medium text-[#14171A] hover:border-[#0F5C4D] hover:text-[#0F5C4D]"
+          >
+            + Beli Emas
           </button>
           <button
             type="button"
@@ -309,9 +312,9 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
               </button>
             </div>
 
-            {recentTx.length === 0 ? (
+            {recent.length === 0 ? (
               <div className="py-8 text-center">
-                <p className="text-sm text-[#5A6169]">Belum ada transaksi.</p>
+                <p className="text-sm text-[#5A6169]">Belum ada catatan.</p>
                 <button
                   type="button"
                   onClick={() => onStartRecord({ kind: 'masuk' })}
@@ -323,7 +326,25 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
               </div>
             ) : (
               <ul className="divide-y divide-[#E4E2DA]">
-                {recentTx.map((tx) => {
+                {recent.map((entry) => {
+                  if (entry.source === 'emas') {
+                    const row = entry.row;
+                    return (
+                      <li key={row.id} className="flex items-start justify-between gap-4 py-3 last:pb-0">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium text-[#14171A]">{row.detail}</p>
+                          <p className="mt-0.5 truncate text-xs text-[#5A6169]">
+                            {formatDateID(row.date)} · {row.label} · {accountName(row.accountId)}
+                          </p>
+                        </div>
+                        <p className={`num-tabular shrink-0 text-sm font-semibold ${row.amount > 0 ? 'text-[#157347]' : 'text-[#14171A]'}`}>
+                          {row.amount > 0 ? '+' : '-'}
+                          {formatRp(Math.abs(row.amount))}
+                        </p>
+                      </li>
+                    );
+                  }
+                  const tx = entry.tx;
                   const isPositive = tx.kind === 'masuk' || tx.kind === 'modal';
                   const isNeutral = tx.kind === 'transfer';
                   return (
