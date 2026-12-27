@@ -124,7 +124,7 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
                 : 'text-[#5A6169] hover:text-[#14171A]'
             }`}
           >
-            Hutang Usaha ({openHutang.length})
+            Utang Usaha ({openHutang.length})
           </button>
           <button
             type="button"
@@ -165,7 +165,7 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
           className="inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg bg-[#0F5C4D] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#0B473B]"
         >
           <Plus className="h-4 w-4" />
-          Catat {tab === 'hutang' ? 'Hutang Usaha' : 'Piutang / Hutang'}
+          Catat {tab === 'hutang' ? 'Utang Usaha' : 'Piutang / Utang'}
         </button>
       </div>
 
@@ -176,7 +176,7 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
               {tab === 'piutang'
                 ? 'Tidak ada pelanggan yang masih menunggak'
                 : tab === 'hutang'
-                  ? 'Tidak ada hutang usaha yang belum dibayar'
+                  ? 'Tidak ada utang usaha yang belum dibayar'
                   : tab === 'lunas'
                     ? 'Belum ada riwayat tagihan yang lunas'
                     : 'Belum ada catatan yang diarsipkan'}
@@ -221,7 +221,7 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
                 <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-medium text-[#5A6169]">
-                      {debt.direction === 'piutang' ? 'Piutang Pelanggan' : 'Hutang Usaha'} ·{' '}
+                      {debt.direction === 'piutang' ? 'Piutang Pelanggan' : 'Utang Usaha'} ·{' '}
                       <span className={`font-semibold ${statusTone}`}>{statusText}</span>
                       {debt.reference ? ` · ${debt.reference}` : ''}
                     </p>
@@ -376,7 +376,7 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
         onConfirm={() => {
           if (actionTarget) {
             if (actionTarget.mode === 'archive') {
-              cancelDebt(actionTarget.debt.id, 'Diarsipkan dari daftar hutang/piutang');
+              cancelDebt(actionTarget.debt.id, 'Diarsipkan dari daftar utang/piutang');
             } else {
               deleteDebt(actionTarget.debt.id);
             }

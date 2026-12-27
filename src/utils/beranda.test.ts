@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyGoldAction } from '../domain/bookkeeping/goldActions';
+import { filterGoldLedger, getGoldLedger } from '../domain/bookkeeping/gold';
 import { createSampleState } from '../data/seedData';
 import { BookkeepingState } from '../types/bookkeeping';
 import { getRecentActivity, needsBackupReminder } from './analytics';
@@ -30,5 +31,16 @@ describe('Beranda dan emas', () => {
     expect(getRecentActivity(state).map((e) => e.source)).toEqual(['emas']);
     const voided = applyGoldAction(state, { type: 'gold/voidItem', id: state.goldItems[0].id }, new Date().toISOString(), 'hp-a').state;
     expect(getRecentActivity(voided)).toEqual([]);
+  });
+});
+
+describe('Filter Riwayat untuk emas', () => {
+  it('mengikuti periode, jenis, dan pencarian', () => {
+    const rows = getGoldLedger(goldOnlyBook());
+    const base = { query: '', accountId: 'semua', kind: 'semua', showVoided: false, matchesDate: () => true, accountName: () => '' };
+    expect(filterGoldLedger(rows, base)).toHaveLength(1);
+    expect(filterGoldLedger(rows, { ...base, kind: 'masuk' })).toHaveLength(0);
+    expect(filterGoldLedger(rows, { ...base, query: 'CINCIN' })).toHaveLength(1);
+    expect(filterGoldLedger(rows, { ...base, matchesDate: () => false })).toHaveLength(0);
   });
 });

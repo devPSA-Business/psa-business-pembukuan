@@ -87,7 +87,7 @@ export function validateTransactionInput(
       if (input.kind !== existing.kind) {
         return {
           ok: false,
-          error: 'Jenis transaksi yang terhubung dengan hutang/piutang tidak dapat diubah.',
+          error: 'Jenis transaksi yang terhubung dengan utang/piutang tidak dapat diubah.',
         };
       }
       const debt = state.debts.find((d) => d.id === existing.debtId);
@@ -99,7 +99,7 @@ export function validateTransactionInput(
         if (otherPaid + input.amount > debt.totalAmount) {
           return {
             ok: false,
-            error: `Nominal melebihi sisa tagihan hutang/piutang terkait (maks. Rp ${(debt.totalAmount - otherPaid).toLocaleString('id-ID')}).`,
+            error: `Nominal melebihi sisa tagihan utang/piutang terkait (maks. Rp ${(debt.totalAmount - otherPaid).toLocaleString('id-ID')}).`,
           };
         }
       }
@@ -183,10 +183,10 @@ export function validateDebtPayment(
 ): ValidationResult {
   const debt = state.debts.find((d) => d.id === input.debtId);
   if (!debt) {
-    return { ok: false, error: 'Catatan hutang/piutang tidak ditemukan.' };
+    return { ok: false, error: 'Catatan utang/piutang tidak ditemukan.' };
   }
   if (!isDebtActive(debt)) {
-    return { ok: false, error: 'Catatan hutang/piutang ini sudah dibatalkan/diarsipkan.' };
+    return { ok: false, error: 'Catatan utang/piutang ini sudah dibatalkan/diarsipkan.' };
   }
   if (!isValidCalendarDate(input.date)) {
     return { ok: false, error: 'Tanggal pembayaran tidak valid.' };

@@ -77,7 +77,7 @@ export function DebtFormModal({
     >
       <div ref={modalRef} tabIndex={-1} className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-[#E4E2DA] bg-white shadow-2xl outline-none sm:rounded-xl">
         <div className="flex items-center justify-between border-b border-[#E4E2DA] px-6 py-4">
-          <h3 className="text-base font-semibold text-[#14171A]">Catat Piutang / Hutang Usaha</h3>
+          <h3 className="text-base font-semibold text-[#14171A]">Catat Piutang / Utang Usaha</h3>
           <button
             type="button"
             onClick={onClose}
@@ -98,7 +98,7 @@ export function DebtFormModal({
                   : 'text-[#5A6169] hover:text-[#14171A]'
               }`}
             >
-              Orang Berhutang ke Saya
+              Orang Berutang ke Saya
             </button>
             <button
               type="button"
@@ -109,7 +109,7 @@ export function DebtFormModal({
                   : 'text-[#5A6169] hover:text-[#14171A]'
               }`}
             >
-              Saya Berhutang (Tagihan)
+              Saya Berutang (Tagihan)
             </button>
           </div>
 

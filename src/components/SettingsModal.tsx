@@ -284,7 +284,7 @@ export function SettingsModal({ open, onClose, onOpenStock }: SettingsModalProps
       <ConfirmDialog
         open={showResetConfirm}
         title="Mulai Buku Kosong?"
-        description="Seluruh transaksi, hutang, stok, dan peralatan akan dikosongkan. Unduh cadangan JSON dulu jika ada data penting."
+        description="Seluruh transaksi, utang, stok, dan peralatan akan dikosongkan. Unduh cadangan JSON dulu jika ada data penting."
         confirmLabel="Ya, Kosongkan"
         destructive
         onConfirm={() => {

@@ -1,11 +1,12 @@
 import { useBookkeeping } from '../context/BookkeepingContext';
-import { getGoldLedger } from '../domain/bookkeeping/gold';
+import { filterGoldLedger, getGoldLedger, GoldFilter } from '../domain/bookkeeping/gold';
 import { formatRp } from '../utils/format';
 
-/** Uang buyback di Riwayat (tidak ikut filter; diubah lewat menu Buyback Emas). */
-export function GoldHistory() {
+/** Uang buyback di Riwayat (ikut filter; diubah lewat menu Buyback Emas). */
+export function GoldHistory(filter: Omit<GoldFilter, 'accountName'>) {
   const { state } = useBookkeeping();
-  const rows = getGoldLedger(state);
+  const accountName = (id: string) => state.accounts.find((a) => a.id === id)?.name ?? '';
+  const rows = filterGoldLedger(getGoldLedger(state), { ...filter, accountName });
   if (rows.length === 0) return null;
   return (
     <details className="rounded-xl border border-[#E4E2DA] bg-white px-4">

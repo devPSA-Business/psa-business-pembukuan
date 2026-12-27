@@ -117,7 +117,7 @@ export function TransactionEntryForm({
     <form onSubmit={form.handleSubmit} className={compact ? 'space-y-5' : 'space-y-6'}>
       {form.isDebtLinked && (
         <p className="rounded-lg bg-[#EDF5F3] px-3.5 py-2.5 text-xs font-medium text-[#1E3B35]">
-          Transaksi ini terhubung hutang/piutang. Perubahan nominal otomatis disinkronkan.
+          Transaksi ini terhubung utang/piutang. Perubahan nominal otomatis disinkronkan.
         </p>
       )}
 

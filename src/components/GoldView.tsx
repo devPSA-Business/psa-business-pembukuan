@@ -30,6 +30,7 @@ export function GoldView() {
   const [sellDate, setSellDate] = useState(today);
   const [sellAccount, setSellAccount] = useState(firstAccount);
   const [amount, setAmount] = useState('');
+  const [tab, setTab] = useState<'beli' | 'simpan'>('beli');
   const [toVoid, setToVoid] = useState<{ kind: 'gold/voidItem' | 'gold/voidSale'; id: string; label: string } | null>(null);
 
   const [pendingSale, setPendingSale] = useState<{ title: string; description: string; run: () => void } | null>(null);
@@ -105,16 +106,25 @@ export function GoldView() {
 
   return (
     <div className="space-y-4" data-component-id="gold-view">
+      <div role="tablist" className="grid grid-cols-2 gap-1 rounded-xl bg-[#F0EFE9] p-1">
+        {([['beli', 'Beli'], ['simpan', `Disimpan (${held.length})`]] as const).map(([id, label]) => (
+          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`min-h-11 rounded-lg text-sm font-semibold ${tab === id ? 'bg-white text-[#0F5C4D] shadow-sm' : 'text-[#5A6169]'}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'beli' && (
       <form onSubmit={submitBuy} className={box}>
         <h2 className="font-bold">Beli dari konsumen</h2>
         {rows.map((row, i) => (
           <div key={i} className="space-y-2 border-b border-[#E4E2DA] pb-3">
-            <input className={field} required aria-label={`Keterangan barang ${i + 1}`} placeholder="Barang, mis. cincin polos" value={row.description} onChange={(e) => setRow(i, { description: e.target.value })} />
-            <input className={field} required inputMode="numeric" aria-label={`Harga beli barang ${i + 1}`} placeholder="Harga beli (Rp)" value={money(row.cost)} onChange={(e) => setRow(i, { cost: e.target.value })} />
+            <label className="block text-sm">Barang<input className={field} required aria-label={`Keterangan barang ${i + 1}`} placeholder="mis. cincin polos" value={row.description} onChange={(e) => setRow(i, { description: e.target.value })} /></label>
+            <label className="block text-sm">Harga beli (Rp)<input className={field} required inputMode="numeric" aria-label={`Harga beli barang ${i + 1}`} placeholder="0" value={money(row.cost)} onChange={(e) => setRow(i, { cost: e.target.value })} /></label>
             <p className="text-xs text-slate-600">Berat dan kadar boleh dikosongkan.</p>
             <div className="grid grid-cols-2 gap-2">
-              <input className={field} inputMode="decimal" aria-label={`Berat gram barang ${i + 1}`} placeholder="Gram" value={row.weight} onChange={(e) => setRow(i, { weight: e.target.value })} />
-              <input className={field} aria-label={`Kadar barang ${i + 1}`} placeholder="Kadar" value={row.karat} onChange={(e) => setRow(i, { karat: e.target.value })} />
+              <label className="block text-sm">Berat, gram<input className={field} inputMode="decimal" aria-label={`Berat gram barang ${i + 1}`} placeholder="mis. 2,5" value={row.weight} onChange={(e) => setRow(i, { weight: e.target.value })} /></label>
+              <label className="block text-sm">Kadar<input className={field} aria-label={`Kadar barang ${i + 1}`} placeholder="mis. 8K" value={row.karat} onChange={(e) => setRow(i, { karat: e.target.value })} /></label>
             </div>
             {rows.length > 1 && (
               <button type="button" className={link} onClick={() => setRows(rows.filter((_, n) => n !== i))}>Hapus baris</button>
@@ -124,22 +134,24 @@ export function GoldView() {
         <button type="button" className="min-h-11 text-sm font-semibold underline" onClick={() => setRows([...rows, emptyRow])}>Tambah barang</button>
         <label className="block text-sm">Tanggal beli<input type="date" className={field} value={date} onChange={(e) => setDate(e.target.value)} /></label>
         {accountSelect(accountId, setAccountId, 'Dibayar dari')}
-        <input className={field} aria-label="Nama penjual" placeholder="Nama penjual (opsional)" value={seller} onChange={(e) => setSeller(e.target.value)} />
+        <label className="block text-sm">Nama penjual (boleh kosong)<input className={field} aria-label="Nama penjual" value={seller} onChange={(e) => setSeller(e.target.value)} /></label>
         <label className="flex min-h-11 items-center gap-2 text-sm">
           <input type="checkbox" className="h-5 w-5" checked={direct} onChange={(e) => setDirect(e.target.checked)} />
           Langsung jual ke pengepul
         </label>
         {direct && (
-          <input className={field} required inputMode="numeric" aria-label="Uang dari pengepul" placeholder="Uang dari pengepul (Rp)" value={money(directAmount)} onChange={(e) => setDirectAmount(e.target.value)} />
+          <label className="block text-sm">Uang dari pengepul (Rp)<input className={field} required inputMode="numeric" aria-label="Uang dari pengepul" placeholder="0" value={money(directAmount)} onChange={(e) => setDirectAmount(e.target.value)} /></label>
         )}
         {direct && accountSelect(directAccount, setDirectAccount, 'Uang pengepul masuk ke')}
         <p className="text-sm">Total beli: <strong>{formatRp(rows.reduce((s, r) => s + digits(r.cost), 0))}</strong></p>
         <button className={primary}>{direct ? 'Simpan beli dan jual' : 'Simpan pembelian'}</button>
       </form>
+      )}
 
+      {tab === 'simpan' && (
       <section className={box}>
         <h2 className="font-bold">Disimpan ({held.length}) · {formatRp(held.reduce((s, i) => s + i.cost, 0))}</h2>
-        {held.length === 0 && <p className="text-sm text-slate-600">Belum ada emas disimpan. Catat pembelian di atas.</p>}
+        {held.length === 0 && <p className="text-sm text-slate-600">Belum ada emas disimpan. Catat di tab Beli.</p>}
         {held.map((item) => (
           <div key={item.id} className="flex items-center gap-2 border-b border-[#E4E2DA] pb-2">
             <label className="flex min-h-11 flex-1 items-center gap-3 text-sm">
@@ -157,7 +169,7 @@ export function GoldView() {
         {chosen.length > 0 && (
           <form onSubmit={submitSale} className="space-y-2 pt-1">
             <p className="text-sm">{chosen.length} barang dipilih, harga beli {formatRp(chosenCost)}</p>
-            <input className={field} required inputMode="numeric" aria-label="Total uang diterima" placeholder="Total uang diterima (Rp)" value={money(amount)} onChange={(e) => setAmount(e.target.value)} />
+            <label className="block text-sm">Total uang diterima (Rp)<input className={field} required inputMode="numeric" aria-label="Total uang diterima" placeholder="0" value={money(amount)} onChange={(e) => setAmount(e.target.value)} /></label>
             {digits(amount) > 0 && (
               <p className={`text-sm font-semibold ${result < 0 ? 'text-red-700' : 'text-emerald-700'}`}>
                 {result < 0 ? 'Rugi' : 'Laba'} {formatRp(Math.abs(result))}
@@ -169,8 +181,9 @@ export function GoldView() {
           </form>
         )}
       </section>
+      )}
 
-      {validSales.length + conflictSales.length > 0 && (
+      {tab === 'simpan' && validSales.length + conflictSales.length > 0 && (
         <section className={box}>
           <h2 className="font-bold">Penjualan</h2>
           {[...conflictSales, ...[...validSales].sort((a, b) => b.date.localeCompare(a.date))].map((sale) => (

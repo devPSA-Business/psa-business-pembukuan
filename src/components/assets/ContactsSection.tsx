@@ -341,7 +341,7 @@ export function ContactsSection({ addTrigger }: ContactsSectionProps) {
       <ConfirmDialog
         open={!!deleteTarget}
         title="Hapus Kontak?"
-        description={`"${deleteTarget?.name}" akan dihapus dari buku kontak. Riwayat transaksi & hutang tetap aman.`}
+        description={`"${deleteTarget?.name}" akan dihapus dari buku kontak. Riwayat transaksi & utang tetap aman.`}
         confirmLabel="Hapus"
         destructive
         onConfirm={() => {

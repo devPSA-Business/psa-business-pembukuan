@@ -44,6 +44,14 @@ export function HistoryView({ onOpenQuickEntry }: HistoryViewProps) {
 
   const accountName = (id: string) => state.accounts.find((a) => a.id === id)?.name || '-';
 
+  const matchesPeriod = (date: string) => {
+    if (period === 'hari_ini') return date === today;
+    if (period === '7_hari') return daysFromToday(date) >= -6;
+    if (period === 'bulan_ini') return monthKeyOf(date) === thisMonth;
+    if (period === 'bulan_lalu') return monthKeyOf(date) === prevMonth;
+    return true;
+  };
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return [...state.transactions]
@@ -57,10 +65,7 @@ export function HistoryView({ onOpenQuickEntry }: HistoryViewProps) {
         ) {
           return false;
         }
-        if (period === 'hari_ini' && tx.date !== today) return false;
-        if (period === '7_hari' && daysFromToday(tx.date) < -6) return false;
-        if (period === 'bulan_ini' && monthKeyOf(tx.date) !== thisMonth) return false;
-        if (period === 'bulan_lalu' && monthKeyOf(tx.date) !== prevMonth) return false;
+        if (!matchesPeriod(tx.date)) return false;
 
         if (q) {
           const hay = [
@@ -112,7 +117,7 @@ export function HistoryView({ onOpenQuickEntry }: HistoryViewProps) {
       {/* Calm compact toolbar */}
       <div className="rounded-xl border border-[#E4E2DA] bg-white p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="no-scrollbar flex gap-1 flex-wrap overflow-x-auto rounded-lg bg-[#F0EFE9] p-1">
+          <div className="no-scrollbar flex max-w-full gap-1 overflow-x-auto rounded-lg bg-[#F0EFE9] p-1">
             {(
               [
                 ['hari_ini', 'Hari Ini'],
@@ -238,7 +243,7 @@ export function HistoryView({ onOpenQuickEntry }: HistoryViewProps) {
         )}
       </div>
 
-      <GoldHistory />
+      <GoldHistory query={query} kind={kindFilter} accountId={accountFilter} showVoided={showVoided} matchesDate={matchesPeriod} />
 
       {/* Ledger list */}
       <div className="overflow-hidden rounded-xl border border-[#E4E2DA] bg-white">
@@ -384,7 +389,7 @@ export function HistoryView({ onOpenQuickEntry }: HistoryViewProps) {
                 <h3 className="text-base font-semibold text-[#14171A]">Batalkan Transaksi</h3>
                 <p className="mt-1 text-xs leading-relaxed text-[#5A6169]">
                   {voidTarget.debtId
-                    ? 'Transaksi ini terhubung dengan hutang/piutang. Membatalkannya akan mengembalikan saldo akun dan memperbarui sisa tagihan terkait secara otomatis.'
+                    ? 'Transaksi ini terhubung dengan utang/piutang. Membatalkannya akan mengembalikan saldo akun dan memperbarui sisa tagihan terkait secara otomatis.'
                     : voidTarget.inventoryItemId && voidTarget.quantity
                       ? 'Transaksi ini terhubung dengan stok. Membatalkannya akan mengembalikan saldo akun dan menyesuaikan kembali jumlah stok secara otomatis.'
                       : 'Transaksi tetap tersimpan sebagai arsip koreksi dan saldo akun dikembalikan otomatis.'}

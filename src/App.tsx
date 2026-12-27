@@ -78,7 +78,7 @@ const NAV: Record<RealTab, NavItem> = {
     id: 'tagihan',
     label: 'Tagihan',
     icon: Receipt,
-    subtitle: 'Piutang pelanggan dan hutang ke supplier',
+    subtitle: 'Piutang pelanggan dan utang ke supplier',
   },
   kontak: {
     id: 'kontak',

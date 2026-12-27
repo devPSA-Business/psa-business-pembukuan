@@ -65,7 +65,7 @@ export function ReportsView({ tab, onTabChange }: ReportsViewProps) {
               : 'border-transparent text-[#5A6169] hover:border-[#D3D0C5] hover:text-[#14171A]'
           }`}
         >
-          Laporan &amp; Langkah Strategis
+          Ringkasan
         </button>
         <button
           type="button"
@@ -114,28 +114,6 @@ export function ReportsView({ tab, onTabChange }: ReportsViewProps) {
               </button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => exportTransactionsCSV(selectedMonth)}
-                className="inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg border border-[#D3D0C5] bg-white px-3.5 py-2 text-xs font-medium text-[#14171A] hover:bg-[#F6F6F3]"
-              >
-                <Download className="h-3.5 w-3.5" />
-                Unduh CSV
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmClosure(true)}
-                className={`inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors ${
-                  closed
-                    ? 'border border-[#D3D0C5] bg-white text-[#14171A] hover:bg-[#F6F6F3]'
-                    : 'bg-[#0F5C4D] text-white hover:bg-[#0B473B]'
-                }`}
-              >
-                {closed ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
-                {closed ? 'Buka Kunci' : 'Tutup Buku Bulan'}
-              </button>
-            </div>
           </div>
 
           <ConfirmDialog
@@ -153,34 +131,6 @@ export function ReportsView({ tab, onTabChange }: ReportsViewProps) {
             }}
             onCancel={() => setConfirmClosure(false)}
           />
-
-          <section className="rounded-xl border border-[#E4E2DA] bg-white p-6">
-            <div className="border-b border-[#E4E2DA] pb-4">
-              <h2 className="text-base font-semibold text-[#14171A]">
-                Rekomendasi Langkah Strategis Bisnis
-              </h2>
-              <p className="mt-0.5 text-xs text-[#5A6169]">
-                Dihitung otomatis dari pola penjualan, jasa, biaya, cadangan kas, dan stok{' '}
-                {formatMonthID(selectedMonth)}
-              </p>
-            </div>
-
-            <div className="mt-4 grid gap-4 md:grid-cols-2">
-              {strategies.map((rec) => (
-                <article
-                  key={rec.id}
-                  className="rounded-lg border border-[#E4E2DA] bg-[#FAF9F6] p-4"
-                >
-                  <p className="text-xs font-semibold text-[#0F5C4D]">{rec.theme}</p>
-                  <h3 className="mt-1 text-sm font-semibold leading-snug text-[#14171A]">
-                    {rec.headline}
-                  </h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[#5A6169]">{rec.action}</p>
-                  <p className="mt-2.5 text-xs text-[#5F6772]">Dasar data: {rec.basis}</p>
-                </article>
-              ))}
-            </div>
-          </section>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             <div className="rounded-xl border border-[#E4E2DA] bg-white p-6 lg:col-span-7">
@@ -356,7 +306,7 @@ export function ReportsView({ tab, onTabChange }: ReportsViewProps) {
             <div className="rounded-xl border border-[#E4E2DA] bg-white p-6 lg:col-span-5">
               <div className="border-b border-[#E4E2DA] pb-4">
                 <h2 className="text-base font-semibold text-[#14171A]">Total Harta Bersih Usaha</h2>
-                <p className="mt-0.5 text-xs text-[#5A6169]">Harta usaha dikurangi hutang</p>
+                <p className="mt-0.5 text-xs text-[#5A6169]">Harta usaha dikurangi utang</p>
               </div>
               <ul className="mt-3 divide-y divide-[#F0EFE9] text-sm">
                 <li className="flex items-center justify-between py-2.5">
@@ -386,7 +336,7 @@ export function ReportsView({ tab, onTabChange }: ReportsViewProps) {
                   <span className="num-tabular font-medium">{formatRp(derived.totalGoldValue)}</span>
                 </li>
                 <li className="flex items-center justify-between py-2.5">
-                  <span className="text-[#B42318]">Hutang Usaha</span>
+                  <span className="text-[#B42318]">Utang Usaha</span>
                   <span className="num-tabular font-medium text-[#B42318]">
                     -{formatRp(derived.totalPayables)}
                   </span>
@@ -466,6 +416,50 @@ export function ReportsView({ tab, onTabChange }: ReportsViewProps) {
               </p>
             )}
           </section>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => exportTransactionsCSV(selectedMonth)}
+                className="inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg border border-[#D3D0C5] bg-white px-3.5 py-2 text-xs font-medium text-[#14171A] hover:bg-[#F6F6F3]"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Unduh CSV
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmClosure(true)}
+                className={`inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors ${
+                  closed
+                    ? 'border border-[#D3D0C5] bg-white text-[#14171A] hover:bg-[#F6F6F3]'
+                    : 'border border-[#0F5C4D] bg-white text-[#0F5C4D] hover:bg-[#EDF5F3]'
+                }`}
+              >
+                {closed ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
+                {closed ? 'Buka Kunci' : 'Tutup Buku Bulan'}
+              </button>
+            </div>
+
+          <details className="rounded-xl border border-[#E4E2DA] bg-white px-6 py-2">
+            <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-[#14171A]">Saran langkah usaha ({strategies.length})</summary>
+            <p className="text-xs text-[#5A6169]">Dihitung otomatis dari data {formatMonthID(selectedMonth)}</p>
+
+            <div className="my-4 grid gap-4 md:grid-cols-2">
+              {strategies.map((rec) => (
+                <article
+                  key={rec.id}
+                  className="rounded-lg border border-[#E4E2DA] bg-[#FAF9F6] p-4"
+                >
+                  <p className="text-xs font-semibold text-[#0F5C4D]">{rec.theme}</p>
+                  <h3 className="mt-1 text-sm font-semibold leading-snug text-[#14171A]">
+                    {rec.headline}
+                  </h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-[#5A6169]">{rec.action}</p>
+                  <p className="mt-2.5 text-xs text-[#5F6772]">Dasar data: {rec.basis}</p>
+                </article>
+              ))}
+            </div>
+          </details>
+
         </div>
       )}
 
