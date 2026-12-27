@@ -32,6 +32,10 @@ export function GoldView() {
   const [amount, setAmount] = useState('');
   const [toVoid, setToVoid] = useState<{ kind: 'gold/voidItem' | 'gold/voidSale'; id: string; label: string } | null>(null);
 
+  const [pendingSale, setPendingSale] = useState<{ title: string; description: string; run: () => void } | null>(null);
+  const accountName = (id: string) => state.accounts.find((a) => a.id === id)?.name ?? '?';
+  const profitText = (profit: number) => `${profit < 0 ? 'Rugi' : 'Laba'} ${formatRp(Math.abs(profit))}`;
+
   const chosen = held.filter((i) => picked.includes(i.id));
   const chosenCost = chosen.reduce((s, i) => s + i.cost, 0);
   const result = digits(amount) - chosenCost;
@@ -64,26 +68,39 @@ export function GoldView() {
         karat: r.karat,
       })),
     };
-    const res = dispatch(
-      direct
-        ? { type: 'gold/buyAndSell', input, sale: { accountId: directAccount, amount: digits(directAmount) } }
-        : { type: 'gold/buy', input }
-    );
-    if (!res.ok) return;
-    setRows([emptyRow]);
-    setSeller('');
-    setDirectAmount('');
+    const reset = () => {
+      setRows([emptyRow]);
+      setSeller('');
+      setDirectAmount('');
+    };
+    if (!direct) {
+      if (dispatch({ type: 'gold/buy', input }).ok) reset();
+      return;
+    }
+    const received = digits(directAmount);
+    const paid = input.items.reduce((s, i) => s + i.cost, 0);
+    setPendingSale({
+      title: 'Beli dan langsung jual?',
+      description: `Bayar ${formatRp(paid)} dari ${accountName(accountId)}. Terima ${formatRp(received)} ke ${accountName(directAccount)}. ${profitText(received - paid)}.`,
+      run: () => {
+        const action = { type: 'gold/buyAndSell' as const, input, sale: { accountId: directAccount, amount: received } };
+        if (dispatch(action).ok) reset();
+      },
+    });
   };
 
   const submitSale = (e: FormEvent) => {
     e.preventDefault();
-    const res = dispatch({
-      type: 'gold/sell',
-      input: { date: sellDate, accountId: sellAccount, itemIds: chosen.map((i) => i.id), amount: digits(amount) },
+    const input = { date: sellDate, accountId: sellAccount, itemIds: chosen.map((i) => i.id), amount: digits(amount) };
+    setPendingSale({
+      title: 'Jual emas?',
+      description: `${chosen.length} barang (${describe(input.itemIds)}). Terima ${formatRp(input.amount)} ke ${accountName(sellAccount)}. ${profitText(result)}.`,
+      run: () => {
+        if (!dispatch({ type: 'gold/sell', input }).ok) return;
+        setPicked([]);
+        setAmount('');
+      },
     });
-    if (!res.ok) return;
-    setPicked([]);
-    setAmount('');
   };
 
   return (
@@ -167,6 +184,19 @@ export function GoldView() {
           ))}
         </section>
       )}
+
+      <ConfirmDialog
+        open={pendingSale !== null}
+        title={pendingSale?.title ?? ''}
+        description={pendingSale?.description ?? ''}
+        confirmLabel="Ya, simpan"
+        cancelLabel="Periksa lagi"
+        onCancel={() => setPendingSale(null)}
+        onConfirm={() => {
+          pendingSale?.run();
+          setPendingSale(null);
+        }}
+      />
 
       <ConfirmDialog
         open={toVoid !== null}
