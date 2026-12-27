@@ -155,7 +155,7 @@ const STALE_MESSAGE = 'Buku ini diubah di tab lain. Muat ulang dulu; isian ini b
 const BookkeepingContext = createContext<BookkeepingContextValue | null>(null);
 
 export function BookkeepingProvider({ children }: { children: React.ReactNode }) {
-  const { notify } = useToast();
+  const { notify, clearErrors } = useToast();
   const initialRef = useRef<ReturnType<typeof loadStateFromStorage> | null>(null);
   if (initialRef.current === null) {
     initialRef.current = loadStateFromStorage();
@@ -603,6 +603,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
       if (currentRecovery) {
         recoveryRef.current = null;
         setRecovery(null);
+        clearErrors();
       }
       applyCommittedState(next);
       setIsFirstRun(false);
@@ -611,7 +612,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
       notify('Cadangan berhasil dipulihkan.');
       return { ok: true };
     },
-    [applyCommittedState, isFirstRun, notify]
+    [applyCommittedState, clearErrors, isFirstRun, notify]
   );
 
   const mergeBackup = useCallback(
@@ -680,10 +681,11 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
       applyCommittedState(empty);
       setIsFirstRun(false);
       setPreRestoreAt(null);
+      clearErrors();
       notify('Buku kosong siap digunakan.');
       return { ok: true };
     },
-    [applyCommittedState, notify]
+    [applyCommittedState, clearErrors, notify]
   );
 
   const loadSampleData = useCallback(() => {

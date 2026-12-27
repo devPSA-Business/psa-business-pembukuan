@@ -17,6 +17,8 @@ interface ToastContextValue {
   toasts: ToastMessage[];
   notify: (text: string, tone?: ToastMessage['tone'], action?: ToastAction) => void;
   dismissToast: (id: string) => void;
+  /** Buang error yang sudah usang, mis. setelah pemulihan data berhasil. */
+  clearErrors: () => void;
 }
 
 const ToastContext = createContext<ToastContextValue | null>(null);
@@ -58,9 +60,14 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
+  // Error tidak punya timer, jadi cukup dibuang dari daftar.
+  const clearErrors = useCallback(() => {
+    setToasts((prev) => prev.filter((t) => t.tone !== 'error'));
+  }, []);
+
   const value = useMemo(
-    () => ({ toasts, notify, dismissToast }),
-    [toasts, notify, dismissToast]
+    () => ({ toasts, notify, dismissToast, clearErrors }),
+    [toasts, notify, dismissToast, clearErrors]
   );
 
   return <ToastContext.Provider value={value}>{children}</ToastContext.Provider>;
