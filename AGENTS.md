@@ -27,5 +27,11 @@ Proyek: PSA-Business, pembukuan toko perhiasan imitasi (2 pemilik, tanpa tim IT)
 - Pemilik mencadangkan data kedua HP ke luar HP, lalu memperbarui kedua HP pada hari yang sama.
 - Bila rilis bermasalah, perbaiki maju. Kode lama menolak data versi baru: data tidak diubah, tetapi aplikasi terkunci di layar pemulihan. Jangan pilih mulai buku baru di layar itu.
 
+## Istilah dan desain
+- Panduan tampilan ada di `DESIGN.md` (token warna, ukuran ketukan, lapisan, istilah).
+- Teks antarmuka memakai istilah baku: "Tagihan" (menu), "Piutang" (pelanggan berutang), "Utang" (toko berutang). Tulis "utang", bukan "hutang".
+- Nilai yang tersimpan di data (mis. `direction: 'hutang'`, nama kategori "Hutang & Pengeluaran Lain") jangan diganti tanpa migrasi dan tes.
+- Jangan menambah warna heksa baru di komponen; pakai token di `src/index.css`.
+
 ## Laporan akhir
 Sebutkan yang selesai, cara mengujinya, yang belum diuji, dan risikonya.
