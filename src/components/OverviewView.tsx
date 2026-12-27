@@ -5,10 +5,10 @@ import { AppSubTab, QuickEntryPreset, ViewTab } from '../types/bookkeeping';
 import {
   getMonthlySummary,
   getRecentCashflowSeries,
+  needsBackupReminder,
 } from '../utils/analytics';
 import {
   canShareFiles,
-  daysFromToday,
   formatDateID,
   formatMonthID,
   formatRp,
@@ -34,10 +34,7 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
   const thisMonth = monthKeyOf(toDateInputValue());
   const prevMonth = shiftMonthKey(thisMonth, -1);
   const lastBackupDay = lastBackupAt ? toDateInputValue(new Date(lastBackupAt)) : null;
-  const needsBackup =
-    !state.usingSampleData &&
-    state.transactions.length > 0 &&
-    (!lastBackupDay || daysFromToday(lastBackupDay) <= -3);
+  const needsBackup = needsBackupReminder(state, lastBackupDay);
   const canShare = canShareFiles();
 
   const { summary, prevSummary, series, recentTx } = useMemo(
