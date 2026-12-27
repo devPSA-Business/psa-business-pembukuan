@@ -213,18 +213,21 @@ export function HistoryView({ onOpenQuickEntry }: HistoryViewProps) {
               <SlidersHorizontal className="h-3.5 w-3.5" />
               Filter{activeAdvancedCount > 0 ? ` (${activeAdvancedCount})` : ''}
             </button>
-            <button
-              type="button"
-              onClick={() =>
-                exportTransactionsCSV(
-                  period === 'bulan_ini' ? thisMonth : period === 'bulan_lalu' ? prevMonth : undefined
-                )
-              }
-              className="inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg border border-[#D3D0C5] bg-white px-3 py-2 text-xs font-medium text-[#14171A] hover:bg-[#F6F6F3]"
-            >
-              <Download className="h-3.5 w-3.5" />
-              CSV
-            </button>
+            {segment === 'kas' && (
+              <button
+                type="button"
+                onClick={() =>
+                  exportTransactionsCSV(
+                    period === 'bulan_ini' ? thisMonth : period === 'bulan_lalu' ? prevMonth : undefined
+                  )
+                }
+                aria-label="Ekspor CSV kas toko"
+                className="inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 py-2 text-xs font-medium text-ink hover:bg-canvas"
+              >
+                <Download className="h-3.5 w-3.5" />
+                CSV
+              </button>
+            )}
           </div>
         </div>
 

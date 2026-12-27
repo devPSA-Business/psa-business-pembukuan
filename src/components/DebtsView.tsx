@@ -63,32 +63,31 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
   return (
     <div className="space-y-6">
       {!embedded && (
-        <section className="overflow-hidden rounded-xl border border-[#E4E2DA] bg-white">
-          <div className="grid divide-y divide-[#E4E2DA] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-            <div className="p-5">
-              <p className="text-xs font-medium text-[#5A6169]">Belum Dibayar Pelanggan</p>
-              <p className="num-tabular mt-2 text-2xl font-semibold text-[#157347]">
+        <section className="overflow-hidden rounded-xl border border-line bg-surface">
+          <div className="grid grid-cols-2 divide-x divide-line sm:grid-cols-3">
+            <div className="min-w-0 p-3.5 sm:p-5">
+              <p className="text-xs font-medium text-ink-muted">Piutang ({openPiutang.length})</p>
+              <p className="num-tabular mt-1 break-words text-lg font-semibold text-positive sm:text-2xl">
                 {formatRp(totalPiutang)}
               </p>
-              <p className="mt-1 text-xs text-[#5A6169]">{openPiutang.length} aktif</p>
             </div>
-            <div className="p-5">
-              <p className="text-xs font-medium text-[#5A6169]">Tagihan Usaha</p>
-              <p className="num-tabular mt-2 text-2xl font-semibold text-[#B42318]">
+            <div className="min-w-0 p-3.5 sm:p-5">
+              <p className="text-xs font-medium text-ink-muted">Utang ({openHutang.length})</p>
+              <p className="num-tabular mt-1 break-words text-lg font-semibold text-negative sm:text-2xl">
                 {formatRp(totalHutang)}
               </p>
-              <p className="mt-1 text-xs text-[#5A6169]">{openHutang.length} aktif</p>
             </div>
-            <div className="p-5">
-              <p className="text-xs font-medium text-[#5A6169]">Lewat Jatuh Tempo</p>
-              <p
-                className={`num-tabular mt-2 text-2xl font-semibold ${
-                  overdueCount > 0 ? 'text-[#B42318]' : 'text-[#14171A]'
+            <div className="col-span-2 flex items-center justify-between border-t border-line px-3.5 py-2.5 text-xs sm:col-span-1 sm:block sm:border-t-0 sm:p-5">
+              <span className="font-medium text-ink-muted">
+                Lunas: <strong className="num-tabular text-ink">{settled.length}</strong>
+              </span>
+              <span
+                className={`num-tabular font-semibold sm:mt-1.5 sm:block sm:text-base ${
+                  overdueCount > 0 ? 'text-negative' : 'text-ink-muted'
                 }`}
               >
-                {overdueCount}
-              </p>
-              <p className="mt-1 text-xs text-[#5A6169]">Perlu ditindaklanjuti</p>
+                {overdueCount > 0 ? `${overdueCount} lewat tempo` : 'Tidak ada yang telat'}
+              </span>
             </div>
           </div>
         </section>
