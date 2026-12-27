@@ -2,6 +2,7 @@ import { GoldHistory } from './GoldHistory';
 import { useMemo, useState } from 'react';
 import { Ban, Download, Lock, Pencil, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useBookkeeping } from '../context/BookkeepingContext';
+import { filterGoldLedger, getGoldLedger } from '../domain/bookkeeping/gold';
 import { KIND_LABELS } from '../data/categories';
 import { QuickEntryPreset, Transaction, TransactionKind } from '../types/bookkeeping';
 import {
@@ -19,10 +20,12 @@ interface HistoryViewProps {
 }
 
 type PeriodFilter = 'semua' | 'hari_ini' | '7_hari' | 'bulan_ini' | 'bulan_lalu';
+type HistorySegment = 'kas' | 'emas';
 
 export function HistoryView({ onOpenQuickEntry }: HistoryViewProps) {
   const { state, isMonthClosed, voidTransaction, exportTransactionsCSV } = useBookkeeping();
 
+  const [segment, setSegment] = useState<HistorySegment>('kas');
   const [query, setQuery] = useState('');
   const [period, setPeriod] = useState<PeriodFilter>('bulan_ini');
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -87,6 +90,19 @@ export function HistoryView({ onOpenQuickEntry }: HistoryViewProps) {
       );
   }, [state.transactions, query, period, kindFilter, accountFilter, showVoided, today, thisMonth, prevMonth]);
 
+  const goldRows = useMemo(
+    () =>
+      filterGoldLedger(getGoldLedger(state), {
+        query,
+        kind: kindFilter,
+        accountId: accountFilter,
+        showVoided,
+        matchesDate: matchesPeriod,
+        accountName,
+      }),
+    [state, query, kindFilter, accountFilter, showVoided, period, today, thisMonth, prevMonth]
+  );
+
   const totals = useMemo(() => {
     let masuk = 0;
     let keluar = 0;
@@ -97,6 +113,17 @@ export function HistoryView({ onOpenQuickEntry }: HistoryViewProps) {
     }
     return { masuk, keluar };
   }, [filtered]);
+
+  const goldTotals = useMemo(() => {
+    let jual = 0;
+    let beli = 0;
+    for (const row of goldRows) {
+      if (row.status !== 'Aktif') continue;
+      if (row.amount > 0) jual += row.amount;
+      else beli += Math.abs(row.amount);
+    }
+    return { jual, beli };
+  }, [goldRows]);
 
   const activeAdvancedCount =
     (kindFilter !== 'semua' ? 1 : 0) +
@@ -113,9 +140,39 @@ export function HistoryView({ onOpenQuickEntry }: HistoryViewProps) {
 
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
+      {/* Segmen Kas Toko | Emas */}
+      <div
+        role="tablist"
+        aria-label="Sumber catatan riwayat"
+        className="grid grid-cols-2 gap-1 rounded-xl bg-surface-muted p-1"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={segment === 'kas'}
+          onClick={() => setSegment('kas')}
+          className={`min-h-11 rounded-lg px-3 text-sm font-semibold transition-colors ${
+            segment === 'kas' ? 'bg-surface text-accent shadow-sm' : 'text-ink-muted hover:text-ink'
+          }`}
+        >
+          Kas Toko ({filtered.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={segment === 'emas'}
+          onClick={() => setSegment('emas')}
+          className={`min-h-11 rounded-lg px-3 text-sm font-semibold transition-colors ${
+            segment === 'emas' ? 'bg-surface text-accent shadow-sm' : 'text-ink-muted hover:text-ink'
+          }`}
+        >
+          Emas ({goldRows.length})
+        </button>
+      </div>
+
       {/* Calm compact toolbar */}
-      <div className="rounded-xl border border-[#E4E2DA] bg-white p-4 sm:p-5">
+      <div className="rounded-xl border border-line bg-surface p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="no-scrollbar flex max-w-full gap-1 overflow-x-auto rounded-lg bg-[#F0EFE9] p-1">
             {(
@@ -183,20 +240,38 @@ export function HistoryView({ onOpenQuickEntry }: HistoryViewProps) {
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-[#5A6169]">
-            <span>
-              Masuk{' '}
-              <strong className="num-tabular font-semibold text-[#157347]">
-                {formatRp(totals.masuk)}
-              </strong>
-            </span>
-            <span>
-              Keluar{' '}
-              <strong className="num-tabular font-semibold text-[#14171A]">
-                {formatRp(totals.keluar)}
-              </strong>
-            </span>
-            {state.goldItems.length > 0 && <span>Belum termasuk Beli/Jual Emas</span>}
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-ink-muted">
+            {segment === 'kas' ? (
+              <>
+                <span>
+                  Masuk{' '}
+                  <strong className="num-tabular font-semibold text-positive">
+                    {formatRp(totals.masuk)}
+                  </strong>
+                </span>
+                <span>
+                  Keluar{' '}
+                  <strong className="num-tabular font-semibold text-ink">
+                    {formatRp(totals.keluar)}
+                  </strong>
+                </span>
+              </>
+            ) : (
+              <>
+                <span>
+                  Jual{' '}
+                  <strong className="num-tabular font-semibold text-positive">
+                    {formatRp(goldTotals.jual)}
+                  </strong>
+                </span>
+                <span>
+                  Beli{' '}
+                  <strong className="num-tabular font-semibold text-ink">
+                    {formatRp(goldTotals.beli)}
+                  </strong>
+                </span>
+              </>
+            )}
           </div>
         </div>
 
@@ -243,10 +318,11 @@ export function HistoryView({ onOpenQuickEntry }: HistoryViewProps) {
         )}
       </div>
 
-      <GoldHistory query={query} kind={kindFilter} accountId={accountFilter} showVoided={showVoided} matchesDate={matchesPeriod} />
-
-      {/* Ledger list */}
-      <div className="overflow-hidden rounded-xl border border-[#E4E2DA] bg-white">
+      {segment === 'emas' ? (
+        <GoldHistory rows={goldRows} accountName={accountName} />
+      ) : (
+      /* Ledger list */
+      <div className="overflow-hidden rounded-xl border border-line bg-surface">
         {filtered.length === 0 ? (
           <div className="px-6 py-14 text-center">
             <p className="text-sm font-medium text-[#14171A]">
@@ -338,9 +414,11 @@ export function HistoryView({ onOpenQuickEntry }: HistoryViewProps) {
                               type="button"
                               onClick={() => onOpenQuickEntry({ editTransaction: tx })}
                               aria-label={`Koreksi ${tx.counterparty || tx.category}`}
-                              className="rounded-md p-1.5 text-[#5A6169] hover:bg-[#F0EFE9] hover:text-[#14171A]"
+                              title="Koreksi"
+                              className="inline-flex min-h-11 items-center gap-1 rounded-md px-2.5 text-xs font-medium text-ink-muted hover:bg-surface-muted hover:text-ink"
                             >
                               <Pencil className="h-3.5 w-3.5" />
+                              <span className="lg:hidden">Koreksi</span>
                             </button>
                             <button
                               type="button"
@@ -349,9 +427,11 @@ export function HistoryView({ onOpenQuickEntry }: HistoryViewProps) {
                                 setVoidReason('');
                               }}
                               aria-label={`Batalkan ${tx.counterparty || tx.category} (riwayat tetap tersimpan)`}
-                              className="rounded-md p-1.5 text-[#5A6169] hover:bg-[#FEF2F2] hover:text-[#B42318]"
+                              title="Batalkan"
+                              className="inline-flex min-h-11 items-center gap-1 rounded-md px-2.5 text-xs font-medium text-negative hover:bg-[#FEF2F2]"
                             >
                               <Ban className="h-3.5 w-3.5" />
+                              <span className="lg:hidden">Batalkan</span>
                             </button>
                           </div>
                         ) : (
@@ -367,7 +447,7 @@ export function HistoryView({ onOpenQuickEntry }: HistoryViewProps) {
           <button
             type="button"
             onClick={() => setPage({ key: filterKey, limit: limit + 50 })}
-            className="min-h-11 w-full border-t border-[#E4E2DA] text-sm font-semibold text-[#0F5C4D]"
+            className="min-h-11 w-full border-t border-line text-sm font-semibold text-accent"
           >
             Muat lagi ({filtered.length - limit} tersisa)
           </button>
@@ -375,6 +455,7 @@ export function HistoryView({ onOpenQuickEntry }: HistoryViewProps) {
           </div>
         )}
       </div>
+      )}
 
       {/* Void with reason modal */}
       {voidTarget && (
@@ -407,8 +488,14 @@ export function HistoryView({ onOpenQuickEntry }: HistoryViewProps) {
               <p className="font-medium text-[#14171A]">
                 {voidTarget.counterparty || voidTarget.category}
               </p>
-              <p className="num-tabular mt-0.5 text-[#5A6169]">
-                {formatDateID(voidTarget.date)} · {formatRp(voidTarget.amount)}
+              <p className="num-tabular mt-0.5 text-ink-muted">
+                {formatDateID(voidTarget.date)} · {KIND_LABELS[voidTarget.kind]} · {formatRp(voidTarget.amount)}
+              </p>
+              <p className="mt-0.5 text-ink-muted">
+                Akun:{' '}
+                {voidTarget.kind === 'transfer' && voidTarget.toAccountId
+                  ? `${accountName(voidTarget.accountId)} → ${accountName(voidTarget.toAccountId)}`
+                  : accountName(voidTarget.accountId)}
               </p>
             </div>
             <div className="mt-4">

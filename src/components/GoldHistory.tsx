@@ -1,29 +1,61 @@
-import { useBookkeeping } from '../context/BookkeepingContext';
-import { filterGoldLedger, getGoldLedger, GoldFilter } from '../domain/bookkeeping/gold';
-import { formatRp } from '../utils/format';
+import { GoldLedgerRow } from '../domain/bookkeeping/gold';
+import { formatDateID, formatRp } from '../utils/format';
 
-/** Uang buyback di Riwayat (ikut filter; diubah lewat menu Beli Emas). */
-export function GoldHistory(filter: Omit<GoldFilter, 'accountName'>) {
-  const { state } = useBookkeeping();
-  const accountName = (id: string) => state.accounts.find((a) => a.id === id)?.name ?? '';
-  const rows = filterGoldLedger(getGoldLedger(state), { ...filter, accountName });
-  if (rows.length === 0) return null;
+interface GoldHistoryProps {
+  rows: GoldLedgerRow[];
+  accountName: (id: string) => string;
+}
+
+/** Daftar uang Beli/Jual Emas pada segmen Emas di Riwayat (diubah lewat menu Beli Emas). */
+export function GoldHistory({ rows, accountName }: GoldHistoryProps) {
+  if (rows.length === 0) {
+    return (
+      <div className="rounded-xl border border-line bg-surface px-6 py-14 text-center">
+        <p className="text-sm font-medium text-ink">Tidak ada catatan Beli/Jual Emas yang cocok</p>
+        <p className="mt-1 text-xs text-ink-muted">
+          Ubah filter atau catat pembelian dan penjualan di menu Beli Emas.
+        </p>
+      </div>
+    );
+  }
+
   return (
-    <details className="rounded-xl border border-[#E4E2DA] bg-white px-4">
-      <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">Beli/Jual Emas ({rows.length})</summary>
-      <ul className="divide-y divide-[#E4E2DA] text-sm">
-        {rows.map((r) => (
-          <li key={r.id} className="flex justify-between gap-3 py-2">
-            <span className="min-w-0 break-words">
-              {r.label}: {r.detail}
-              <span className="block text-[#5A6169]">{r.date}{r.status !== 'Aktif' && `, ${r.status}`}</span>
-            </span>
-            <span className={`num-tabular shrink-0 font-semibold ${r.status !== 'Aktif' ? 'line-through' : ''}`}>
-              {r.amount < 0 ? '-' : '+'}{formatRp(Math.abs(r.amount))}
-            </span>
-          </li>
-        ))}
+    <div className="overflow-hidden rounded-xl border border-line bg-surface">
+      <ul className="divide-y divide-line">
+        {rows.map((r) => {
+          const inactive = r.status !== 'Aktif';
+          const isSale = r.amount > 0;
+          return (
+            <li
+              key={r.id}
+              className={`flex items-start justify-between gap-4 px-4 py-3.5 text-sm sm:px-5 ${
+                inactive ? 'opacity-60' : ''
+              }`}
+            >
+              <div className="min-w-0">
+                <p className={`break-words font-medium text-ink ${inactive ? 'line-through' : ''}`}>
+                  {r.label}: {r.detail}
+                </p>
+                <p className="mt-0.5 text-xs text-ink-muted">
+                  <span className="num-tabular">{formatDateID(r.date)}</span>
+                  {accountName(r.accountId) ? ` · ${accountName(r.accountId)}` : ''}
+                </p>
+                {inactive && (
+                  <p className="mt-1 text-xs font-medium text-negative">{r.status}</p>
+                )}
+              </div>
+              <span
+                className={`num-tabular shrink-0 font-semibold ${
+                  inactive ? 'text-ink-muted line-through' : isSale ? 'text-positive' : 'text-ink'
+                }`}
+              >
+                {isSale ? '+' : '-'}
+                {formatRp(Math.abs(r.amount))}
+              </span>
+            </li>
+          );
+        })}
       </ul>
-    </details>
+    </div>
   );
 }
