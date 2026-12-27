@@ -464,7 +464,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
         'Nominal',
         'Akun',
         'Akun Tujuan',
-        'Pelanggan/Supplier',
+        'Pelanggan/Pemasok',
         'Referensi',
         'Item Stok',
         'Jumlah',
@@ -501,7 +501,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
             [
               g.date, g.amount < 0 ? 'keluar' : 'masuk', csvText(g.label), '', Math.abs(g.amount),
               csvText(accountName(g.accountId)), '', '', '', '', '', '',
-              csvText(g.detail), g.status,
+              csvText(g.detail), csvText(g.status),
             ].join(',')
           ),
       ];
