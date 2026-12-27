@@ -17,4 +17,4 @@ Data pratinjau **terpisah** dari data asli. Tetap pakai angka percobaan.
 3. Tunggu 1-2 menit, buka ulang aplikasi.
 
 ## Jika pratinjau tidak berubah
-GitHub > Actions: cari tanda merah pada "Periksa" atau langkah pratinjau, lalu kirim tangkapan layarnya ke asisten AI.
+GitHub > Actions: cari tanda merah pada "Periksa" atau tanda peringatan kuning ("Peringatan Pratinjau") pada "Terbitkan ke GitHub Pages", lalu kirim tangkapan layarnya ke asisten AI.

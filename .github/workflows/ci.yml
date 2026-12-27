@@ -1,10 +1,17 @@
 name: Periksa
+
 on:
   pull_request:
   push:
     branches: [preview]
+
+concurrency:
+  group: periksa-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
+
 jobs:
   periksa:
     runs-on: ubuntu-latest
