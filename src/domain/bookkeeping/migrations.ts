@@ -276,7 +276,7 @@ function validateReferentialIntegrity(state: BookkeepingState): string | null {
   if (dupTx) return `Ditemukan duplikasi ID transaksi: "${dupTx}".`;
 
   const dupDebt = hasDuplicates(state.debts.map((d) => d.id));
-  if (dupDebt) return `Ditemukan duplikasi ID hutang/piutang: "${dupDebt}".`;
+  if (dupDebt) return `Ditemukan duplikasi ID utang/piutang: "${dupDebt}".`;
 
   const dupInv = hasDuplicates(state.inventory.map((i) => i.id));
   if (dupInv) return `Ditemukan duplikasi ID stok: "${dupInv}".`;
@@ -309,7 +309,7 @@ function validateReferentialIntegrity(state: BookkeepingState): string | null {
       return `Transaksi pindah akun "${tx.id}" merujuk ke akun tujuan yang tidak ditemukan ("${tx.toAccountId}").`;
     }
     if (tx.debtId && !debtMap.has(tx.debtId)) {
-      return `Transaksi "${tx.id}" merujuk ke hutang/piutang yang tidak ditemukan ("${tx.debtId}").`;
+      return `Transaksi "${tx.id}" merujuk ke utang/piutang yang tidak ditemukan ("${tx.debtId}").`;
     }
   }
 
@@ -335,7 +335,7 @@ function validateReferentialIntegrity(state: BookkeepingState): string | null {
     if (dupPay) return `Ditemukan duplikasi ID pembayaran pada "${debt.title}": "${dupPay}".`;
     for (const p of debt.payments) {
       if (!accountIds.has(p.accountId)) {
-        return `Pembayaran hutang/piutang "${debt.title}" merujuk ke akun tidak valid ("${p.accountId}").`;
+        return `Pembayaran utang/piutang "${debt.title}" merujuk ke akun tidak valid ("${p.accountId}").`;
       }
       if (p.transactionId) {
         const linkedTx = txMap.get(p.transactionId);

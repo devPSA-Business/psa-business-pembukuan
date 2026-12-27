@@ -500,8 +500,8 @@ export function applyBookkeepingAction(
           tone: 'success',
           message: syncedDebt
             ? stock.skippedMissingIds.length > 0
-              ? 'Transaksi dibatalkan dan sisa hutang/piutang diperbarui. Stok tidak disesuaikan karena master barang lama sudah tidak ada.'
-              : 'Transaksi dibatalkan dan sisa hutang/piutang terkait otomatis diperbarui.'
+              ? 'Transaksi dibatalkan dan sisa utang/piutang diperbarui. Stok tidak disesuaikan karena master barang lama sudah tidak ada.'
+              : 'Transaksi dibatalkan dan sisa utang/piutang terkait otomatis diperbarui.'
             : stock.skippedMissingIds.length > 0
               ? 'Transaksi ditandai batal. Stok tidak disesuaikan karena master barang lama sudah tidak ada.'
               : delta !== 0
@@ -661,7 +661,7 @@ export function applyBookkeepingAction(
     case 'debt/cancel': {
       const debt = state.debts.find((d) => d.id === action.id);
       if (!debt) {
-        return { state, feedback: { ok: false, tone: 'error', message: 'Catatan hutang/piutang tidak ditemukan.' } };
+        return { state, feedback: { ok: false, tone: 'error', message: 'Catatan utang/piutang tidak ditemukan.' } };
       }
       return {
         state: {
@@ -682,7 +682,7 @@ export function applyBookkeepingAction(
         feedback: {
           ok: true,
           tone: 'success',
-          message: 'Catatan hutang/piutang diarsipkan. Riwayat transaksi terkait tetap aman.',
+          message: 'Catatan utang/piutang diarsipkan. Riwayat transaksi terkait tetap aman.',
         },
       };
     }
@@ -690,7 +690,7 @@ export function applyBookkeepingAction(
     case 'debt/delete': {
       const debt = state.debts.find((d) => d.id === action.id);
       if (!debt || debt.deletedAt) {
-        return { state, feedback: { ok: false, tone: 'error', message: 'Catatan hutang/piutang tidak ditemukan.' } };
+        return { state, feedback: { ok: false, tone: 'error', message: 'Catatan utang/piutang tidak ditemukan.' } };
       }
       if (hasLinkedTransactionsForDebt(action.id, state)) {
         return {
@@ -709,7 +709,7 @@ export function applyBookkeepingAction(
             d.id === action.id ? { ...d, deletedAt: nowIso, updatedAt: nowIso, deviceId } : d
           ),
         },
-        feedback: { ok: true, tone: 'success', message: 'Catatan hutang/piutang telah dihapus.' },
+        feedback: { ok: true, tone: 'success', message: 'Catatan utang/piutang telah dihapus.' },
       };
     }
 

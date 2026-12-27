@@ -45,7 +45,7 @@ export function MenuView({ onNavigate, onOpenSettings }: MenuViewProps) {
         },
         {
           id: 'tagihan',
-          label: 'Tagihan (Piutang & Hutang)',
+          label: 'Tagihan (Piutang & Utang)',
           desc: 'Uang pelanggan yang belum dibayar dan tagihan supplier',
           icon: Receipt,
           badge: derived.dueDebtsCount,

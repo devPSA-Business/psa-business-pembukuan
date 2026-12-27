@@ -389,7 +389,7 @@ export function HistoryView({ onOpenQuickEntry }: HistoryViewProps) {
                 <h3 className="text-base font-semibold text-[#14171A]">Batalkan Transaksi</h3>
                 <p className="mt-1 text-xs leading-relaxed text-[#5A6169]">
                   {voidTarget.debtId
-                    ? 'Transaksi ini terhubung dengan hutang/piutang. Membatalkannya akan mengembalikan saldo akun dan memperbarui sisa tagihan terkait secara otomatis.'
+                    ? 'Transaksi ini terhubung dengan utang/piutang. Membatalkannya akan mengembalikan saldo akun dan memperbarui sisa tagihan terkait secara otomatis.'
                     : voidTarget.inventoryItemId && voidTarget.quantity
                       ? 'Transaksi ini terhubung dengan stok. Membatalkannya akan mengembalikan saldo akun dan menyesuaikan kembali jumlah stok secara otomatis.'
                       : 'Transaksi tetap tersimpan sebagai arsip koreksi dan saldo akun dikembalikan otomatis.'}

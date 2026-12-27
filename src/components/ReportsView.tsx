@@ -306,7 +306,7 @@ export function ReportsView({ tab, onTabChange }: ReportsViewProps) {
             <div className="rounded-xl border border-[#E4E2DA] bg-white p-6 lg:col-span-5">
               <div className="border-b border-[#E4E2DA] pb-4">
                 <h2 className="text-base font-semibold text-[#14171A]">Total Harta Bersih Usaha</h2>
-                <p className="mt-0.5 text-xs text-[#5A6169]">Harta usaha dikurangi hutang</p>
+                <p className="mt-0.5 text-xs text-[#5A6169]">Harta usaha dikurangi utang</p>
               </div>
               <ul className="mt-3 divide-y divide-[#F0EFE9] text-sm">
                 <li className="flex items-center justify-between py-2.5">
@@ -336,7 +336,7 @@ export function ReportsView({ tab, onTabChange }: ReportsViewProps) {
                   <span className="num-tabular font-medium">{formatRp(derived.totalGoldValue)}</span>
                 </li>
                 <li className="flex items-center justify-between py-2.5">
-                  <span className="text-[#B42318]">Hutang Usaha</span>
+                  <span className="text-[#B42318]">Utang Usaha</span>
                   <span className="num-tabular font-medium text-[#B42318]">
                     -{formatRp(derived.totalPayables)}
                   </span>

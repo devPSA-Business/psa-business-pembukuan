@@ -285,7 +285,7 @@ export function useTransactionEntryForm({
   const handleKindChange = useCallback(
     (nextKind: TransactionKind) => {
       if (editTx?.debtId && nextKind !== editTx.kind) {
-        setError('Jenis transaksi yang terhubung dengan hutang/piutang tidak dapat diubah.');
+        setError('Jenis transaksi yang terhubung dengan utang/piutang tidak dapat diubah.');
         return;
       }
       setKind(nextKind);
@@ -337,7 +337,7 @@ export function useTransactionEntryForm({
   const handleQuickJump = useCallback(
     (hit: { kind: TransactionKind; category: string; subcategory: string }) => {
       if (editTx?.debtId && hit.kind !== editTx.kind) {
-        setError('Jenis transaksi yang terhubung dengan hutang/piutang tidak dapat diubah.');
+        setError('Jenis transaksi yang terhubung dengan utang/piutang tidak dapat diubah.');
         return;
       }
       setKind(hit.kind);
