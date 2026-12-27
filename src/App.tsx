@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   BookOpen,
@@ -251,6 +251,25 @@ function AppShell() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [editModalOpen, settingsOpen, isFirstRun, navigate]);
+
+  // Di HP toast berada di atas layar; dialog diberi ruang setinggi toast agar tombol X tidak tertutup.
+  const toastRef = useRef<HTMLDivElement>(null);
+  const hasToast = toasts.length > 0;
+  useEffect(() => {
+    const el = toastRef.current;
+    if (!el) return;
+    const root = document.documentElement;
+    const update = () => root.style.setProperty('--ruang-toast', `${el.offsetTop + el.offsetHeight + 8}px`);
+    update();
+    root.classList.add('ada-toast');
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      root.classList.remove('ada-toast');
+      root.style.removeProperty('--ruang-toast');
+    };
+  }, [hasToast]);
 
   const activeNav = NAV[activeTab];
   const mobileHighlight = (id: RealTab) =>
@@ -536,7 +555,8 @@ function AppShell() {
 
       {toasts.length > 0 && (
         <div
-          className="fixed right-4 top-[calc(4.25rem+env(safe-area-inset-top))] z-[70] flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2 lg:bottom-6 lg:right-6 lg:top-auto"
+          ref={toastRef}
+          className="fixed right-4 top-[calc(0.5rem+env(safe-area-inset-top))] z-[70] flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2 lg:bottom-6 lg:right-6 lg:top-auto"
           aria-live="polite"
         >
           {toasts.map((toast) => (
