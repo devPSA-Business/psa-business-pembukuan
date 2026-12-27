@@ -16,5 +16,14 @@ Proyek: PSA-Business, pembukuan toko perhiasan imitasi (2 pemilik, tanpa tim IT)
 - Jangan simpan token, kata sandi, atau file cadangan usaha di repo (repo ini publik).
 - Satu perbaikan satu commit, pesan dalam bahasa Indonesia.
 
+## Aturan uang dan tampilan
+- Buyback Emas tidak masuk `transactions`. Setiap tampilan, ringkasan, atau ekspor uang baru wajib menghitung emas, atau menulis jelas bahwa emas belum termasuk.
+- Teks bebas pada ekspor CSV wajib lewat `csvText()` di `src/utils/csv.ts`.
+- Perubahan tampilan diuji pada lebar 360 px: header, navigasi bawah, dialog, dan notifikasi tidak saling menutupi.
+- "Lulus" hanya untuk yang benar-benar dijalankan. Selain itu tulis "Perlu verifikasi".
+
+## Sebelum rilis yang menaikkan versi data
+- Pemilik mencadangkan data kedua HP ke luar HP, lalu memperbarui kedua HP pada hari yang sama.
+
 ## Laporan akhir
 Sebutkan yang selesai, cara mengujinya, yang belum diuji, dan risikonya.
