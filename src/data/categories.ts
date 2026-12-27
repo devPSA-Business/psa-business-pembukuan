@@ -151,6 +151,16 @@ export const CATEGORIES_BY_KIND: Record<TransactionKind, CategoryOption[]> = {
   ],
 };
 
+/** Penjualan barang: jenisnya harus dipilih sendiri agar tidak salah catat. */
+export function requiresSubcategoryChoice(kind: TransactionKind, category: string): boolean {
+  return kind === 'masuk' && category === 'Penjualan Retail Perhiasan';
+}
+
+export function defaultSubcategory(kind: TransactionKind, category: string): string {
+  if (requiresSubcategoryChoice(kind, category)) return '';
+  return CATEGORIES_BY_KIND[kind].find((c) => c.name === category)?.subcategories[0] ?? '';
+}
+
 export interface CategorySearchHit {
   kind: TransactionKind;
   category: string;

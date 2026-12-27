@@ -325,7 +325,12 @@ export function TransactionEntryForm({
           })}
         </div>
 
-        <p className="mt-3 text-xs font-semibold text-[#14171A]">Sub-kategori</p>
+        <p className="mt-3 text-xs font-semibold text-[#14171A]">
+          Sub-kategori
+          {!form.subcategory && !editTx && (
+            <span className="font-medium text-[#92400E]"> (pilih salah satu)</span>
+          )}
+        </p>
         <div className="mt-1.5 flex flex-wrap gap-2">
           {form.activeCategoryObj.subcategories.map((sub) => {
             const activeSub = form.subcategory === sub;
@@ -333,7 +338,10 @@ export function TransactionEntryForm({
               <button
                 key={sub}
                 type="button"
-                onClick={() => form.setSubcategory(sub)}
+                onClick={() => {
+                  form.setSubcategory(sub);
+                  form.setError('');
+                }}
                 aria-pressed={activeSub}
                 className={`whitespace-nowrap rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
                   activeSub
