@@ -15,7 +15,7 @@ Kalau angka berbeda: berhenti, screenshot, tulis nomor langkahnya.
 | 2 | Catat uang masuk 100.000 | 1.100.000 |
 | 3 | Catat uang keluar 30.000 | 1.070.000 |
 | 4 | Riwayat > **Batalkan** pengeluaran 30.000 | 1.100.000; catatannya muncul bila "Tampilkan transaksi dibatalkan" |
-| 5 | Stok: tambah "Cincin Uji" 2 buah. Jual **3** seharga 50.000 | Ditolak, isian tidak hilang |
+| 5 | Stok: tambah "Cincin Uji" 2 buah. Catat uang masuk 50.000, **Hubungkan Item Stok** ke cincin itu, jumlah **3** | Ditolak, isian tidak hilang |
 | 6 | Ubah jumlah jadi **2**, simpan | 1.150.000; stok 0 |
 | 7 | Tagihan: piutang 100.000, lalu catat pembayaran 40.000 | 1.190.000; sisa 60.000 |
 | 8 | Menu > Beli Emas: beli 1 barang 500.000 | 690.000 |
