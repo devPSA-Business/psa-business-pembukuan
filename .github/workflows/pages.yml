@@ -54,7 +54,7 @@ jobs:
         run: |
           echo "::warning::Build pratinjau (/preview/) gagal. Versi asli tetap diterbitkan."
           echo "### Peringatan Pratinjau" >> "$GITHUB_STEP_SUMMARY"
-          echo "Build branch \`preview\` untuk \`/preview/\` **gagal**. Periksa log langkah sebelumnya." >> "$GITHUB_STEP_SUMMARY" 
+          echo 'Build branch `preview` untuk `/preview/` **gagal**. Periksa log langkah sebelumnya.' >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

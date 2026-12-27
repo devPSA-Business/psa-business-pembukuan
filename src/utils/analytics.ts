@@ -302,7 +302,7 @@ export interface BusinessReminder {
   label: string;
   title: string;
   detail: string;
-  actionView: 'aset' | 'laporan' | 'riwayat' | 'catat';
+  actionView: 'aset' | 'laporan' | 'riwayat' | 'catat' | 'emas';
   actionSubTab?: AppSubTab;
   actionLabel: string;
 }
