@@ -72,8 +72,9 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          // Halaman galat (404/500) tidak boleh menimpa versi offline yang baik.
-          if (!res.ok) return caches.match('./index.html').then((r) => r || res);
+          // Halaman galat (404/500) atau respons non-HTML tidak boleh menimpa versi offline yang baik.
+          const isHtml = (res.headers.get('content-type') || '').includes('text/html');
+          if (!res.ok || !isHtml) return caches.match('./index.html').then((r) => r || res);
           const copy = res.clone();
           caches.open(CACHE).then((c) => c.put('./index.html', copy));
           return res;
@@ -88,13 +89,15 @@ self.addEventListener('fetch', (event) => {
     caches.match(req).then(
       (hit) =>
         hit ||
-        fetch(req).then((res) => {
-          if (res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(req, copy));
-          }
-          return res;
-        })
+        fetch(req)
+          .then((res) => {
+            if (res.ok) {
+              const copy = res.clone();
+              caches.open(CACHE).then((c) => c.put(req, copy));
+            }
+            return res;
+          })
+          .catch(() => Response.error())
     )
   );
 });
