@@ -101,7 +101,12 @@ export function getGoldLedger(state: GoldState): GoldLedgerRow[] {
       status: s.voided ? 'Batal' : conflicts.has(s.id) ? 'Bentrok (tidak dihitung)' : 'Aktif',
       createdAt: s.createdAt,
     })),
-  ].sort((a, b) => b.date.localeCompare(a.date));
+  ].sort(
+    (a, b) =>
+      b.date.localeCompare(a.date) ||
+      b.createdAt.localeCompare(a.createdAt) ||
+      b.id.localeCompare(a.id)
+  );
 }
 
 export interface GoldFilter {

@@ -3,7 +3,7 @@ import { applyGoldAction } from '../domain/bookkeeping/goldActions';
 import { filterGoldLedger, getGoldLedger } from '../domain/bookkeeping/gold';
 import { createSampleState } from '../data/seedData';
 import { BookkeepingState } from '../types/bookkeeping';
-import { getDayCash, getRecentActivity, needsBackupReminder } from './analytics';
+import { buildBusinessReminders, getDayCash, getRecentActivity, needsBackupReminder } from './analytics';
 import { formatDateTimeID, toDateInputValue } from './format';
 
 const today = toDateInputValue();
@@ -83,6 +83,69 @@ describe('Uang hari ini', () => {
       prive: 100_000,
       emas: -500_000,
     });
+  });
+});
+
+describe('Urutan emas dan pengingat bentrok', () => {
+  it('mengurutkan transaksi emas pada hari yang sama secara stabil dengan createdAt lalu id', () => {
+    const base = goldOnlyBook();
+    const acc = base.accounts[0].id;
+    const book: BookkeepingState = {
+      ...base,
+      goldItems: [
+        {
+          id: 'g_a',
+          date: today,
+          accountId: acc,
+          description: 'Pertama',
+          cost: 100_000,
+          createdAt: `${today}T08:00:00.000Z`,
+          deviceId: 'dev_a',
+        },
+        {
+          id: 'g_b',
+          date: today,
+          accountId: acc,
+          description: 'Kedua',
+          cost: 200_000,
+          createdAt: `${today}T09:00:00.000Z`,
+          deviceId: 'dev_a',
+        },
+      ],
+      goldSales: [],
+    };
+    expect(getGoldLedger(book).map((r) => r.id)).toEqual(['g_b', 'g_a']);
+  });
+
+  it('memunculkan pengingat mendesak bila ada penjualan emas bentrok', () => {
+    const base = goldOnlyBook();
+    const item = base.goldItems[0];
+    const book: BookkeepingState = {
+      ...base,
+      goldSales: [
+        {
+          id: 's1',
+          date: today,
+          accountId: item.accountId,
+          itemIds: [item.id],
+          amount: 600_000,
+          createdAt: `${today}T10:00:00.000Z`,
+          deviceId: 'dev_a',
+        },
+        {
+          id: 's2',
+          date: today,
+          accountId: item.accountId,
+          itemIds: [item.id],
+          amount: 650_000,
+          createdAt: `${today}T11:00:00.000Z`,
+          deviceId: 'dev_b',
+        },
+      ],
+    };
+    const rem = buildBusinessReminders(book).find((r) => r.id === 'rem_gold_conflict');
+    expect(rem?.urgency).toBe('mendesak');
+    expect(rem?.actionView).toBe('emas');
   });
 });
 
