@@ -151,6 +151,16 @@ describe('U - utang dan piutang', () => {
     expect([getTotalReceivables(c), bal(c)]).toEqual([0, 40_000]);
     rejected(c, pay(c, d.id, 1));
   });
+  it('U4 dibatalkan di HP A, dicicil belakangan di HP B: tetap batal, uang tetap tercatat, ada peringatan', () => {
+    const d = debt(book(), 'piutang', 100_000);
+    const a = ok(d.state, { type: 'debt/cancel', id: d.id, reason: 'batal pesan' }).state;
+    const b = ok(d.state, pay(d.state, d.id, 40_000)).state; // jam lebih baru
+    for (const res of [mergeBackups(a, b), mergeBackups(b, a)]) {
+      expect(res.mergedState.debts[0]).toMatchObject({ status: 'dibatalkan', cancelReason: 'batal pesan' });
+      expect(bal(res.mergedState)).toBe(40_000);
+      expect(res.warnings.map((w) => w.code)).toContain('debt_cancel_conflict');
+    }
+  });
 });
 
 describe('E - emas', () => {
@@ -245,5 +255,55 @@ describe('C - cadangan, data rusak, simpan gagal', () => {
   it('C3 penyimpanan penuh dilaporkan gagal dengan saran unduh cadangan', () => {
     stubStorage(null, new DOMException('penuh', 'QuotaExceededError'));
     expect(saveStateToStorage(book())).toMatchObject({ ok: false, error: expect.stringContaining('penuh') });
+  });
+});
+
+describe('P - angka di UJI-HP.md', () => {
+  it('P1 urutan langkah pemilik menghasilkan saldo yang tertulis', () => {
+    const empty = book();
+    let a: BookkeepingState = {
+      ...empty,
+      accounts: empty.accounts.map((x, i) => (i === 0 ? { ...x, openingBalance: 1_000_000 } : x)),
+    };
+    const cash = (s: BookkeepingState) => getAccountBalance(s, acc(s));
+    const step = (action: BookkeepingAction) => {
+      const r = ok(a, action);
+      a = r.state;
+      return r.id;
+    };
+    step(money(a, 'masuk', 100_000));
+    expect(cash(a)).toBe(1_100_000);
+    const out = step(money(a, 'keluar', 30_000));
+    expect(cash(a)).toBe(1_070_000);
+    step({ type: 'transaction/void', id: out, reason: 'uji' });
+    expect(cash(a)).toBe(1_100_000);
+    const i = item(a, 2);
+    a = i.state;
+    rejected(a, money(a, 'masuk', 50_000, { inventoryItemId: i.id, quantity: 3 }));
+    step(money(a, 'masuk', 50_000, { inventoryItemId: i.id, quantity: 2 }));
+    expect([cash(a), stockOf(a, i.id)]).toEqual([1_150_000, 0]);
+    const d = debt(a, 'piutang', 100_000);
+    a = d.state;
+    step(pay(a, d.id, 40_000));
+    expect([cash(a), getTotalReceivables(a)]).toEqual([1_190_000, 60_000]);
+    step({ type: 'gold/buy', input: goldInput(a, 500_000) });
+    expect(cash(a)).toBe(690_000);
+    step({ type: 'gold/sell', input: { date: DAY, accountId: acc(a), itemIds: [a.goldItems[0].id], amount: 600_000 } });
+    expect(cash(a)).toBe(1_290_000);
+    step(money(a, 'masuk', 10_000));
+    expect(cash(a)).toBe(1_300_000);
+
+    // HP B baru menerima file, mencatat, lalu mengirim balik.
+    let b = mergeBackups(book(), a).mergedState;
+    expect(cash(b)).toBe(1_300_000);
+    b = ok(b, money(b, 'masuk', 5_000)).state;
+    a = mergeBackups(a, b).mergedState;
+    a = mergeBackups(a, b).mergedState;
+    expect(cash(a)).toBe(1_305_000);
+
+    step({ type: 'debt/cancel', id: d.id });
+    b = ok(b, pay(b, d.id, 10_000)).state;
+    a = mergeBackups(a, b).mergedState;
+    expect([cash(a), getTotalReceivables(a), a.debts[0].status]).toEqual([1_315_000, 0, 'dibatalkan']);
   });
 });
