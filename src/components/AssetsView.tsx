@@ -19,7 +19,7 @@ interface AssetsViewProps {
 const ADD_LABEL: Record<Exclude<AssetTab, 'hutang'>, string> = {
   stok: 'Tambah Stok',
   peralatan: 'Tambah Peralatan',
-  kontak: 'Tambah Pelanggan / Supplier',
+  kontak: 'Tambah Pelanggan / Pemasok',
   akun: 'Tambah Kas / Rekening',
 };
 

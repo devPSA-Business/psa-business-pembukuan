@@ -116,7 +116,7 @@ export function ContactsSection({ addTrigger }: ContactsSectionProps) {
             [
               ['semua', 'Semua'],
               ['pelanggan', 'Pelanggan'],
-              ['supplier', 'Supplier'],
+              ['supplier', 'Pemasok'],
             ] as ['semua' | ContactType, string][]
           ).map(([key, label]) => (
             <button
@@ -151,7 +151,7 @@ export function ContactsSection({ addTrigger }: ContactsSectionProps) {
           <div className="px-6 py-12 text-center">
             <p className="text-sm font-medium text-[#14171A]">Belum ada kontak di kategori ini</p>
             <p className="mt-1 text-xs text-[#5A6169]">
-              Simpan data pelanggan tetap atau supplier agar pencatatan lebih cepat dan terhubung.
+              Simpan data pelanggan tetap atau pemasok agar pencatatan lebih cepat dan terhubung.
             </p>
           </div>
         ) : (
@@ -181,7 +181,7 @@ export function ContactsSection({ addTrigger }: ContactsSectionProps) {
                         )}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3.5 align-top text-xs text-[#5A6169]">
-                        {contact.type === 'pelanggan' ? 'Pelanggan' : 'Supplier'}
+                        {contact.type === 'pelanggan' ? 'Pelanggan' : 'Pemasok'}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3.5 text-right align-top text-xs">
                         {st && st.txCount > 0 ? (
@@ -276,7 +276,7 @@ export function ContactsSection({ addTrigger }: ContactsSectionProps) {
                           : 'text-[#5A6169] hover:text-[#14171A]'
                       }`}
                     >
-                      {t === 'pelanggan' ? 'Pelanggan' : 'Supplier'}
+                      {t === 'pelanggan' ? 'Pelanggan' : 'Pemasok'}
                     </button>
                   ))}
                 </div>

@@ -115,7 +115,7 @@ export function DebtFormModal({
 
           <div>
             <label className="block text-sm font-medium text-[#14171A]">
-              {direction === 'piutang' ? 'Nama Pelanggan' : 'Nama Supplier / Pihak'}
+              {direction === 'piutang' ? 'Nama Pelanggan' : 'Nama Pemasok / Pihak'}
             </label>
             <input
               type="text"
