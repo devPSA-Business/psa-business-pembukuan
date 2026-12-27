@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   CATEGORIES_BY_KIND,
+  defaultSubcategory,
+  requiresSubcategoryChoice,
   KIND_LABELS,
   searchCategoryPaths,
 } from '../../data/categories';
@@ -57,7 +59,7 @@ export function useTransactionEntryForm({
   const [finderQuery, setFinderQuery] = useState('');
   const [kind, setKind] = useState<TransactionKind>(initial?.kind ?? 'masuk');
   const [category, setCategory] = useState(initial?.category ?? CATEGORIES_BY_KIND.masuk[0].name);
-  const [subcategory, setSubcategory] = useState(initial?.subcategory ?? CATEGORIES_BY_KIND.masuk[0].subcategories[0]);
+  const [subcategory, setSubcategory] = useState(initial?.subcategory ?? defaultSubcategory('masuk', CATEGORIES_BY_KIND.masuk[0].name));
   const [amountInput, setAmountInput] = useState(initial?.amountInput ?? '');
   // Akun awal = akun yang terakhir dipakai (jika masih ada), supaya tidak perlu memilih ulang.
   const lastUsedAccountId = useMemo(() => {
@@ -120,7 +122,8 @@ export function useTransactionEntryForm({
     setFinderQuery('');
     setPresetNotice('');
     setError('');
-  }, []);
+    if (requiresSubcategoryChoice(kind, category)) setSubcategory('');
+  }, [kind, category]);
 
   // Sync preset or editTx when opened or updated
   useEffect(() => {
@@ -134,7 +137,8 @@ export function useTransactionEntryForm({
       const cats = CATEGORIES_BY_KIND[editTx.kind];
       const matchedCat = cats.find((c) => c.name === editTx.category) || cats[0];
       setCategory(editTx.category || matchedCat.name);
-      setSubcategory(editTx.subcategory || matchedCat.subcategories[0] || '');
+      // Koreksi tidak boleh mengisi sub-kategori yang dulu memang kosong.
+      setSubcategory(editTx.subcategory || '');
       setAmountInput(formatInputDigits(String(editTx.amount)));
       setAccountId(editTx.accountId);
       setToAccountId(
@@ -162,7 +166,7 @@ export function useTransactionEntryForm({
     const matchedSub =
       (preset.subcategory && matchedCat.subcategories.includes(preset.subcategory)
         ? preset.subcategory
-        : matchedCat.subcategories[0]) || '';
+        : defaultSubcategory(nextKind, matchedCat.name)) || '';
     const firstAcc = preset.accountId || state.accounts[0]?.id || '';
     setKind(nextKind);
     setCategory(matchedCat.name);
@@ -287,7 +291,7 @@ export function useTransactionEntryForm({
       setKind(nextKind);
       const nextCat = CATEGORIES_BY_KIND[nextKind][0];
       setCategory(nextCat.name);
-      setSubcategory(nextCat.subcategories[0] || '');
+      setSubcategory(defaultSubcategory(nextKind, nextCat.name));
       if (nextKind === 'transfer' && (!toAccountId || toAccountId === accountId)) {
         setToAccountId(state.accounts.find((a) => a.id !== accountId)?.id || '');
       }
@@ -301,13 +305,12 @@ export function useTransactionEntryForm({
   const handleCategoryPick = useCallback(
     (catName: string) => {
       setCategory(catName);
-      const found = categories.find((c) => c.name === catName);
-      setSubcategory(found?.subcategories[0] || '');
+      setSubcategory(defaultSubcategory(kind, catName));
       setInventoryItemId('');
       setQuantityInput('1');
       setError('');
     },
-    [categories]
+    [kind]
   );
 
   const handleInventoryPick = useCallback(
@@ -410,6 +413,14 @@ export function useTransactionEntryForm({
     });
     if (!validation.ok) {
       setError(validation.error);
+      return;
+    }
+
+    const legacyWithoutSub = Boolean(
+      editTx && !editTx.subcategory && editTx.category === activeCategoryObj.name
+    );
+    if (requiresSubcategoryChoice(kind, activeCategoryObj.name) && !subcategory && !legacyWithoutSub) {
+      setError('Pilih jenis barang yang terjual di bagian Sub-kategori.');
       return;
     }
 

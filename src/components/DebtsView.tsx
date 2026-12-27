@@ -98,7 +98,7 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
         <div
           className="no-scrollbar flex flex-wrap gap-1 overflow-x-auto rounded-lg bg-[#E9E7DF] p-1"
           role="tablist"
-          aria-label="Filter daftar hutang dan piutang"
+          aria-label="Filter daftar tagihan"
         >
           <button
             type="button"
@@ -369,7 +369,7 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
         description={
           actionTarget?.mode === 'archive'
             ? `"${actionTarget?.debt.title}" sudah memiliki riwayat pembayaran sehingga akan diarsipkan agar jejak audit dan saldo kas tetap konsisten.`
-            : `"${actionTarget?.debt.title}" belum memiliki pembayaran dan akan dihapus dari daftar hutang/piutang.`
+            : `"${actionTarget?.debt.title}" belum memiliki pembayaran dan akan dihapus dari daftar tagihan.`
         }
         confirmLabel={actionTarget?.mode === 'archive' ? 'Arsipkan' : 'Hapus Catatan'}
         destructive={actionTarget?.mode === 'delete'}
