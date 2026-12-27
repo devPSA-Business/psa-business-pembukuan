@@ -9,27 +9,49 @@ import {
   Wallet,
   Wrench,
 } from 'lucide-react';
-import { useBookkeepingDerived } from '../context/BookkeepingContext';
+import { useBookkeeping, useBookkeepingDerived } from '../context/BookkeepingContext';
 import { useLock } from '../context/LockContext';
 import { ViewTab } from '../types/bookkeeping';
+import { daysFromToday, formatDateID, formatTimeID, toDateInputValue } from '../utils/format';
+import { needsBackupReminder } from '../utils/analytics';
 
 interface MenuViewProps {
   onNavigate: (tab: ViewTab) => void;
   onOpenSettings: () => void;
 }
 
+function backupStatusLine(lastBackupAt: string | null, needsBackup: boolean): string {
+  if (!lastBackupAt) {
+    return needsBackup ? 'Belum pernah dicadangkan' : 'Belum ada cadangan';
+  }
+  // Selisih hari kalender, bukan kelipatan 24 jam: cadangan semalam bukan "hari ini".
+  const day = toDateInputValue(new Date(lastBackupAt));
+  const days = -daysFromToday(day);
+  if (days <= 0) {
+    const jam = formatTimeID(lastBackupAt);
+    return jam ? `Terakhir: hari ini ${jam}` : 'Terakhir: hari ini';
+  }
+  if (days < 30) return `Terakhir: ${days} hari lalu`;
+  return `Terakhir: ${formatDateID(day)}`;
+}
+
 export function MenuView({ onNavigate, onOpenSettings }: MenuViewProps) {
   const derived = useBookkeepingDerived();
+  const { lastBackupAt, state } = useBookkeeping();
   const { pinEnabled, lockNow } = useLock();
+  const lastBackupDay = lastBackupAt ? toDateInputValue(new Date(lastBackupAt)) : null;
+  const needsBackup = needsBackupReminder(state, lastBackupDay);
+  const cadanganStatus = backupStatusLine(lastBackupAt, needsBackup);
 
   const groups: {
     title: string;
     items: {
       id: string;
       label: string;
-      desc: string;
       icon: typeof Receipt;
       badge?: number;
+      status?: string;
+      statusWarn?: boolean;
       onClick: () => void;
     }[];
   }[] = [
@@ -38,23 +60,20 @@ export function MenuView({ onNavigate, onOpenSettings }: MenuViewProps) {
       items: [
         {
           id: 'emas',
-          label: 'Buyback Emas',
-          desc: 'Beli dari konsumen, simpan, jual ke pengepul',
+          label: 'Beli Emas',
           icon: Coins,
           onClick: () => onNavigate('emas'),
         },
         {
           id: 'tagihan',
-          label: 'Tagihan (Piutang & Utang)',
-          desc: 'Uang pelanggan yang belum dibayar dan tagihan supplier',
+          label: 'Tagihan',
           icon: Receipt,
-          badge: derived.dueDebtsCount,
+          badge: derived.dueDebtsCount || undefined,
           onClick: () => onNavigate('tagihan'),
         },
         {
           id: 'kontak',
-          label: 'Pelanggan & Supplier',
-          desc: 'Buku kontak untuk saran otomatis saat mencatat',
+          label: 'Pelanggan & Pemasok',
           icon: Users,
           onClick: () => onNavigate('kontak'),
         },
@@ -66,21 +85,18 @@ export function MenuView({ onNavigate, onOpenSettings }: MenuViewProps) {
         {
           id: 'laporan',
           label: 'Laporan',
-          desc: 'Ringkasan bulanan, margin, cocokkan kas, tutup buku',
           icon: FileBarChart2,
           onClick: () => onNavigate('laporan'),
         },
         {
           id: 'kas',
           label: 'Kas & Rekening',
-          desc: 'Laci tunai, rekening bank, dan saldo QRIS / e-wallet',
           icon: Wallet,
           onClick: () => onNavigate('kas'),
         },
         {
           id: 'peralatan',
           label: 'Peralatan Usaha',
-          desc: 'Alat kerja dan nilai perolehannya',
           icon: Wrench,
           onClick: () => onNavigate('peralatan'),
         },
@@ -92,8 +108,9 @@ export function MenuView({ onNavigate, onOpenSettings }: MenuViewProps) {
         {
           id: 'pengaturan',
           label: 'Pengaturan & Cadangan',
-          desc: 'Nama usaha, cadangan data, PIN, reset buku',
           icon: Settings,
+          status: cadanganStatus,
+          statusWarn: needsBackup,
           onClick: onOpenSettings,
         },
         ...(pinEnabled
@@ -101,7 +118,6 @@ export function MenuView({ onNavigate, onOpenSettings }: MenuViewProps) {
               {
                 id: 'kunci',
                 label: 'Kunci Aplikasi Sekarang',
-                desc: 'Minta PIN lagi sebelum aplikasi bisa dibuka',
                 icon: Lock,
                 onClick: lockNow,
               },
@@ -115,8 +131,8 @@ export function MenuView({ onNavigate, onOpenSettings }: MenuViewProps) {
     <div className="space-y-6">
       {groups.map((group) => (
         <section key={group.title}>
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-[#5A6169]">{group.title}</h2>
-          <ul className="mt-2 divide-y divide-[#E4E2DA] overflow-hidden rounded-xl border border-[#E4E2DA] bg-white">
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">{group.title}</h2>
+          <ul className="mt-2 divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
             {group.items.map((item) => {
               const Icon = item.icon;
               return (
@@ -124,21 +140,29 @@ export function MenuView({ onNavigate, onOpenSettings }: MenuViewProps) {
                   <button
                     type="button"
                     onClick={item.onClick}
-                    className="flex w-full items-center gap-3.5 px-4 py-4 text-left transition-colors hover:bg-[#FAF9F6]"
+                    className="flex w-full items-center gap-3.5 px-4 py-4 text-left transition-colors hover:bg-surface-muted"
                   >
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#EDF5F3] text-[#0F5C4D]">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">
                       <Icon className="h-5 w-5" />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-semibold text-[#14171A]">{item.label}</span>
-                      <span className="mt-0.5 block text-xs leading-snug text-[#5A6169]">{item.desc}</span>
+                      <span className="block text-sm font-semibold text-ink">{item.label}</span>
+                      {item.status ? (
+                        <span
+                          className={`mt-0.5 block text-xs leading-snug ${
+                            item.statusWarn ? 'font-medium text-warning' : 'text-ink-muted'
+                          }`}
+                        >
+                          {item.status}
+                        </span>
+                      ) : null}
                     </span>
                     {item.badge ? (
                       <span className="num-tabular rounded-full bg-[#FEF6E7] px-2 py-0.5 text-xs font-semibold text-[#92400E]">
                         {item.badge}
                       </span>
                     ) : null}
-                    <ChevronRight className="h-4 w-4 shrink-0 text-[#5A6169]" />
+                    <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" />
                   </button>
                 </li>
               );

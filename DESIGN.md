@@ -44,9 +44,11 @@ header/nav `z-30` < modal `z-50` < dialog lanjutan `z-[60]` < notifikasi `z-[70]
 Notifikasi di bawah header pada layar < 1024 px; saat dialog terbuka notifikasi naik ke atas.
 
 ## 5. Istilah baku antarmuka
-- **Tagihan**: nama menu di Lainnya (isi: piutang dan utang).
+- **Tagihan**: nama item di tab Menu (isi: piutang dan utang).
 - **Piutang**: pelanggan berutang ke kita.
-- **Utang**: kita berutang ke supplier. Ejaan baku "utang", bukan "hutang".
+- **Utang**: kita berutang ke pemasok. Ejaan baku "utang", bukan "hutang".
+- **Pelanggan & Pemasok**; nama tab sekunder **Menu** (bukan "Lainnya").
+- Gunakan **Beli Emas** untuk nama menu/tombol beli, dan **Beli/Jual Emas** bila merujuk ringkasan dua arah (riwayat/laporan).
 - Nama aksi sama di tombol, notifikasi, dan riwayat: "Beli Emas", "Jual Emas", "Batalkan",
   "Simpan pembelian", "Catat Pembayaran", "Bayar / Cicil".
 - Pesan galat selalu menyebut langkah yang bisa dilakukan.

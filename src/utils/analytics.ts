@@ -557,6 +557,25 @@ export function buildStrategicRecommendations(
   return recs;
 }
 
+/** Uang hari ini. Modal, ambil pribadi, dan emas dipisah dari usaha agar perubahan kas terlihat utuh. */
+export function getDayCash(state: BookkeepingState, day: string) {
+  let masuk = 0;
+  let keluar = 0;
+  let modal = 0;
+  let prive = 0;
+  for (const tx of getActiveTransactions(state.transactions)) {
+    if (tx.date !== day) continue;
+    if (tx.kind === 'masuk') masuk += tx.amount;
+    else if (tx.kind === 'keluar') keluar += tx.amount;
+    else if (tx.kind === 'modal') modal += tx.amount;
+    else if (tx.kind === 'prive') prive += tx.amount;
+  }
+  const emas = getGoldLedger(state)
+    .filter((row) => row.status === 'Aktif' && row.date === day)
+    .reduce((sum, row) => sum + row.amount, 0);
+  return { masuk, keluar, modal, prive, emas };
+}
+
 /** Buku berisi catatan asli (transaksi atau emas) dan cadangan terakhir sudah lewat 3 hari atau belum ada. */
 export function needsBackupReminder(state: BookkeepingState, lastBackupDay: string | null): boolean {
   if (state.usingSampleData) return false;

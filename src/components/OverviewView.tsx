@@ -7,10 +7,12 @@ import {
   getRecentCashflowSeries,
   needsBackupReminder,
   getRecentActivity,
+  getDayCash,
 } from '../utils/analytics';
 import {
   canShareFiles,
   formatDateID,
+  formatDateTimeID,
   formatMonthID,
   formatRp,
   monthKeyOf,
@@ -18,6 +20,7 @@ import {
   toDateInputValue,
 } from '../utils/format';
 import { ACCOUNT_TYPE_LABELS, KIND_LABELS } from '../data/categories';
+import { getHeldGoldValue } from '../domain/bookkeeping/gold';
 import { CashflowChart } from './CashflowChart';
 import { InfoHint } from './InfoHint';
 
@@ -49,6 +52,8 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
   );
 
   const totalCash = derived.totalCash;
+  const heldGold = getHeldGoldValue(state);
+  const today = getDayCash(state, toDateInputValue());
   const totalInv = derived.totalInventoryValue;
   const lowStockCount = derived.lowStockCount;
   const allReminders = derived.reminders;
@@ -59,7 +64,7 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
   const profitDelta = summary.netProfit - prevSummary.netProfit;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 lg:space-y-6">
       {/* Sample data quiet notice */}
       {state.usingSampleData && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#D9E6E2] bg-[#EDF5F3] px-4 py-3 text-xs text-[#1E3B35]">
@@ -81,8 +86,8 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#F3D19E] bg-[#FEF6E7] px-4 py-3.5 text-sm text-[#92400E]">
           <p className="min-w-0 flex-1 leading-relaxed">
             <strong>Data Anda hanya ada di HP ini.</strong>{' '}
-            {lastBackupDay
-              ? `Cadangan terakhir ${formatDateID(lastBackupDay)}. Simpan salinan baru supaya aman jika HP hilang atau rusak.`
+            {lastBackupAt
+              ? `Cadangan terakhir ${formatDateTimeID(lastBackupAt)}. Simpan salinan baru supaya aman jika HP hilang atau rusak.`
               : 'Anda belum pernah membuat cadangan. Simpan salinan supaya aman jika HP hilang atau rusak.'}
           </p>
           <button
@@ -97,8 +102,8 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
       )}
 
       {/* Ringkasan: satu angka utama + dua angka pendamping. Kekayaan bersih ada di Laporan. */}
-      <section className="overflow-hidden rounded-xl border border-[#E4E2DA] bg-white">
-        <div className="p-5 sm:p-6">
+      <section className="overflow-hidden rounded-xl border border-line bg-surface">
+        <div className="p-4 sm:p-6">
           <div className="flex items-center gap-1.5">
             <span className="text-sm font-medium text-[#5A6169]">Uang Siap Pakai</span>
             <InfoHint
@@ -110,6 +115,15 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
             {formatRp(totalCash)}
           </p>
           <p className="mt-1 text-xs text-[#5A6169]">Dari {state.accounts.length} kas &amp; rekening</p>
+          {heldGold > 0 && (
+            <p className="num-tabular mt-1 text-sm text-ink-muted">Emas disimpan: {formatRp(heldGold)}</p>
+          )}
+          <p className="num-tabular mt-3 border-t border-line pt-3 text-sm text-ink">
+            <span className="font-semibold">Hari ini:</span> masuk {formatRp(today.masuk)} · keluar {formatRp(today.keluar)}
+            {today.modal > 0 && ` · modal +${formatRp(today.modal)}`}
+            {today.prive > 0 && ` · pribadi -${formatRp(today.prive)}`}
+            {today.emas !== 0 && ` · emas ${today.emas > 0 ? '+' : '-'}${formatRp(Math.abs(today.emas))}`}
+          </p>
         </div>
 
         <div className="grid grid-cols-2 divide-x divide-[#E4E2DA] border-t border-[#E4E2DA]">
@@ -120,7 +134,7 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
               </span>
               <InfoHint
                 title="Selisih Kas Bulan Ini"
-                description="Uang masuk usaha dikurangi uang keluar usaha bulan ini (tidak termasuk modal pribadi, ambil pribadi, pindah akun, atau Buyback Emas). Belanja stok ikut mengurangi, jadi bulan restok besar bisa tampak minus padahal barangnya masih ada di rak."
+                description="Uang masuk usaha dikurangi uang keluar usaha bulan ini (tidak termasuk modal pribadi, ambil pribadi, pindah akun, atau Beli/Jual Emas). Belanja stok ikut mengurangi, jadi bulan restok besar bisa tampak minus padahal barangnya masih ada di rak."
               />
             </div>
             <p
@@ -153,50 +167,35 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
           </div>
         </div>
 
-        {/* Quick jumps straight into centered Catat page */}
-        <div className="flex flex-wrap items-center gap-2.5 border-t border-[#E4E2DA] bg-[#FAF9F6] px-6 py-3.5">
-          <span className="mr-1 text-xs font-medium text-[#5A6169]">Catat cepat:</span>
+        {/* Catat cepat: empat yang paling sering */}
+        <div className="grid grid-cols-2 gap-2.5 border-t border-line p-4 sm:grid-cols-4">
           <button
             type="button"
             onClick={() => onStartRecord({ kind: 'masuk', category: 'Penjualan Retail Perhiasan' })}
-            className="whitespace-nowrap rounded-lg border border-[#D3D0C5] bg-white px-3.5 py-2.5 text-sm font-medium text-[#14171A] hover:border-[#0F5C4D] hover:text-[#0F5C4D]"
+            className="min-h-11 rounded-lg border border-line-strong bg-surface px-3 text-sm font-medium text-ink hover:border-accent hover:text-accent"
           >
             + Penjualan
           </button>
           <button
             type="button"
             onClick={() => onStartRecord({ kind: 'masuk', category: 'Jasa Perawatan & Peremajaan', subcategory: 'Cuci & Ultrasonic' })}
-            className="whitespace-nowrap rounded-lg border border-[#D3D0C5] bg-white px-3.5 py-2.5 text-sm font-medium text-[#14171A] hover:border-[#0F5C4D] hover:text-[#0F5C4D]"
+            className="min-h-11 rounded-lg border border-line-strong bg-surface px-3 text-sm font-medium text-ink hover:border-accent hover:text-accent"
           >
-            + Jasa Perawatan
+            + Jasa
           </button>
           <button
             type="button"
             onClick={() => onNavigate('emas')}
-            className="whitespace-nowrap rounded-lg border border-[#D3D0C5] bg-white px-3.5 py-2.5 text-sm font-medium text-[#14171A] hover:border-[#0F5C4D] hover:text-[#0F5C4D]"
+            className="min-h-11 rounded-lg border border-line-strong bg-surface px-3 text-sm font-medium text-ink hover:border-accent hover:text-accent"
           >
             + Beli Emas
           </button>
           <button
             type="button"
             onClick={() => onStartRecord({ kind: 'keluar', category: 'Belanja Stok Barang', subcategory: 'Stok Cincin & Gelang' })}
-            className="whitespace-nowrap rounded-lg border border-[#D3D0C5] bg-white px-3.5 py-2.5 text-sm font-medium text-[#14171A] hover:border-[#0F5C4D] hover:text-[#0F5C4D]"
+            className="min-h-11 rounded-lg border border-line-strong bg-surface px-3 text-sm font-medium text-ink hover:border-accent hover:text-accent"
           >
             + Belanja Stok
-          </button>
-          <button
-            type="button"
-            onClick={() => onStartRecord({ kind: 'keluar', category: 'Operasional Toko', subcategory: 'Listrik & Air' })}
-            className="whitespace-nowrap rounded-lg border border-[#D3D0C5] bg-white px-3.5 py-2.5 text-sm font-medium text-[#14171A] hover:border-[#0F5C4D] hover:text-[#0F5C4D]"
-          >
-            + Listrik &amp; Air
-          </button>
-          <button
-            type="button"
-            onClick={() => onStartRecord({ kind: 'transfer', category: 'Pindah Saldo Internal', subcategory: 'Cairkan QRIS ke Bank' })}
-            className="whitespace-nowrap rounded-lg border border-[#D3D0C5] bg-white px-3.5 py-2.5 text-sm font-medium text-[#14171A] hover:border-[#0F5C4D] hover:text-[#0F5C4D]"
-          >
-            Pindah Saldo
           </button>
         </div>
       </section>

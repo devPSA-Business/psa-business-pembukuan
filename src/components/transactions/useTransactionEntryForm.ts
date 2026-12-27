@@ -408,10 +408,15 @@ export function useTransactionEntryForm({
       isReturn: Boolean(activeCategoryObj.isReturn) || undefined,
     };
 
+    const openDetailsIfNeeded = (msg: string) => {
+      if (/stok|unit|modal satuan/i.test(msg)) setEntryMode('lengkap');
+    };
+
     const validation = validateTransactionInput(payload, state, {
       editingId: editTx?.id,
     });
     if (!validation.ok) {
+      openDetailsIfNeeded(validation.error);
       setError(validation.error);
       return;
     }
@@ -427,7 +432,9 @@ export function useTransactionEntryForm({
     if (editTx) {
       const res = updateTransaction(editTx.id, payload, { silentError: true });
       if (!res.ok) {
-        setError(res.error || 'Gagal menyimpan koreksi transaksi.');
+        const msg = res.error || 'Gagal menyimpan koreksi transaksi.';
+        openDetailsIfNeeded(msg);
+        setError(msg);
         return;
       }
       onSuccess?.({
@@ -441,7 +448,9 @@ export function useTransactionEntryForm({
 
     const res = addTransaction(payload, { silentError: true });
     if (!res.ok) {
-      setError(res.error || 'Gagal menyimpan transaksi.');
+      const msg = res.error || 'Gagal menyimpan transaksi.';
+      openDetailsIfNeeded(msg);
+      setError(msg);
       return;
     }
 

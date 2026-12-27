@@ -157,7 +157,7 @@ export function MergePreviewModal({
 
           {summary.newGoldItems + summary.newGoldSales > 0 && (
             <p className="text-xs text-slate-600">
-              Buyback emas: <strong>+{summary.newGoldItems}</strong> barang,{' '}
+              Beli/jual emas: <strong>+{summary.newGoldItems}</strong> barang,{' '}
               <strong>+{summary.newGoldSales}</strong> penjualan.
             </p>
           )}

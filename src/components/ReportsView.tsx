@@ -181,7 +181,7 @@ export function ReportsView({ tab, onTabChange }: ReportsViewProps) {
 
               {(summary.goldSales > 0 || summary.goldCost > 0) && (
                 <div className="mt-3 rounded-lg border border-[#E4E2DA] px-4 py-3 text-sm">
-                  <p className="font-semibold">Buyback Emas (di luar selisih kas)</p>
+                  <p className="font-semibold">Beli/Jual Emas (di luar selisih kas)</p>
                   <p>Dijual {formatRp(summary.goldSales)}, harga beli {formatRp(summary.goldCost)}</p>
                   <p className="num-tabular font-semibold">
                     {summary.goldProfit < 0 ? 'Rugi' : 'Laba'} {formatRp(Math.abs(summary.goldProfit))}

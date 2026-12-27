@@ -61,7 +61,7 @@ export function RecordView({ preset, onClearPreset, onNavigate, onOpenSettings, 
         <div className="rounded-xl border border-[#E4E2DA] bg-white p-5">
           <h2 className="text-sm font-semibold text-[#14171A]">Belum Dibayar / Tempo?</h2>
           <p className="mt-1 text-xs leading-relaxed text-[#5A6169]">
-            Jika transaksi belum lunas atau ada DP pelanggan / tagihan supplier, catat di tab{' '}
+            Jika transaksi belum lunas atau ada DP pelanggan / tagihan pemasok, catat di tab{' '}
             <strong>Tagihan</strong> agar sisa cicilan terhitung otomatis.
           </p>
           <button

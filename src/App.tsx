@@ -34,6 +34,8 @@ import { OnboardingModal } from './components/OnboardingModal';
 import { LockScreen } from './components/LockScreen';
 import { RecoveryScreen, ReloadScreen } from './components/BlockingScreens';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { needsBackupReminder } from './utils/analytics';
+import { toDateInputValue } from './utils/format';
 import { IS_PREVIEW } from './utils/namespace';
 import { useBackLayer } from './hooks/useBackLayer';
 import { useKeyboardOpen } from './hooks/useKeyboardOpen';
@@ -78,11 +80,11 @@ const NAV: Record<RealTab, NavItem> = {
     id: 'tagihan',
     label: 'Tagihan',
     icon: Receipt,
-    subtitle: 'Piutang pelanggan dan utang ke supplier',
+    subtitle: 'Piutang pelanggan dan utang ke pemasok',
   },
   kontak: {
     id: 'kontak',
-    label: 'Pelanggan & Supplier',
+    label: 'Pelanggan & Pemasok',
     icon: Users,
     subtitle: 'Buku kontak untuk saran otomatis saat mencatat',
   },
@@ -106,19 +108,19 @@ const NAV: Record<RealTab, NavItem> = {
   },
   emas: {
     id: 'emas',
-    label: 'Buyback Emas',
+    label: 'Beli Emas',
     icon: Coins,
     subtitle: 'Beli dari konsumen, jual ke pengepul',
   },
   lainnya: {
     id: 'lainnya',
-    label: 'Lainnya',
+    label: 'Menu',
     icon: LayoutGrid,
     subtitle: 'Tagihan, laporan, kontak, kas, peralatan, dan pengaturan',
   },
 };
 
-/** Halaman yang di HP hanya bisa dicapai lewat menu "Lainnya". */
+/** Halaman yang di HP hanya bisa dicapai lewat menu "Menu". */
 const INSIDE_MORE: RealTab[] = ['tagihan', 'laporan', 'kontak', 'kas', 'peralatan', 'emas', 'lainnya'];
 
 const SIDEBAR_GROUPS: { title: string; ids: RealTab[] }[] = [
@@ -156,7 +158,7 @@ function initialTab(): RealTab {
 }
 
 function AppShell() {
-  const { state, storageWarning, isFirstRun, exportBackupJSON } = useBookkeeping();
+  const { state, storageWarning, isFirstRun, exportBackupJSON, lastBackupAt } = useBookkeeping();
   const derived = useBookkeepingDerived();
   const keyboardOpen = useKeyboardOpen();
   const { pinEnabled, lockNow } = useLock();
@@ -203,6 +205,8 @@ function AppShell() {
     if (id === 'lainnya') return derived.dueDebtsCount;
     return 0;
   };
+
+  const needsBackup = needsBackupReminder(state, lastBackupAt ? toDateInputValue(new Date(lastBackupAt)) : null);
 
   const navigate = useCallback((tab: ViewTab, subTab?: AppSubTab) => {
     let target: RealTab;
@@ -394,15 +398,45 @@ function AppShell() {
 
       {/* Area utama */}
       <div className={`flex min-w-0 flex-1 flex-col lg:pb-10 ${keyboardOpen ? 'pb-4' : 'pb-28'}`}>
-        <header ref={headerRef} className="sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-[#E4E2DA] bg-[#F6F6F3]/95 px-4 py-3.5 backdrop-blur-sm sm:px-8">
-          <div className="flex min-w-0 items-center gap-2 text-sm">
-            <span className="shrink-0 font-display font-bold tracking-tight text-[#14171A] lg:font-medium lg:text-[#5A6169]">
+        <header ref={headerRef} className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-line bg-canvas/95 px-4 py-2 backdrop-blur-sm sm:px-8 lg:py-3.5">
+          {/* Header HP: 1 baris (Beranda tampil nama usaha; layar lain tampil kembali + judul) */}
+          <div className="flex min-w-0 items-center gap-1.5 lg:hidden">
+            {activeTab === 'beranda' ? (
+              <span className="truncate font-display text-base font-bold tracking-tight text-ink">
+                {state.businessName}
+              </span>
+            ) : (
+              <>
+                {showTrailBack && previousTab && (
+                  <button
+                    type="button"
+                    onClick={() => navigate(previousTab)}
+                    aria-label={
+                      previousTab === 'beranda' || previousTab === 'lainnya'
+                        ? `Kembali ke ${NAV[previousTab].label}`
+                        : 'Kembali'
+                    }
+                    className="-ml-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-accent hover:bg-accent-soft"
+                  >
+                    <ChevronLeft className="h-5 w-5" />
+                  </button>
+                )}
+                <h1 className="truncate font-display text-lg font-bold tracking-tight text-ink">
+                  {activeTab === 'catat' ? 'Catat Transaksi' : activeNav.label}
+                </h1>
+              </>
+            )}
+          </div>
+
+          {/* Breadcrumb desktop */}
+          <div className="hidden min-w-0 items-center gap-2 text-sm lg:flex">
+            <span className="shrink-0 font-display font-medium tracking-tight text-ink-muted">
               {state.businessName}
             </span>
-            <span className="shrink-0 text-[#6B7280]" aria-hidden="true">
+            <span className="shrink-0 text-ink-muted" aria-hidden="true">
               /
             </span>
-            <span className="truncate font-medium text-[#14171A]">{activeNav.label}</span>
+            <span className="truncate font-medium text-ink">{activeNav.label}</span>
           </div>
 
           <div className="flex shrink-0 items-center gap-2 lg:hidden">
@@ -412,7 +446,7 @@ function AppShell() {
                 onClick={lockNow}
                 aria-label="Kunci aplikasi"
                 title="Kunci aplikasi"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#D3D0C5] bg-white text-[#14171A] transition-colors hover:bg-[#F0EFE9]"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-line-strong bg-surface text-ink transition-colors hover:bg-surface-muted"
               >
                 <Lock className="h-4 w-4" />
               </button>
@@ -422,14 +456,14 @@ function AppShell() {
               onClick={() => setSettingsOpen(true)}
               aria-label="Pengaturan dan cadangan"
               title="Pengaturan"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#D3D0C5] bg-white text-[#14171A] transition-colors hover:bg-[#F0EFE9]"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-line-strong bg-surface text-ink transition-colors hover:bg-surface-muted"
             >
               <Settings className="h-4 w-4" />
             </button>
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 pt-6 sm:px-8">
+        <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 pt-4 sm:px-8 lg:pt-6">
           {storageWarning && (
             <div
               className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#F3B5B0] bg-[#FEF2F2] px-4 py-3 text-sm text-[#991B1B]"
@@ -449,21 +483,11 @@ function AppShell() {
             </div>
           )}
 
-          <div className="mb-6">
-            {showTrailBack && previousTab && (
-              <button
-                type="button"
-                onClick={() => navigate(previousTab)}
-                className="-mt-3 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-[#0F5C4D] lg:hidden"
-              >
-                <ChevronLeft className="h-4 w-4" />
-                {NAV[previousTab].label}
-              </button>
-            )}
-            <h1 className="text-2xl font-bold tracking-tight text-[#14171A]">
+          <div className="mb-6 hidden lg:block">
+            <h1 className="text-2xl font-bold tracking-tight text-ink">
               {activeTab === 'catat' ? 'Catat Transaksi' : activeNav.label}
             </h1>
-            <p className="mt-1 text-sm text-[#5A6169]">{activeNav.subtitle}</p>
+            <p className="mt-1 text-sm text-ink-muted">{activeNav.subtitle}</p>
           </div>
 
           {activeTab === 'beranda' && (
@@ -503,7 +527,8 @@ function AppShell() {
           const item = NAV[id];
           const Icon = item.icon;
           const active = mobileHighlight(id);
-          const count = countForTab(id);
+          // Di HP hanya tagihan jatuh tempo yang berangka; cadangan cukup titik di Beranda.
+          const count = id === 'lainnya' ? derived.dueDebtsCount : 0;
 
           if (id === 'catat') {
             return (
@@ -536,10 +561,19 @@ function AppShell() {
                 active ? 'text-[#0F5C4D]' : 'text-[#5A6169]'
               }`}
             >
-              <span className="relative">
+              <span
+                className={`relative flex h-7 w-12 items-center justify-center rounded-full transition-colors ${
+                  active ? 'bg-accent-soft' : ''
+                }`}
+              >
                 <Icon className="h-5 w-5" />
+                {id === 'beranda' && needsBackup && (
+                  <span className="absolute right-2.5 top-0.5 h-2 w-2 rounded-full bg-warning">
+                    <span className="sr-only">Cadangan perlu dibuat</span>
+                  </span>
+                )}
                 {count > 0 && (
-                  <span className="num-tabular absolute -right-3 -top-1.5 min-w-4 rounded-full bg-[#B45309] px-1 text-center text-xs font-semibold leading-4 text-white">
+                  <span className="num-tabular absolute right-0.5 -top-0.5 min-w-4 rounded-full bg-warning px-1 text-center text-xs font-semibold leading-4 text-white">
                     {count}
                   </span>
                 )}
