@@ -437,7 +437,7 @@ function AppShell() {
               <button
                 type="button"
                 onClick={() => navigate(previousTab)}
-                className="btn-inline mb-2 inline-flex items-center gap-1 text-sm font-semibold text-[#0F5C4D] lg:hidden"
+                className="-mt-3 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-[#0F5C4D] lg:hidden"
               >
                 <ChevronLeft className="h-4 w-4" />
                 {NAV[previousTab].label}
