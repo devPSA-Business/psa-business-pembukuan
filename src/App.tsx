@@ -38,6 +38,8 @@ import { IS_PREVIEW } from './utils/namespace';
 import { useBackLayer } from './hooks/useBackLayer';
 import { useKeyboardOpen } from './hooks/useKeyboardOpen';
 
+declare const __COMMIT__: string;
+
 type RealTab = Exclude<ViewTab, 'aset'>;
 
 interface NavItem {
@@ -639,7 +641,7 @@ export default function App() {
       <>
         {IS_PREVIEW && (
           <div className="bg-[#B45309] px-3 py-1.5 text-center text-xs font-bold text-white" role="status">
-            PRATINJAU · data terpisah
+            PRATINJAU · data terpisah · {__COMMIT__}
           </div>
         )}
         <ToastProvider>
