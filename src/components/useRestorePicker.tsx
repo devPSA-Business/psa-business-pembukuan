@@ -1,7 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { useBookkeeping } from '../context/BookkeepingContext';
 import { useToast } from '../context/ToastContext';
-import { BackupReadResult, readBackupText, summarize } from '../domain/bookkeeping/backupPreview';
+import { BackupReadResult, BackupSummary, readBackupText, summarize } from '../domain/bookkeeping/backupPreview';
 import { mergeBackups } from '../domain/bookkeeping/merge';
 import { formatDateID, toDateInputValue } from '../utils/format';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -110,8 +110,15 @@ export function useRestorePicker(onRestored?: () => void, options: RestorePicker
     return mergeBackups(state, { ...pending.state, usingSampleData: pending.isSample });
   }, [mode, pending, state]);
 
-  const describe = (count: number, last: string | null) =>
-    `${count} transaksi${last ? `, terakhir ${formatDateID(last)}` : ''}`;
+  const describe = (summary: BackupSummary) => {
+    const parts = [`${summary.transactions} transaksi`];
+    if (summary.goldNotes > 0) {
+      parts.push(`${summary.goldHeld} emas disimpan`);
+      if (summary.goldSales > 0) parts.push(`${summary.goldSales} penjualan emas`);
+    }
+    const last = summary.lastDate ? `, terakhir ${formatDateID(summary.lastDate)}` : '';
+    return `${parts.join(', ')}${last}`;
+  };
 
   let description = '';
   if (mode === 'replace' && pending) {
@@ -119,10 +126,10 @@ export function useRestorePicker(onRestored?: () => void, options: RestorePicker
     const when = saved && !Number.isNaN(saved.getTime()) ? formatDateID(toDateInputValue(saved)) : 'tidak diketahui';
     const current = summarize(state);
     description =
-      `Cadangan dibuat: ${when}. Isi cadangan: ${describe(pending.summary.transactions, pending.summary.lastDate)}. ` +
+      `Cadangan dibuat: ${when}. Isi cadangan: ${describe(pending.summary)}. ` +
       (recovery
         ? 'Data asli yang rusak tetap disimpan sebagai salinan.'
-        : `Data sekarang: ${describe(current.transactions, current.lastDate)}. Seluruh data sekarang akan DIGANTI TOTAL; bisa dikembalikan lewat Pengaturan.`);
+        : `Data sekarang: ${describe(current)}. Seluruh data sekarang akan DIGANTI TOTAL; bisa dikembalikan lewat Pengaturan.`);
   }
 
   const picker = (
