@@ -52,3 +52,4 @@ Selama A, catat juga bila ada tombol tertutup keyboard atau navigasi bawah, atau
 | Tagihan, **Bayar / Cicil**, ketuk **Setengah** | Tampil sisa setelah bayar |
 | Laporan, **Cocokkan Kas** dengan selisih | Ada dialog berisi angka sebelum saldo disesuaikan |
 | Pelanggan & Pemasok, ketuk nomor atau **WhatsApp** | Aplikasi telepon / WhatsApp terbuka |
+| Stok, ubah jumlah dengan **+** lalu Simpan, ketuk **Riwayat** pada barang itu | Perubahan tampil paling atas; stok awal ditambah semua perubahan sama dengan stok sekarang |
