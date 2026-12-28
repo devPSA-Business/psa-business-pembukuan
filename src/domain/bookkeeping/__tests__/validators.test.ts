@@ -54,7 +54,7 @@ describe('validasi nominal rupiah aman', () => {
       direction: 'piutang',
       counterparty: 'Pelanggan',
       title: 'Pesanan',
-      totalAmount: 100_000,
+      totalAmount: 100_000_000,
       initialPayment: MAX_TRANSACTION_AMOUNT + 1,
       createdDate: today,
       dueDate: today,
@@ -109,6 +109,13 @@ describe('validasi nominal rupiah aman', () => {
       reason: 'Uji',
       createAdjustmentTx: false,
     }, state, 0).ok).toBe(false);
+    expect(validateReconciliation({
+      accountId: state.accounts[0].id,
+      actualBalance: MAX_TRANSACTION_AMOUNT + 1,
+      date: today,
+      reason: 'Uji',
+      createAdjustmentTx: true,
+    }, state, 0)).toMatchObject({ ok: false });
   });
 
   it('menolak cadangan dengan nominal pecahan atau di luar rentang integer aman', () => {
