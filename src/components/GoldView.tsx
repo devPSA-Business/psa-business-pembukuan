@@ -53,8 +53,10 @@ export function GoldView() {
   const result = digits(amount) - chosenCost;
   const describe = (ids: string[]) =>
     ids.map((id) => state.goldItems.find((i) => i.id === id)?.description ?? '?').join(', ');
-  const setRow = (index: number, patch: Partial<typeof emptyRow>) =>
+  const setRow = (index: number, patch: Partial<typeof emptyRow>) => {
+    setBuyError('');
     setRows(rows.map((r, i) => (i === index ? { ...r, ...patch } : r)));
+  };
 
   const accountSelect = (value: string, onChange: (v: string) => void, label: string) => (
     <label className="block text-sm font-medium">
