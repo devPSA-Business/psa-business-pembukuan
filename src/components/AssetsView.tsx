@@ -37,12 +37,12 @@ function Stat({
   hint?: { title: string; description: string };
 }) {
   return (
-    <div className="p-5">
+    <div className="min-w-0 p-3.5 sm:p-5">
       <div className="flex items-center gap-1.5">
         <span className="text-xs font-medium text-[#5A6169]">{label}</span>
         {hint && <InfoHint title={hint.title} description={hint.description} />}
       </div>
-      <p className="num-tabular mt-2 text-xl font-semibold text-[#14171A]">{value}</p>
+      <p className="num-tabular mt-1 break-words text-lg font-semibold text-ink sm:text-xl">{value}</p>
       {note && <p className="mt-1 text-xs text-[#5A6169]">{note}</p>}
     </div>
   );
@@ -68,7 +68,7 @@ export function AssetsView({ section, onNavigate }: AssetsViewProps) {
     <div className="space-y-5">
       {section !== 'kontak' && section !== 'hutang' && (
         <section className="overflow-hidden rounded-xl border border-[#E4E2DA] bg-white">
-          <div className="grid divide-y divide-[#E4E2DA] sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+          <div className={`grid divide-x divide-line ${section === 'akun' ? 'sm:grid-cols-2' : 'grid-cols-2'}`}>
             {section === 'stok' && (
               <>
                 <Stat

@@ -151,20 +151,21 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="grid grid-cols-4 gap-1.5 sm:flex" role="group" aria-label="Filter kelompok barang">
         {(
           [
             ['semua', 'Semua'],
-            ['barang_dagangan', 'Barang Dagangan'],
-            ['bahan_perawatan', 'Bahan Perawatan'],
-            ['kemasan', 'Kemasan & Display'],
+            ['barang_dagangan', 'Dagangan'],
+            ['bahan_perawatan', 'Bahan'],
+            ['kemasan', 'Kemasan'],
           ] as ['semua' | InventoryGroup, string][]
         ).map(([key, label]) => (
           <button
             key={key}
             type="button"
             onClick={() => setGroupFilter(key)}
-            className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+            aria-pressed={groupFilter === key}
+            className={`min-w-0! whitespace-nowrap rounded-lg px-1 py-1.5 sm:px-3 text-xs font-medium transition-colors ${
               groupFilter === key
                 ? 'bg-ink text-white'
                 : 'border border-line-strong bg-white text-ink-muted hover:text-ink'
