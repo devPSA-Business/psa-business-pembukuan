@@ -75,6 +75,38 @@ describe('buyback emas', () => {
     reject(base(), { type: 'gold/buyAndSell', input, sale: { accountId: 'acc_bank', amount: 0 } });
   });
 
+  it('membatasi total pembelian dan nominal penjualan emas Rp50 juta per transaksi', () => {
+    const atLimit = run(base(), {
+      type: 'gold/buy',
+      input: {
+        date: '2026-12-10',
+        accountId: 'acc_tunai',
+        items: [
+          { description: 'Emas A', cost: 25_000_000 },
+          { description: 'Emas B', cost: 25_000_000 },
+        ],
+      },
+    });
+    expect(atLimit.goldItems.reduce((sum, item) => sum + item.cost, 0)).toBe(50_000_000);
+
+    reject(base(), {
+      type: 'gold/buy',
+      input: {
+        date: '2026-12-10',
+        accountId: 'acc_tunai',
+        items: [
+          { description: 'Emas A', cost: 25_000_000 },
+          { description: 'Emas B', cost: 25_000_001 },
+        ],
+      },
+    });
+
+    const stock = bought();
+    const itemId = ids(stock)[0];
+    run(stock, sellAction([itemId], 50_000_000));
+    reject(stock, sellAction([itemId], 50_000_001));
+  });
+
   it('menolak bulan tertutup dan tanggal jual sebelum beli', () => {
     const s = bought();
     reject(s, sellAction([ids(s)[0]], 600_000, '2026-12-09'));
