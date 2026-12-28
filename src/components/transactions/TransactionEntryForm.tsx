@@ -167,7 +167,7 @@ export function TransactionEntryForm({
         >
           {otherKindActive
             ? 'Jenis lain sedang dipakai. Pilih Uang Masuk / Uang Keluar untuk menutup.'
-            : 'Jenis lain: pindah saldo, modal, ambil pribadi'}
+            : 'Jenis lain'}
           {!otherKindActive &&
             (otherKindsOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />)}
         </button>
