@@ -83,8 +83,8 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
 
       {/* Pengingat cadangan: data hanya tersimpan di perangkat ini */}
       {needsBackup && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#F3D19E] bg-[#FEF6E7] px-4 py-3.5 text-sm text-[#92400E]">
-          <p className="min-w-0 flex-1 leading-relaxed">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning-line bg-warning-soft px-4 py-3.5 text-sm text-warning-ink">
+          <p className="w-full min-w-0 leading-relaxed sm:w-auto sm:flex-1">
             <strong>Data Anda hanya ada di HP ini.</strong>{' '}
             {lastBackupAt
               ? `Cadangan terakhir ${formatDateTimeID(lastBackupAt)}. Simpan salinan baru supaya aman jika HP hilang atau rusak.`
@@ -93,7 +93,7 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
           <button
             type="button"
             onClick={canShare ? shareBackupJSON : exportBackupJSON}
-            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#92400E] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#78350F]"
+            className="inline-flex w-full shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-warning-ink px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#78350F] sm:w-auto"
           >
             {canShare ? <Share2 className="h-4 w-4" /> : <Download className="h-4 w-4" />}
             {canShare ? 'Bagikan Cadangan' : 'Unduh Cadangan'}
