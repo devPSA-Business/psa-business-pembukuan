@@ -11,7 +11,7 @@ import { readBackupText } from '../backupPreview';
 import { getGoldLedger, resolveGold } from '../gold';
 import { STORAGE_KEY, loadStateFromStorage, saveStateToStorage } from '../storage';
 
-let clock = Date.parse('2026-12-01T00:00:00.000Z');
+let clock = Date.parse('2026-12-11T00:00:00.000Z');
 beforeAll(() => void vi.useFakeTimers({ toFake: ['Date'] }));
 afterAll(() => void vi.useRealTimers());
 afterEach(() => void vi.unstubAllGlobals());

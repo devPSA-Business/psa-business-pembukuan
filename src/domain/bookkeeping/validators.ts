@@ -9,8 +9,18 @@ import {
 } from '../../types/bookkeeping';
 import { getDebtPaidAmount, isActiveRecord, isDebtActive, isMonthClosedEntry, monthKeyOf } from '../../utils/format';
 import { isValidCalendarDate } from './migrations';
+import { toDateInputValue } from '../../utils/format';
 
 export type ValidationResult = { ok: true } | { ok: false; error: string };
+
+const EARLIEST_ENTRY_DATE = '2000-01-01';
+
+/** Tanggal kejadian yang sudah terjadi: tolak salah ketik tahun. Jatuh tempo tidak memakai ini. */
+export function entryDateRangeError(date: string): string | null {
+  if (date > toDateInputValue()) return 'Tanggal tidak boleh di masa depan. Periksa tanggal isian dan jam HP.';
+  if (date < EARLIEST_ENTRY_DATE) return 'Tanggal terlalu lampau. Periksa tahunnya.';
+  return null;
+}
 
 export function isMonthLocked(state: BookkeepingState, dateStr: string): boolean {
   const mk = monthKeyOf(dateStr);
@@ -25,6 +35,8 @@ export function validateTransactionInput(
   if (!isValidCalendarDate(input.date)) {
     return { ok: false, error: 'Tanggal transaksi tidak valid.' };
   }
+  const dateRange = entryDateRangeError(input.date);
+  if (dateRange) return { ok: false, error: dateRange };
   if (!input.category || !input.category.trim()) {
     return { ok: false, error: 'Kategori transaksi wajib dipilih.' };
   }
@@ -155,6 +167,8 @@ export function validateDebtInput(input: AddDebtInput, state: BookkeepingState):
   if (!isValidCalendarDate(input.createdDate) || !isValidCalendarDate(input.dueDate)) {
     return { ok: false, error: 'Tanggal pencatatan atau jatuh tempo tidak valid.' };
   }
+  const createdRange = entryDateRangeError(input.createdDate);
+  if (createdRange) return { ok: false, error: createdRange };
   if (input.inventoryItemId) {
     const item = state.inventory.find((i) => i.id === input.inventoryItemId);
     if (input.direction !== 'piutang' || !item || !isActiveRecord(item)) {
@@ -206,6 +220,8 @@ export function validateDebtPayment(
   if (!isValidCalendarDate(input.date)) {
     return { ok: false, error: 'Tanggal pembayaran tidak valid.' };
   }
+  const payRange = entryDateRangeError(input.date);
+  if (payRange) return { ok: false, error: payRange };
   if (isMonthLocked(state, input.date)) {
     return {
       ok: false,
@@ -308,6 +324,8 @@ export function validateReconciliation(
   if (!isValidCalendarDate(input.date)) {
     return { ok: false, error: 'Tanggal verifikasi tidak valid.' };
   }
+  const checkRange = entryDateRangeError(input.date);
+  if (checkRange) return { ok: false, error: checkRange };
   if (!Number.isFinite(input.actualBalance) || input.actualBalance < 0) {
     return { ok: false, error: 'Saldo nyata tidak valid atau bernilai negatif.' };
   }

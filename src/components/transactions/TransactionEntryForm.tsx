@@ -484,6 +484,7 @@ export function TransactionEntryForm({
           <input
             id={`${idPrefix}-date`}
             type="date"
+            max={toDateInputValue()}
             value={form.date}
             onChange={(e) => {
               form.setDate(e.target.value);
