@@ -219,19 +219,25 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
     };
   }, [notify]);
 
-  // Persist safely (skip writing until first-run choice is made so reload keeps onboarding visible)
+  // Hanya anggap data tersimpan setelah transaksi penyimpanan benar-benar selesai.
+  const saveAttemptRef = useRef(0);
   useEffect(() => {
+    const attempt = ++saveAttemptRef.current;
     // State yang baru saja disimpan secara atomik tidak perlu ditulis ulang oleh efek.
     if (isFirstRun || recoveryRef.current || lastCommittedStateRef.current === state) return;
     // Jangan menimpa data yang baru disimpan dari tab lain.
     if (externalChangeRef.current) return;
-    const res = saveStateToStorage(state);
-    if (!res.ok) {
-      setStorageWarning(res.error);
-      notify(res.error, 'error');
-    } else if (storageWarning) {
-      setStorageWarning(null);
-    }
+
+    void saveStateToStorage(state).then((res) => {
+      // Abaikan hasil simpan lama bila state yang lebih baru sudah mulai disimpan.
+      if (attempt !== saveAttemptRef.current) return;
+      if (!res.ok) {
+        setStorageWarning(res.error);
+        notify(res.error, 'error');
+      } else {
+        setStorageWarning(null);
+      }
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, isFirstRun, recovery]);
 
