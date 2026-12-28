@@ -44,6 +44,15 @@ describe('validasi nominal rupiah aman', () => {
       dueDate: today,
     };
     expect(validateDebtInput(debtInput, state).ok).toBe(false);
+    expect(validateDebtInput({
+      direction: 'piutang',
+      counterparty: 'Pelanggan',
+      title: 'Pesanan',
+      totalAmount: 100_000,
+      initialPayment: 0,
+      createdDate: today,
+      dueDate: today,
+    }, state).ok).toBe(true);
 
     const withDebt = {
       ...state,

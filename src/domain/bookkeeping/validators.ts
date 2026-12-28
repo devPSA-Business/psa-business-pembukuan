@@ -190,14 +190,16 @@ export function validateDebtInput(input: AddDebtInput, state: BookkeepingState):
     if (!isSafeRupiah(input.initialPayment) || input.initialPayment < 0 || input.initialPayment > input.totalAmount) {
       return { ok: false, error: 'DP awal harus rupiah bulat, tidak negatif, dan tidak melebihi total tagihan.' };
     }
-    if (!input.initialAccountId || !state.accounts.some((a) => a.id === input.initialAccountId)) {
-      return { ok: false, error: 'Pilih akun yang valid untuk DP awal.' };
-    }
-    if (isMonthLocked(state, input.createdDate)) {
-      return {
-        ok: false,
-        error: 'Bulan tanggal DP awal sudah dikunci. Buka kunci di menu Laporan terlebih dahulu.',
-      };
+    if (input.initialPayment > 0) {
+      if (!input.initialAccountId || !state.accounts.some((a) => a.id === input.initialAccountId)) {
+        return { ok: false, error: 'Pilih akun yang valid untuk DP awal.' };
+      }
+      if (isMonthLocked(state, input.createdDate)) {
+        return {
+          ok: false,
+          error: 'Bulan tanggal DP awal sudah dikunci. Buka kunci di menu Laporan terlebih dahulu.',
+        };
+      }
     }
   }
   return { ok: true };

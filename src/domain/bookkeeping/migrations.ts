@@ -96,7 +96,7 @@ export const transactionSchema = z
 export const debtPaymentSchema = z.object({
   id: z.string().min(1),
   date: dateSchema,
-  amount: finitePositive,
+  amount: safeRupiahPositive,
   accountId: z.string().min(1),
   transactionId: z.string().optional(),
   note: z.string().optional(),
@@ -119,7 +119,7 @@ export const debtItemSchema = z.object({
   payments: z.array(debtPaymentSchema),
   inventoryItemId: z.string().optional(),
   quantity: finitePositive.optional(),
-  unitCost: finiteNonNegative.optional(),
+  unitCost: safeRupiahNonNegative.optional(),
   status: z.enum(['aktif', 'dibatalkan', 'diarsipkan']).optional(),
   cancelledAt: z.string().optional(),
   cancelReason: z.string().optional(),
