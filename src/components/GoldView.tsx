@@ -195,7 +195,7 @@ export function GoldView() {
           </p>
         )}
         {/* Bilah simpan menempel: total selalu terlihat di dekat tombol. */}
-        <div className={`sticky z-20 -mx-4 space-y-2 border-t border-line bg-surface px-4 py-3 ${keyboardOpen ? 'bottom-0' : 'bottom-[5.25rem] lg:bottom-0'}`}>
+        <div className={`sticky z-20 -mx-4 space-y-2 border-t border-line bg-surface px-4 py-3 ${keyboardOpen ? 'bottom-0' : 'bottom-[5rem] lg:bottom-0'}`}>
           {buyError && <p role="alert" className="text-sm font-medium text-negative">{buyError}</p>}
           <p className="num-tabular flex items-center justify-between gap-3 text-sm">
             <span className="text-ink-muted">Total beli</span>
