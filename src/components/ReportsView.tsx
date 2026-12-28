@@ -336,7 +336,7 @@ export function ReportsView({ tab, onTabChange }: ReportsViewProps) {
                   <span className="num-tabular font-medium">{formatRp(derived.totalGoldValue)}</span>
                 </li>
                 <li className="flex items-center justify-between py-2.5">
-                  <span className="text-[#B42318]">Utang Usaha</span>
+                  <span className="text-[#B42318]">Utang</span>
                   <span className="num-tabular font-medium text-[#B42318]">
                     -{formatRp(derived.totalPayables)}
                   </span>
