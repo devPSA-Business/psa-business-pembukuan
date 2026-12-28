@@ -166,8 +166,8 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
             onClick={() => setGroupFilter(key)}
             className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
               groupFilter === key
-                ? 'bg-[#14171A] text-white'
-                : 'border border-[#D3D0C5] bg-white text-[#5A6169] hover:text-[#14171A]'
+                ? 'bg-ink text-white'
+                : 'border border-line-strong bg-white text-ink-muted hover:text-ink'
             }`}
           >
             {label}
@@ -197,11 +197,11 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
         )}
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-[#E4E2DA] bg-white">
+      <div className="overflow-hidden rounded-xl border border-line bg-white">
         {visibleInventory.length === 0 ? (
           <div className="px-6 py-12 text-center">
-            <p className="text-sm font-medium text-[#14171A]">{search.trim() ? 'Barang tidak ditemukan' : 'Belum ada data stok di kelompok ini'}</p>
-            <p className="mt-1 text-xs text-[#5A6169]">
+            <p className="text-sm font-medium text-ink">{search.trim() ? 'Barang tidak ditemukan' : 'Belum ada data stok di kelompok ini'}</p>
+            <p className="mt-1 text-xs text-ink-muted">
               Tambahkan barang paling penting dulu secara bertahap.
             </p>
           </div>
@@ -209,7 +209,7 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
           <div className="overflow-x-auto">
             <table className="kartu-hp kartu-stok w-full min-w-[700px] border-collapse text-left">
               <thead>
-                <tr className="border-b border-[#E4E2DA] bg-[#FAF9F6] text-xs font-medium text-[#5A6169]">
+                <tr className="border-b border-line bg-[#FAF9F6] text-xs font-medium text-ink-muted">
                   <th className="px-5 py-3">Barang / Bahan</th>
                   <th className="px-4 py-3 text-center">Stok</th>
                   <th className="px-4 py-3 text-right">Harga Modal</th>
@@ -217,7 +217,7 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
                   <th className="px-5 py-3 text-right">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E4E2DA]">
+              <tbody className="divide-y divide-line">
                 {visibleInventory.map((item) => {
                   const isLow = item.stock <= item.minStock;
                   const isSlow =
@@ -232,11 +232,11 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
                   return (
                     <tr key={item.id} className="hover:bg-[#FAF9F6]">
                       <td className="px-5 py-3.5 align-top">
-                        <p className="text-sm font-medium text-[#14171A]">{item.name}</p>
-                        <p className="mt-0.5 text-xs text-[#5A6169]">
+                        <p className="text-sm font-medium text-ink">{item.name}</p>
+                        <p className="mt-0.5 text-xs text-ink-muted">
                           {INVENTORY_GROUP_LABELS[item.group]}
-                          {isLow && <span className="font-semibold text-[#B45309]"> · Menipis</span>}
-                          {isSlow && <span className="font-semibold text-[#B42318]"> · Lambat</span>}
+                          {isLow && <span className="font-semibold text-warning"> · Menipis</span>}
+                          {isSlow && <span className="font-semibold text-negative"> · Lambat</span>}
                         </p>
                         {item.sellPrice && (
                           <p className="mt-0.5 text-xs text-[#5F6772]">
@@ -257,19 +257,19 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
                                   onClick={() => stageAdjust(item, -1)}
                                   disabled={previewStock <= 0}
                                   aria-label={`Kurangi stok ${item.name}`}
-                                  className="flex h-8 w-8 items-center justify-center rounded-md border border-[#D3D0C5] text-[#14171A] hover:bg-[#F0EFE9] disabled:opacity-35"
+                                  className="flex h-8 w-8 items-center justify-center rounded-md border border-line-strong text-ink hover:bg-surface-muted disabled:opacity-35"
                                 >
                                   <Minus className="h-3.5 w-3.5" />
                                 </button>
-                                <span className="num-tabular min-w-[60px] text-center text-sm font-semibold text-[#14171A]">
+                                <span className="num-tabular min-w-[60px] text-center text-sm font-semibold text-ink">
                                   {previewStock}{' '}
-                                  <span className="font-sans text-xs font-normal text-[#5A6169]">
+                                  <span className="font-sans text-xs font-normal text-ink-muted">
                                     {item.unit}
                                   </span>
                                   {draft && (
                                     <span
                                       className={`block text-xs font-semibold ${
-                                        draft.delta > 0 ? 'text-[#157347]' : 'text-[#B42318]'
+                                        draft.delta > 0 ? 'text-positive' : 'text-negative'
                                       }`}
                                     >
                                       {draft.delta > 0 ? `+${draft.delta}` : draft.delta}
@@ -280,7 +280,7 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
                                   type="button"
                                   onClick={() => stageAdjust(item, 1)}
                                   aria-label={`Tambah stok ${item.name}`}
-                                  className="flex h-8 w-8 items-center justify-center rounded-md border border-[#D3D0C5] text-[#14171A] hover:bg-[#F0EFE9]"
+                                  className="flex h-8 w-8 items-center justify-center rounded-md border border-line-strong text-ink hover:bg-surface-muted"
                                 >
                                   <Plus className="h-3.5 w-3.5" />
                                 </button>
@@ -296,7 +296,7 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
                                         reason: e.target.value as 'opname' | 'adjust',
                                       })
                                     }
-                                    className="w-full rounded border border-[#D3D0C5] bg-white px-2 py-1 text-xs text-[#14171A]"
+                                    className="w-full rounded border border-line-strong bg-white px-2 py-1 text-xs text-ink"
                                   >
                                     <option value="opname">Koreksi hitung / opname</option>
                                     <option value="adjust">Susut / rusak / keluar lain</option>
@@ -308,20 +308,20 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
                                     onChange={(e) =>
                                       putDraft({ ...draft, note: e.target.value })
                                     }
-                                    className="w-full rounded border border-[#D3D0C5] bg-white px-2 py-1 text-xs text-[#14171A]"
+                                    className="w-full rounded border border-line-strong bg-white px-2 py-1 text-xs text-ink"
                                   />
                                   <div className="flex justify-end gap-1.5">
                                     <button
                                       type="button"
                                       onClick={() => dropDraft(item.id)}
-                                      className="rounded border border-[#D3D0C5] bg-white px-2 py-1 text-xs font-medium text-[#5A6169]"
+                                      className="rounded border border-line-strong bg-white px-2 py-1 text-xs font-medium text-ink-muted"
                                     >
                                       Batal
                                     </button>
                                     <button
                                       type="button"
                                       onClick={() => commitAdjust(item)}
-                                      className="rounded bg-[#0F5C4D] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#0B473B]"
+                                      className="rounded bg-accent px-2.5 py-1 text-xs font-semibold text-white hover:bg-accent-hover"
                                     >
                                       Simpan
                                     </button>
@@ -332,10 +332,10 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
                           );
                         })()}
                       </td>
-                      <td className="num-tabular whitespace-nowrap px-4 py-3.5 text-right align-top text-sm text-[#5A6169]">
+                      <td className="num-tabular whitespace-nowrap px-4 py-3.5 text-right align-top text-sm text-ink-muted">
                         {formatRp(item.costPrice)}
                       </td>
-                      <td className="num-tabular whitespace-nowrap px-4 py-3.5 text-right align-top text-sm font-semibold text-[#14171A]">
+                      <td className="num-tabular whitespace-nowrap px-4 py-3.5 text-right align-top text-sm font-semibold text-ink">
                         {formatRp(item.stock * item.costPrice)}
                       </td>
                       <td className="whitespace-nowrap px-5 py-3.5 text-right align-top">
@@ -352,7 +352,7 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
                             type="button"
                             onClick={() => openEdit(item)}
                             aria-label={`Edit ${item.name}`}
-                            className="rounded-md p-1.5 text-[#5A6169] hover:bg-[#F0EFE9]"
+                            className="rounded-md p-1.5 text-ink-muted hover:bg-surface-muted"
                           >
                             <Pencil className="h-3.5 w-3.5" />
                           </button>
@@ -360,7 +360,7 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
                             type="button"
                             onClick={() => setDeleteTarget(item)}
                             aria-label={`Hapus ${item.name}`}
-                            className="rounded-md p-1.5 text-[#5A6169] hover:bg-[#FEF2F2] hover:text-[#B42318]"
+                            className="rounded-md p-1.5 text-ink-muted hover:bg-[#FEF2F2] hover:text-negative"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -377,44 +377,44 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
 
       {showModal && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-[#14171A]/40 p-0 backdrop-blur-[1px] sm:items-center sm:p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-0 backdrop-blur-[1px] sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="inv-form-title"
         >
-          <div ref={modalRef} tabIndex={-1} className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-[#E4E2DA] bg-white shadow-2xl outline-none sm:rounded-xl">
+          <div ref={modalRef} tabIndex={-1} className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-line bg-white shadow-2xl outline-none sm:rounded-xl">
             <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-surface px-6 py-4">
-              <h3 id="inv-form-title" className="text-base font-semibold text-[#14171A]">
+              <h3 id="inv-form-title" className="text-base font-semibold text-ink">
                 {editItem ? 'Edit Barang / Bahan' : 'Tambah Stok'}
               </h3>
               <button
                 type="button"
                 onClick={() => setShowModal(false)}
                 aria-label="Tutup"
-                className="rounded-lg p-1.5 text-[#5A6169] hover:bg-[#F0EFE9]"
+                className="rounded-lg p-1.5 text-ink-muted hover:bg-surface-muted"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
             <form onSubmit={handleSave} className="space-y-4 px-6 py-5">
               <div>
-                <label htmlFor="inv-form-1" className="block text-sm font-medium text-[#14171A]">Nama Barang / Bahan</label>
+                <label htmlFor="inv-form-1" className="block text-sm font-medium text-ink">Nama Barang / Bahan</label>
                 <input id="inv-form-1"
                   type="text"
                   required
                   placeholder="Mis. Cincin Perak 925 / Cairan Rhodium"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="mt-1.5 w-full rounded-lg border border-[#D3D0C5] px-3 py-2 text-sm"
+                  className="mt-1.5 w-full rounded-lg border border-line-strong px-3 py-2 text-sm"
                 />
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="inv-form-2" className="block text-sm font-medium text-[#14171A]">Kelompok</label>
+                  <label htmlFor="inv-form-2" className="block text-sm font-medium text-ink">Kelompok</label>
                   <select id="inv-form-2"
                     value={group}
                     onChange={(e) => setGroup(e.target.value as InventoryGroup)}
-                    className="mt-1.5 w-full rounded-lg border border-[#D3D0C5] bg-white px-3 py-2 text-sm"
+                    className="mt-1.5 w-full rounded-lg border border-line-strong bg-white px-3 py-2 text-sm"
                   >
                     <option value="barang_dagangan">Barang Dagangan</option>
                     <option value="bahan_perawatan">Bahan Perawatan</option>
@@ -422,24 +422,24 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="inv-form-3" className="block text-sm font-medium text-[#14171A]">Kode / SKU (opsional)</label>
+                  <label htmlFor="inv-form-3" className="block text-sm font-medium text-ink">Kode / SKU (opsional)</label>
                   <input id="inv-form-3"
                     type="text"
                     value={sku}
                     onChange={(e) => setSku(e.target.value)}
-                    className="mt-1.5 w-full rounded-lg border border-[#D3D0C5] px-3 py-2 text-sm"
+                    className="mt-1.5 w-full rounded-lg border border-line-strong px-3 py-2 text-sm"
                   />
                 </div>
               </div>
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label htmlFor="inv-form-4" className="block text-sm font-medium text-[#14171A]">Stok</label>
+                  <label htmlFor="inv-form-4" className="block text-sm font-medium text-ink">Stok</label>
                   <input id="inv-form-4"
                     type="number"
                     min={editItem && editItem.stock < 0 ? editItem.stock : 0}
                     value={stock}
                     onChange={(e) => setStock(e.target.value)}
-                    className="num-tabular mt-1.5 w-full rounded-lg border border-[#D3D0C5] px-3 py-2 text-sm"
+                    className="num-tabular mt-1.5 w-full rounded-lg border border-line-strong px-3 py-2 text-sm"
                   />
                   {editItem && stock.trim() !== String(editItem.stock) && (
                     <p className="mt-1 text-xs text-warning">
@@ -447,74 +447,74 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
                     </p>
                   )}
                   {editItem && editItem.stock < 0 && stock.trim() === String(editItem.stock) && (
-                    <p className="mt-1 text-xs text-[#B45309]">
+                    <p className="mt-1 text-xs text-warning">
                       Stok minus akibat gabung data; koreksi ke jumlah fisik saat opname.
                     </p>
                   )}
                 </div>
                 <div>
-                  <label htmlFor="inv-form-5" className="block text-sm font-medium text-[#14171A]">Satuan</label>
+                  <label htmlFor="inv-form-5" className="block text-sm font-medium text-ink">Satuan</label>
                   <input id="inv-form-5"
                     type="text"
                     value={unit}
                     onChange={(e) => setUnit(e.target.value)}
-                    className="mt-1.5 w-full rounded-lg border border-[#D3D0C5] px-3 py-2 text-sm"
+                    className="mt-1.5 w-full rounded-lg border border-line-strong px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
-                  <label htmlFor="inv-form-6" className="block text-sm font-medium text-[#14171A]">Batas Min.</label>
+                  <label htmlFor="inv-form-6" className="block text-sm font-medium text-ink">Batas Min.</label>
                   <input id="inv-form-6"
                     type="number"
                     min="0"
                     value={minStock}
                     onChange={(e) => setMinStock(e.target.value)}
-                    className="num-tabular mt-1.5 w-full rounded-lg border border-[#D3D0C5] px-3 py-2 text-sm"
+                    className="num-tabular mt-1.5 w-full rounded-lg border border-line-strong px-3 py-2 text-sm"
                   />
                 </div>
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="inv-form-7" className="block text-sm font-medium text-[#14171A]">Harga Modal (Rp)</label>
+                  <label htmlFor="inv-form-7" className="block text-sm font-medium text-ink">Harga Modal (Rp)</label>
                   <input id="inv-form-7"
                     type="text"
                     inputMode="numeric"
                     required
                     value={cost}
                     onChange={(e) => setCost(formatInputDigits(e.target.value))}
-                    className="num-tabular mt-1.5 w-full rounded-lg border border-[#D3D0C5] px-3 py-2 text-sm font-semibold"
+                    className="num-tabular mt-1.5 w-full rounded-lg border border-line-strong px-3 py-2 text-sm font-semibold"
                   />
                 </div>
                 <div>
-                  <label htmlFor="inv-form-8" className="block text-sm font-medium text-[#14171A]">Harga Jual (opsional)</label>
+                  <label htmlFor="inv-form-8" className="block text-sm font-medium text-ink">Harga Jual (opsional)</label>
                   <input id="inv-form-8"
                     type="text"
                     inputMode="numeric"
                     value={sell}
                     onChange={(e) => setSell(formatInputDigits(e.target.value))}
-                    className="num-tabular mt-1.5 w-full rounded-lg border border-[#D3D0C5] px-3 py-2 text-sm"
+                    className="num-tabular mt-1.5 w-full rounded-lg border border-line-strong px-3 py-2 text-sm"
                   />
                 </div>
               </div>
-              <label className="block text-sm font-medium text-[#14171A]">
+              <label className="block text-sm font-medium text-ink">
                 Catatan (opsional)
                 <input
                   type="text"
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
-                  className="mt-1.5 w-full rounded-lg border border-[#D3D0C5] px-3 py-2 text-sm font-normal"
+                  className="mt-1.5 w-full rounded-lg border border-line-strong px-3 py-2 text-sm font-normal"
                 />
               </label>
               <div className="flex justify-end gap-3 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="rounded-lg border border-[#D3D0C5] px-4 py-2 text-sm font-medium"
+                  className="rounded-lg border border-line-strong px-4 py-2 text-sm font-medium"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="rounded-lg bg-[#0F5C4D] px-5 py-2 text-sm font-medium text-white hover:bg-[#0B473B]"
+                  className="rounded-lg bg-accent px-5 py-2 text-sm font-medium text-white hover:bg-accent-hover"
                 >
                   Simpan Stok
                 </button>
