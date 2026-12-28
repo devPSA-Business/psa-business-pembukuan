@@ -19,6 +19,7 @@ hanya saat layar itu sedang dikerjakan.
 | Latar utama lembut | `accent-soft` | `#E7F2EF` |
 | Positif (masuk, laba) | `positive` | `#157347` |
 | Negatif (keluar, rugi, hapus) | `negative` | `#B42318` |
+| Garis area berbahaya | `negative-line` | `#F3B5B0` |
 | Peringatan | `warning` | `#B45309` |
 
 Di Tailwind 4 token ini tersedia sebagai utilitas: `bg-canvas`, `text-ink`, `text-ink-muted`,

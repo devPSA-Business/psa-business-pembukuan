@@ -214,7 +214,7 @@ export function SettingsModal({ open, onClose, onOpenStock }: SettingsModalProps
               pemilik digabung aman tanpa saling menimpa.
             </p>
 
-            <div className="mt-4 rounded-lg border border-[#F3B5B0] p-3">
+            <div className="mt-4 rounded-lg border border-negative-line p-3">
               <h4 className="text-xs font-semibold text-negative">Pindah HP / darurat</h4>
               <p className="mt-1 text-xs leading-relaxed text-ink-muted">
                 Mengganti seluruh isi buku di HP ini dengan isi file cadangan.
@@ -222,7 +222,7 @@ export function SettingsModal({ open, onClose, onOpenStock }: SettingsModalProps
               <button
                 type="button"
                 onClick={restore.openPicker}
-                className="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[#F3B5B0] bg-surface px-3 text-sm font-semibold text-negative"
+                className="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-negative-line bg-surface px-3 text-sm font-semibold text-negative"
               >
                 <Upload className="h-4 w-4" />
                 Pulihkan &amp; Timpa Total
@@ -256,7 +256,7 @@ export function SettingsModal({ open, onClose, onOpenStock }: SettingsModalProps
               <button
                 type="button"
                 onClick={() => setShowResetConfirm(true)}
-                className="inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg border border-[#F3B5B0] bg-white px-3.5 py-2 text-xs font-medium text-[#B42318] hover:bg-[#FEF2F2]"
+                className="inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg border border-negative-line bg-white px-3.5 py-2 text-xs font-medium text-[#B42318] hover:bg-[#FEF2F2]"
               >
                 Mulai Buku Kosong
               </button>
