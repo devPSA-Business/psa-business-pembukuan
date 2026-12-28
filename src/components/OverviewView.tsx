@@ -67,28 +67,26 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
     <div className="space-y-4 lg:space-y-6">
       {/* Sample data quiet notice */}
       {state.usingSampleData && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#D9E6E2] bg-[#EDF5F3] px-4 py-3 text-xs text-[#1E3B35]">
-          <p>
-            Menampilkan <strong>data contoh</strong> usaha perhiasan agar mudah dicoba.
-          </p>
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-line bg-accent-soft px-3 text-xs text-ink">
+          <span className="whitespace-nowrap">Ini buku <strong>data contoh</strong></span>
           <button
             type="button"
             onClick={onOpenSettings}
-            className="whitespace-nowrap shrink-0 font-semibold text-[#0F5C4D] underline underline-offset-4 hover:text-[#0B473B]"
+            className="shrink-0 whitespace-nowrap font-semibold text-accent underline underline-offset-4 hover:text-accent-hover"
           >
-            Atur / Buku Kosong
+            Buat buku asli
           </button>
         </div>
       )}
 
       {/* Pengingat cadangan: data hanya tersimpan di perangkat ini */}
       {needsBackup && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning-line bg-warning-soft px-4 py-3.5 text-sm text-warning-ink">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning-line bg-warning-soft px-3 py-3 text-sm text-warning-ink">
           <p className="w-full min-w-0 leading-relaxed sm:w-auto sm:flex-1">
             <strong>Data Anda hanya ada di HP ini.</strong>{' '}
             {lastBackupAt
-              ? `Cadangan terakhir ${formatDateTimeID(lastBackupAt)}. Simpan salinan baru supaya aman jika HP hilang atau rusak.`
-              : 'Anda belum pernah membuat cadangan. Simpan salinan supaya aman jika HP hilang atau rusak.'}
+              ? `Cadangan terakhir ${formatDateTimeID(lastBackupAt)}.`
+              : 'Belum pernah dicadangkan.'}
           </p>
           <button
             type="button"
@@ -103,7 +101,7 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
 
       {/* Ringkasan: satu angka utama + dua angka pendamping. Kekayaan bersih ada di Laporan. */}
       <section className="overflow-hidden rounded-xl border border-line bg-surface">
-        <div className="p-4 sm:p-6">
+        <div className="px-4 py-3 sm:p-6">
           <div className="flex items-center gap-1.5">
             <span className="text-sm font-medium text-[#5A6169]">Uang Siap Pakai</span>
             <InfoHint
@@ -111,14 +109,14 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
               description="Gabungan uang nyata yang bisa dipakai sekarang di laci tunai, rekening bank, dan saldo QRIS."
             />
           </div>
-          <p className="num-tabular mt-1.5 text-3xl font-bold tracking-tight text-[#14171A] sm:text-4xl">
+          <p className="num-tabular mt-1 text-3xl font-bold tracking-tight text-[#14171A] sm:text-4xl">
             {formatRp(totalCash)}
           </p>
           <p className="mt-1 text-xs text-[#5A6169]">Dari {state.accounts.length} kas &amp; rekening</p>
           {heldGold > 0 && (
             <p className="num-tabular mt-1 text-sm text-ink-muted">Emas disimpan: {formatRp(heldGold)}</p>
           )}
-          <p className="num-tabular mt-3 border-t border-line pt-3 text-sm text-ink">
+          <p className="num-tabular mt-2 border-t border-line pt-2 text-sm text-ink">
             <span className="font-semibold">Hari ini:</span> masuk {formatRp(today.masuk)} · keluar {formatRp(today.keluar)}
             {today.modal > 0 && ` · modal +${formatRp(today.modal)}`}
             {today.prive > 0 && ` · pribadi -${formatRp(today.prive)}`}
@@ -127,7 +125,7 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
         </div>
 
         <div className="grid grid-cols-2 divide-x divide-[#E4E2DA] border-t border-[#E4E2DA]">
-          <div className="min-w-0 p-3.5 sm:p-5">
+          <div className="min-w-0 p-3 sm:p-5">
             <div className="flex items-center gap-1.5">
               <span className="text-xs font-medium text-[#5A6169]">
                 Selisih Kas {formatMonthID(thisMonth).split(' ')[0]}
@@ -151,7 +149,7 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
             </p>
           </div>
 
-          <div className="min-w-0 p-3.5 sm:p-5">
+          <div className="min-w-0 p-3 sm:p-5">
             <span className="text-xs font-medium text-[#5A6169]">Belanja Stok Bulan Ini</span>
             <p className="num-tabular mt-1.5 break-words text-lg font-semibold tracking-tight text-ink sm:text-2xl">
               {formatRp(summary.stockPurchaseExpense)}
@@ -168,7 +166,7 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
         </div>
 
         {/* Catat cepat: empat yang paling sering */}
-        <div className="grid grid-cols-2 gap-2.5 border-t border-line p-4 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 border-t border-line p-3 sm:grid-cols-4 sm:p-4">
           <button
             type="button"
             onClick={() => onStartRecord({ kind: 'masuk', category: 'Penjualan Retail Perhiasan' })}
