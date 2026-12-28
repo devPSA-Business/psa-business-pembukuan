@@ -204,7 +204,7 @@ export function SettingsModal({ open, onClose, onOpenStock }: SettingsModalProps
                 className="inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg border border-[#D3D0C5] bg-white px-4 py-2.5 text-sm font-medium text-[#14171A] hover:bg-[#F6F6F3]"
               >
                 <Download className="h-4 w-4" />
-                Ekspor CSV
+                Ekspor CSV (Semua)
               </button>
             </div>
             <p className="mt-3 text-xs leading-relaxed text-[#5F6772]">

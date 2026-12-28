@@ -1,4 +1,4 @@
-import { csvText } from '../utils/csv';
+import { csvText, inCsvPeriod, monthCsvPeriod, CsvPeriod } from '../utils/csv';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { getGoldLedger, getHeldGoldValue } from '../domain/bookkeeping/gold';
 import {
@@ -136,7 +136,7 @@ interface BookkeepingContextValue {
 
   // Data Management
   updateBusinessName: (name: string) => void;
-  exportTransactionsCSV: (monthFilter?: string) => void;
+  exportTransactionsCSV: (filter?: string | CsvPeriod) => void;
   exportBackupJSON: () => void;
   shareBackupJSON: () => Promise<void>;
   /** Mengganti seluruh buku dengan cadangan yang sudah dikonfirmasi setelah tersimpan di perangkat. */
@@ -446,11 +446,12 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
   );
 
   const exportTransactionsCSV = useCallback(
-    (monthFilter?: string) => {
+    (filter?: string | CsvPeriod) => {
+      const period = typeof filter === 'string' ? monthCsvPeriod(filter) : filter;
       const current = stateRef.current;
       const accountName = (id: string) => current.accounts.find((a) => a.id === id)?.name || id;
       const rows = current.transactions
-        .filter((t) => (!monthFilter ? true : monthKeyOf(t.date) === monthFilter))
+        .filter((t) => inCsvPeriod(t.date, period))
         .sort((a, b) => a.date.localeCompare(b.date));
 
       const itemName = (id?: string) =>
@@ -495,7 +496,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
           ].join(',')
         ),
         ...getGoldLedger(current)
-          .filter((g) => !monthFilter || monthKeyOf(g.date) === monthFilter)
+          .filter((g) => inCsvPeriod(g.date, period))
           .reverse()
           .map((g) =>
             [
@@ -506,7 +507,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
           ),
       ];
 
-      const suffix = monthFilter || 'semua';
+      const suffix = period?.suffix || 'semua';
       downloadFile(
         `\uFEFF${csvLines.join('\n')}`,
         `psa-business-transaksi-${suffix}.csv`,

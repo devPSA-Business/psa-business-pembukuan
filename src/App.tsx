@@ -497,7 +497,7 @@ function AppShell() {
               onOpenSettings={() => setSettingsOpen(true)}
             />
           )}
-          {activeTab === 'riwayat' && <HistoryView onOpenQuickEntry={handleHistoryAction} />}
+          {activeTab === 'riwayat' && <HistoryView onOpenQuickEntry={handleHistoryAction} onOpenGold={() => navigate('emas')} />}
           {activeTab === 'catat' && (
             <RecordView
               preset={recordPreset}
