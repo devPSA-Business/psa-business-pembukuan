@@ -371,7 +371,7 @@ export function TransactionEntryForm({
           {form.activeCategoryObj.hint}
           {form.activeCategoryObj.isStockPurchase && (
             <span className="font-medium text-ink">
-              {' '}Hubungkan item di detail tambahan agar stok bertambah otomatis (jangan ditambah lagi di menu Stok).
+              {' '}Pilih barang di bawah agar stok bertambah otomatis (jangan ditambah lagi di menu Stok).
               Tanpa dihubungkan, perbarui jumlahnya manual.
             </span>
           )}
@@ -406,92 +406,6 @@ export function TransactionEntryForm({
         {form.kind === 'transfer' &&
           accountPicker(form.toAccountId, form.setToAccountId, `${idPrefix}-to-account`, 'Ke kas / rekening tujuan', form.accountId)}
 
-        <div>
-          <label htmlFor={`${idPrefix}-date`} className="block text-xs font-medium text-ink-muted">
-            Tanggal
-          </label>
-          <input
-            id={`${idPrefix}-date`}
-            type="date"
-            value={form.date}
-            onChange={(e) => {
-              form.setDate(e.target.value);
-              form.setError('');
-            }}
-            className={`${fieldCls} mt-1.5 sm:max-w-xs`}
-          />
-          {form.date !== toDateInputValue() && (
-            <p className="mt-1.5 text-xs font-semibold text-warning-ink">
-              Tanggal yang dipilih: {formatDateID(form.date)} (bukan hari ini).
-            </p>
-          )}
-        </div>
-
-        <button
-          type="button"
-          onClick={() => form.setEntryMode(form.entryMode === 'lengkap' ? 'cepat' : 'lengkap')}
-          aria-expanded={form.entryMode === 'lengkap'}
-          className="inline-flex items-center gap-1 text-sm font-semibold text-accent"
-        >
-          {form.entryMode === 'lengkap' ? 'Sembunyikan detail tambahan' : 'Tambah detail: nota, pelanggan, stok'}
-          {form.entryMode === 'lengkap' ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-        </button>
-      </div>
-
-      {/* Mode Lengkap optional fields */}
-      {form.entryMode === 'lengkap' && (
-        <div className="space-y-3 border-t border-line pt-4">
-          <p className="text-xs font-semibold text-ink">Detail tambahan (opsional)</p>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label htmlFor={`${idPrefix}-party`} className="block text-xs font-medium text-ink-muted">
-                Pelanggan / Pemasok
-              </label>
-              <input
-                id={`${idPrefix}-party`}
-                type="text"
-                list={`${idPrefix}-contact-list`}
-                placeholder={form.kind === 'masuk' ? 'Mis. Ibu Ratna' : 'Mis. Grosir Perak'}
-                value={form.counterparty}
-                onChange={(e) => form.setCounterparty(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-line-strong bg-white px-3 py-2 text-sm text-ink"
-              />
-              {form.contactSuggestions.length > 0 && (
-                <datalist id={`${idPrefix}-contact-list`}>
-                  {form.contactSuggestions.map((n) => (
-                    <option key={n} value={n} />
-                  ))}
-                </datalist>
-              )}
-            </div>
-            <div>
-              <label htmlFor={`${idPrefix}-ref`} className="block text-xs font-medium text-ink-muted">
-                Nomor Nota
-              </label>
-              <input
-                id={`${idPrefix}-ref`}
-                type="text"
-                placeholder="Mis. NT-215"
-                value={form.reference}
-                onChange={(e) => form.setReference(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-line-strong bg-white px-3 py-2 text-sm text-ink"
-              />
-            </div>
-          </div>
-          <div>
-            <label htmlFor={`${idPrefix}-note`} className="block text-xs font-medium text-ink-muted">
-              Catatan Singkat
-            </label>
-            <input
-              id={`${idPrefix}-note`}
-              type="text"
-              placeholder="Mis. Ukuran jari 14, selesai besok"
-              value={form.note}
-              onChange={(e) => form.setNote(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-line-strong bg-white px-3 py-2 text-sm text-ink"
-            />
-          </div>
-
           {form.canLinkStock && form.inventoryItems.length > 0 && (
             <div className="rounded-lg border border-[#D9E6E2] bg-[#FAF9F6] p-3">
               <div className="grid gap-3 sm:grid-cols-3">
@@ -500,7 +414,7 @@ export function TransactionEntryForm({
                     htmlFor={`${idPrefix}-inv`}
                     className="block text-xs font-medium text-ink"
                   >
-                    Hubungkan Item Stok (opsional · HPP &amp; stok otomatis)
+                    Pilih Barang (opsional · stok &amp; modal otomatis)
                   </label>
                   <select
                     id={`${idPrefix}-inv`}
@@ -562,6 +476,93 @@ export function TransactionEntryForm({
               )}
             </div>
           )}
+
+        <div>
+          <label htmlFor={`${idPrefix}-date`} className="block text-xs font-medium text-ink-muted">
+            Tanggal
+          </label>
+          <input
+            id={`${idPrefix}-date`}
+            type="date"
+            value={form.date}
+            onChange={(e) => {
+              form.setDate(e.target.value);
+              form.setError('');
+            }}
+            className={`${fieldCls} mt-1.5 sm:max-w-xs`}
+          />
+          {form.date !== toDateInputValue() && (
+            <p className="mt-1.5 text-xs font-semibold text-warning-ink">
+              Tanggal yang dipilih: {formatDateID(form.date)} (bukan hari ini).
+            </p>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => form.setEntryMode(form.entryMode === 'lengkap' ? 'cepat' : 'lengkap')}
+          aria-expanded={form.entryMode === 'lengkap'}
+          className="inline-flex items-center gap-1 text-sm font-semibold text-accent"
+        >
+          {form.entryMode === 'lengkap' ? 'Sembunyikan detail tambahan' : 'Tambah detail: nota, pelanggan'}
+          {form.entryMode === 'lengkap' ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+        </button>
+      </div>
+
+      {/* Mode Lengkap optional fields */}
+      {form.entryMode === 'lengkap' && (
+        <div className="space-y-3 border-t border-line pt-4">
+          <p className="text-xs font-semibold text-ink">Detail tambahan (opsional)</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor={`${idPrefix}-party`} className="block text-xs font-medium text-ink-muted">
+                Pelanggan / Pemasok
+              </label>
+              <input
+                id={`${idPrefix}-party`}
+                type="text"
+                list={`${idPrefix}-contact-list`}
+                placeholder={form.kind === 'masuk' ? 'Mis. Ibu Ratna' : 'Mis. Grosir Perak'}
+                value={form.counterparty}
+                onChange={(e) => form.setCounterparty(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-line-strong bg-white px-3 py-2 text-sm text-ink"
+              />
+              {form.contactSuggestions.length > 0 && (
+                <datalist id={`${idPrefix}-contact-list`}>
+                  {form.contactSuggestions.map((n) => (
+                    <option key={n} value={n} />
+                  ))}
+                </datalist>
+              )}
+            </div>
+            <div>
+              <label htmlFor={`${idPrefix}-ref`} className="block text-xs font-medium text-ink-muted">
+                Nomor Nota
+              </label>
+              <input
+                id={`${idPrefix}-ref`}
+                type="text"
+                placeholder="Mis. NT-215"
+                value={form.reference}
+                onChange={(e) => form.setReference(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-line-strong bg-white px-3 py-2 text-sm text-ink"
+              />
+            </div>
+          </div>
+          <div>
+            <label htmlFor={`${idPrefix}-note`} className="block text-xs font-medium text-ink-muted">
+              Catatan Singkat
+            </label>
+            <input
+              id={`${idPrefix}-note`}
+              type="text"
+              placeholder="Mis. Ukuran jari 14, selesai besok"
+              value={form.note}
+              onChange={(e) => form.setNote(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-line-strong bg-white px-3 py-2 text-sm text-ink"
+            />
+          </div>
+
         </div>
       )}
 

@@ -355,6 +355,7 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
         open={showAdd}
         initialDirection={addDirection}
         accounts={accounts}
+        items={state.inventory.filter((i) => !i.deletedAt && i.group === 'barang_dagangan')}
         contactSuggestions={contactSuggestions}
         onClose={() => setShowAdd(false)}
         onSubmit={(input) => addDebt(input, { silentError: true })}

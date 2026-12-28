@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
-import { Account, DebtDirection } from '../../types/bookkeeping';
+import { Account, DebtDirection, InventoryItem } from '../../types/bookkeeping';
 import { addDays, formatInputDigits, parseNumericInput, toDateInputValue } from '../../utils/format';
 import { AddDebtInput } from '../../domain/bookkeeping/validators';
 import { useModalA11y } from '../../hooks/useModalA11y';
@@ -9,6 +9,7 @@ interface DebtFormModalProps {
   open: boolean;
   initialDirection: DebtDirection;
   accounts: Account[];
+  items: InventoryItem[];
   contactSuggestions: string[];
   onClose: () => void;
   onSubmit: (input: AddDebtInput) => { ok: boolean; error?: string };
@@ -18,6 +19,7 @@ export function DebtFormModal({
   open,
   initialDirection,
   accounts,
+  items,
   contactSuggestions,
   onClose,
   onSubmit,
@@ -32,6 +34,8 @@ export function DebtFormModal({
   const [reference, setReference] = useState('');
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
+  const [itemId, setItemId] = useState('');
+  const [qtyInput, setQtyInput] = useState('1');
 
   useEffect(() => {
     if (!open) return;
@@ -45,11 +49,33 @@ export function DebtFormModal({
     setReference('');
     setNote('');
     setError('');
+    setItemId('');
+    setQtyInput('1');
   }, [open, initialDirection, accounts]);
   const modalRef = useModalA11y(open, onClose);
 
 
   if (!open) return null;
+
+  // Total dan keterangan diisi otomatis hanya selama belum diketik sendiri.
+  const autoFill = (nextId: string, nextQty: string) => {
+    const prev = items.find((i) => i.id === itemId);
+    const next = items.find((i) => i.id === nextId);
+    const prevQty = Number(qtyInput) || 1;
+    const qty = Number(nextQty);
+    const prevTitle = prev ? `${prevQty} × ${prev.name}` : '';
+    const prevTotal = (prev?.sellPrice ?? 0) * prevQty;
+    if (next && Number.isInteger(qty) && qty > 0) {
+      if (!title || title === prevTitle) setTitle(`${qty} × ${next.name}`);
+      const total = parseNumericInput(totalInput);
+      if (next.sellPrice && (total === 0 || total === prevTotal)) {
+        setTotalInput(formatInputDigits(String(next.sellPrice * qty)));
+      }
+    }
+    setItemId(nextId);
+    setQtyInput(nextQty);
+    setError('');
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -64,6 +90,8 @@ export function DebtFormModal({
       dueDate,
       reference,
       note,
+      inventoryItemId: direction === 'piutang' && itemId ? itemId : undefined,
+      quantity: direction === 'piutang' && itemId ? Number(qtyInput) : undefined,
       initialPayment: dp > 0 ? dp : undefined,
       initialAccountId: dp > 0 ? dpAccountId : undefined,
     });
@@ -141,6 +169,44 @@ export function DebtFormModal({
               <option key={n} value={n} />
             ))}
           </datalist>
+
+          {direction === 'piutang' && items.length > 0 && (
+            <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-3">
+              <div>
+                <label htmlFor="debt-item" className="block text-sm font-medium text-ink">
+                  Barang Dibawa <span className="font-normal text-ink-muted">(opsional)</span>
+                </label>
+                <select
+                  id="debt-item"
+                  value={itemId}
+                  onChange={(e) => autoFill(e.target.value, qtyInput)}
+                  className="mt-1.5 w-full rounded-lg border border-line-strong bg-white px-3 py-2 text-sm"
+                >
+                  <option value="">Bukan barang stok</option>
+                  {items.map((i) => (
+                    <option key={i.id} value={i.id}>
+                      {i.name} (stok {i.stock} {i.unit})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {itemId && (
+                <div>
+                  <label htmlFor="debt-qty" className="block text-sm font-medium text-ink">Jumlah</label>
+                  <input
+                    id="debt-qty"
+                    type="number"
+                    inputMode="numeric"
+                    min="1"
+                    step="1"
+                    value={qtyInput}
+                    onChange={(e) => autoFill(itemId, e.target.value)}
+                    className="num-tabular mt-1.5 w-full rounded-lg border border-line-strong bg-white px-3 py-2 text-sm"
+                  />
+                </div>
+              )}
+            </div>
+          )}
 
           <div>
             <label htmlFor="debt-title" className="block text-sm font-medium text-[#14171A]">Keterangan Barang / Jasa</label>
