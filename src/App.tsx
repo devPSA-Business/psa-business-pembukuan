@@ -40,7 +40,6 @@ import { IS_PREVIEW } from './utils/namespace';
 import { useBackLayer } from './hooks/useBackLayer';
 import { useKeyboardOpen } from './hooks/useKeyboardOpen';
 
-declare const __COMMIT__: string;
 
 type RealTab = Exclude<ViewTab, 'aset'>;
 
