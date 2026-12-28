@@ -46,6 +46,11 @@ export function TransactionEntryForm({
   });
 
   const [showOtherKinds, setShowOtherKinds] = useState(false);
+  // Di HP keyboard menutup pilihan jenis/kategori, jadi fokus otomatis hanya di PC
+  // atau saat jenis & kategori sudah dipilih lewat tombol catat cepat.
+  const [focusAmount] = useState(
+    () => !editTx && !compact && (Boolean(preset) || window.matchMedia('(min-width: 1024px)').matches)
+  );
   const otherKindActive = OTHER_KINDS.includes(form.kind);
   const otherKindsOpen = showOtherKinds || otherKindActive;
   const accountChips = form.accounts.length <= 4;
@@ -152,13 +157,16 @@ export function TransactionEntryForm({
 
         <button
           type="button"
-          onClick={() => setShowOtherKinds((v) => !v)}
+          onClick={() => !otherKindActive && setShowOtherKinds((v) => !v)}
           aria-expanded={otherKindsOpen}
-          disabled={otherKindActive}
-          className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#0F5C4D] disabled:text-[#5A6169]"
+          aria-disabled={otherKindActive}
+          className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-accent aria-disabled:text-ink-muted"
         >
-          Jenis lain: pindah saldo, modal, ambil pribadi
-          {otherKindsOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+          {otherKindActive
+            ? 'Jenis lain sedang dipakai. Pilih Uang Masuk / Uang Keluar untuk menutup.'
+            : 'Jenis lain: pindah saldo, modal, ambil pribadi'}
+          {!otherKindActive &&
+            (otherKindsOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />)}
         </button>
         {otherKindsOpen && (
           <div className="mt-2 grid grid-cols-3 gap-1.5" role="radiogroup" aria-label="Jenis transaksi lainnya">
@@ -211,7 +219,7 @@ export function TransactionEntryForm({
             type="text"
             inputMode="numeric"
             placeholder="0"
-            autoFocus={!editTx && !compact}
+            autoFocus={focusAmount}
             value={form.amountInput}
             onChange={(e) => {
               form.setAmountInput(formatInputDigits(e.target.value));
@@ -356,18 +364,21 @@ export function TransactionEntryForm({
         </div>
         <p className="mt-2 text-xs leading-relaxed text-[#5A6169]">
           {form.activeCategoryObj.hint}
-          {form.activeCategoryObj.isStockPurchase &&
-            (onOpenStock ? (
+          {form.activeCategoryObj.isStockPurchase && (
+            <span className="font-medium text-ink">
+              {' '}Hubungkan item di detail tambahan agar stok bertambah otomatis (jangan ditambah lagi di menu Stok).
+              Tanpa dihubungkan, perbarui jumlahnya manual.
+            </span>
+          )}
+          {form.activeCategoryObj.isStockPurchase && !form.inventoryItemId && onOpenStock && (
               <button
                 type="button"
                 onClick={onOpenStock}
                 className="btn-inline ml-1 font-semibold text-[#0F5C4D] underline underline-offset-2"
               >
-                Perbarui jumlah di menu Stok
+                Buka menu Stok
               </button>
-            ) : (
-              <span className="font-medium text-[#0F5C4D]"> Jangan lupa tambahkan jumlah stok di menu Stok.</span>
-            ))}
+          )}
         </p>
       </div>
 
@@ -511,6 +522,7 @@ export function TransactionEntryForm({
                     <input
                       id={`${idPrefix}-qty`}
                       type="number"
+                      inputMode="numeric"
                       min="1"
                       step="1"
                       value={form.quantityInput}
@@ -520,6 +532,11 @@ export function TransactionEntryForm({
                   </div>
                 )}
               </div>
+              {form.kind === 'masuk' && form.linkedInventoryItem && quantityValue > 0 && (
+                <p className="num-tabular mt-2 text-xs font-semibold text-ink">
+                  Estimasi HPP: {formatRp(quantityValue * form.linkedUnitCost)}
+                </p>
+              )}
               {stockShortfall && (
                 <p className="mt-2 rounded-md border border-[#F3B5B0] bg-[#FEF2F2] px-2.5 py-2 text-xs font-medium text-[#991B1B]">
                   Stok tidak cukup: tersisa {form.linkedInventoryItem!.stock}{' '}
