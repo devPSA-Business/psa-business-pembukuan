@@ -118,11 +118,11 @@ export function AssetsView({ section, onNavigate }: AssetsViewProps) {
       )}
 
       {section !== 'hutang' && (
-        <div className="flex justify-end">
+        <div className="sm:flex sm:justify-end">
           <button
             type="button"
             onClick={handleAdd}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#0F5C4D] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#0B473B]"
+            className="inline-flex w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover sm:w-auto"
           >
             <Plus className="h-4 w-4" />
             {ADD_LABEL[section]}
