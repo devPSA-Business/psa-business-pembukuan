@@ -136,7 +136,7 @@
   .toast-wadah { top: calc(var(--bawah-header, 4.5rem) + 0.5rem); }
   html:has([aria-modal='true']) .toast-wadah { top: calc(0.5rem + env(safe-area-inset-top)); }
   html.ada-toast [aria-modal='true'] { padding-top: calc(var(--ruang-toast) + env(safe-area-inset-top)); }
-  html.ada-toast [aria-modal='true'] > * {
+  html.ada-toast [aria-modal='true'] > :not([aria-modal='true']) {
     max-height: calc(100dvh - var(--ruang-toast) - 1rem);
     overflow-y: auto;
   }
