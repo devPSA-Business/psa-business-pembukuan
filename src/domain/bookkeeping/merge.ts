@@ -37,6 +37,7 @@ export type MergeWarningCode =
   | 'negative_stock'
   | 'debt_resurrected'
   | 'debt_overpayment'
+  | 'debt_cancel_conflict'
   | 'closed_month_tx'
   | 'reconciliation_affected'
   | 'semantic_duplicate'
@@ -644,6 +645,26 @@ export function mergeBackups(
       ...headerRes.winner,
       payments: mergedPayments,
     };
+    // Pembatalan selalu menang (sama seperti void): cicilan di HP lain tidak boleh mengaktifkannya lagi.
+    const curCancelled = cur.status === 'dibatalkan';
+    const incCancelled = inc.status === 'dibatalkan';
+    if (curCancelled || incCancelled) {
+      const source = curCancelled ? cur : inc;
+      mergedDebt.status = 'dibatalkan';
+      mergedDebt.cancelledAt = source.cancelledAt;
+      mergedDebt.cancelReason = source.cancelReason;
+      const known = new Set(source.payments.map((p) => p.id));
+      const other = curCancelled ? inc : cur;
+      if (curCancelled !== incCancelled && other.payments.some((p) => !p.voided && !known.has(p.id))) {
+        warnings.push({
+          code: 'debt_cancel_conflict',
+          severity: 'warning',
+          title: `Tagihan batal "${mergedDebt.title}" punya pembayaran dari HP lain`,
+          detail:
+            'Tagihan tetap batal dan uangnya tetap tercatat di Riwayat. Bila pembayaran itu tidak benar-benar terjadi, batalkan transaksinya.',
+        });
+      }
+    }
     debtMap.set(inc.id, mergedDebt);
     if (headerRes.changed) summary.updatedDebts++;
   }

@@ -9,6 +9,7 @@ interface DebtFormModalProps {
   open: boolean;
   initialDirection: DebtDirection;
   accounts: Account[];
+  contactSuggestions: string[];
   onClose: () => void;
   onSubmit: (input: AddDebtInput) => { ok: boolean; error?: string };
 }
@@ -17,6 +18,7 @@ export function DebtFormModal({
   open,
   initialDirection,
   accounts,
+  contactSuggestions,
   onClose,
   onSubmit,
 }: DebtFormModalProps) {
@@ -74,10 +76,11 @@ export function DebtFormModal({
       className="fixed inset-0 z-50 flex items-end justify-center bg-[#14171A]/40 p-0 backdrop-blur-[1px] sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
+      aria-labelledby="debt-form-title"
     >
       <div ref={modalRef} tabIndex={-1} className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-[#E4E2DA] bg-white shadow-2xl outline-none sm:rounded-xl">
-        <div className="flex items-center justify-between border-b border-[#E4E2DA] px-6 py-4">
-          <h3 className="text-base font-semibold text-[#14171A]">Catat Piutang / Utang Usaha</h3>
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-surface px-6 py-4">
+          <h3 id="debt-form-title" className="text-base font-semibold text-[#14171A]">Catat Piutang / Utang</h3>
           <button
             type="button"
             onClick={onClose}
@@ -88,9 +91,11 @@ export function DebtFormModal({
           </button>
         </div>
         <form onSubmit={handleSubmit} className="space-y-4 px-6 py-5">
-          <div className="flex gap-1 rounded-lg bg-[#F0EFE9] p-1">
+          <div className="flex gap-1 rounded-lg bg-surface-muted p-1" role="radiogroup" aria-label="Arah tagihan">
             <button
               type="button"
+              role="radio"
+              aria-checked={direction === 'piutang'}
               onClick={() => setDirection('piutang')}
               className={`flex-1 rounded-md py-2 text-xs font-medium transition-colors ${
                 direction === 'piutang'
@@ -98,10 +103,12 @@ export function DebtFormModal({
                   : 'text-[#5A6169] hover:text-[#14171A]'
               }`}
             >
-              Orang Berutang ke Saya
+              Pelanggan Berutang ke Saya
             </button>
             <button
               type="button"
+              role="radio"
+              aria-checked={direction === 'hutang'}
               onClick={() => setDirection('hutang')}
               className={`flex-1 rounded-md py-2 text-xs font-medium transition-colors ${
                 direction === 'hutang'
@@ -109,16 +116,18 @@ export function DebtFormModal({
                   : 'text-[#5A6169] hover:text-[#14171A]'
               }`}
             >
-              Saya Berutang (Tagihan)
+              Saya Berutang ke Pemasok
             </button>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-[#14171A]">
+            <label htmlFor="debt-party" className="block text-sm font-medium text-[#14171A]">
               {direction === 'piutang' ? 'Nama Pelanggan' : 'Nama Pemasok / Pihak'}
             </label>
             <input
+                id="debt-party"
               type="text"
+              list="debt-party-list"
               required
               placeholder={direction === 'piutang' ? 'Mis. Sari Wulandari' : 'Mis. Kimia Mas Bandung'}
               value={counterparty}
@@ -127,9 +136,16 @@ export function DebtFormModal({
             />
           </div>
 
+          <datalist id="debt-party-list">
+            {contactSuggestions.map((n) => (
+              <option key={n} value={n} />
+            ))}
+          </datalist>
+
           <div>
-            <label className="block text-sm font-medium text-[#14171A]">Keterangan Barang / Jasa</label>
+            <label htmlFor="debt-title" className="block text-sm font-medium text-[#14171A]">Keterangan Barang / Jasa</label>
             <input
+                id="debt-title"
               type="text"
               required
               placeholder={
@@ -145,8 +161,9 @@ export function DebtFormModal({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-sm font-medium text-[#14171A]">Total Nominal (Rp)</label>
+              <label htmlFor="debt-total" className="block text-sm font-medium text-[#14171A]">Total Nominal (Rp)</label>
               <input
+                id="debt-total"
                 type="text"
                 inputMode="numeric"
                 required
@@ -160,8 +177,9 @@ export function DebtFormModal({
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-[#14171A]">Tanggal Jatuh Tempo</label>
+              <label htmlFor="debt-due" className="block text-sm font-medium text-[#14171A]">Tanggal Jatuh Tempo</label>
               <input
+                id="debt-due"
                 type="date"
                 required
                 value={dueDate}
@@ -173,10 +191,11 @@ export function DebtFormModal({
 
           <div className="grid gap-4 border-t border-[#E4E2DA] pt-4 sm:grid-cols-2">
             <div>
-              <label className="block text-sm font-medium text-[#14171A]">
+              <label htmlFor="debt-dp" className="block text-sm font-medium text-[#14171A]">
                 DP / Bayar Awal <span className="font-normal text-[#5F6772]">(opsional)</span>
               </label>
               <input
+                id="debt-dp"
                 type="text"
                 inputMode="numeric"
                 placeholder="0"
@@ -188,9 +207,11 @@ export function DebtFormModal({
                 className="num-tabular mt-1.5 w-full rounded-lg border border-[#D3D0C5] px-3 py-2 text-sm"
               />
             </div>
+            {parseNumericInput(dpInput) > 0 && (
             <div>
-              <label className="block text-sm font-medium text-[#14171A]">Akun DP</label>
+              <label htmlFor="debt-dp-account" className="block text-sm font-medium text-[#14171A]">Akun DP</label>
               <select
+                id="debt-dp-account"
                 value={dpAccountId}
                 onChange={(e) => setDpAccountId(e.target.value)}
                 className="mt-1.5 w-full rounded-lg border border-[#D3D0C5] bg-white px-3 py-2 text-sm"
@@ -202,14 +223,16 @@ export function DebtFormModal({
                 ))}
               </select>
             </div>
+            )}
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-sm font-medium text-[#14171A]">
+              <label htmlFor="debt-ref" className="block text-sm font-medium text-[#14171A]">
                 Nomor Nota <span className="font-normal text-[#5F6772]">(opsional)</span>
               </label>
               <input
+                id="debt-ref"
                 type="text"
                 placeholder="Mis. NT-218"
                 value={reference}
@@ -218,10 +241,11 @@ export function DebtFormModal({
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-[#14171A]">
+              <label htmlFor="debt-note" className="block text-sm font-medium text-[#14171A]">
                 Catatan <span className="font-normal text-[#5F6772]">(opsional)</span>
               </label>
               <input
+                id="debt-note"
                 type="text"
                 placeholder="Janji bayar / kontak"
                 value={note}

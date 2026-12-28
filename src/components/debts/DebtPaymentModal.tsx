@@ -14,11 +14,12 @@ import { useModalA11y } from '../../hooks/useModalA11y';
 interface DebtPaymentModalProps {
   target: DebtItem | null;
   accounts: Account[];
+  balances: Record<string, number>;
   onClose: () => void;
   onSubmit: (input: RecordDebtPaymentInput) => { ok: boolean; error?: string };
 }
 
-export function DebtPaymentModal({ target, accounts, onClose, onSubmit }: DebtPaymentModalProps) {
+export function DebtPaymentModal({ target, accounts, balances, onClose, onSubmit }: DebtPaymentModalProps) {
   const [payInput, setPayInput] = useState('');
   const [payAccountId, setPayAccountId] = useState(accounts[0]?.id || '');
   const [payDate, setPayDate] = useState(toDateInputValue());
@@ -41,9 +42,12 @@ export function DebtPaymentModal({ target, accounts, onClose, onSubmit }: DebtPa
 
   const remaining = Math.max(0, target.totalAmount - getDebtPaidAmount(target.payments));
 
+  const amount = parseNumericInput(payInput);
+  const balance = balances[payAccountId] ?? 0;
+  const goesNegative = target.direction === 'hutang' && amount > balance;
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const amount = parseNumericInput(payInput);
     const res = onSubmit({
       debtId: target.id,
       amount,
@@ -60,11 +64,12 @@ export function DebtPaymentModal({ target, accounts, onClose, onSubmit }: DebtPa
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#14171A]/40 p-4 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
+      aria-labelledby="debt-pay-title"
     >
-      <div ref={modalRef} tabIndex={-1} className="w-full max-w-md rounded-xl border border-[#E4E2DA] bg-white p-6 shadow-xl outline-none">
+      <div ref={modalRef} tabIndex={-1} className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-xl border border-line bg-surface p-6 shadow-xl outline-none">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h3 className="text-base font-semibold text-[#14171A]">
+            <h3 id="debt-pay-title" className="text-base font-semibold text-[#14171A]">
               {target.direction === 'piutang'
                 ? 'Terima Pembayaran Piutang'
                 : 'Bayar / Cicil Tagihan'}
@@ -86,8 +91,9 @@ export function DebtPaymentModal({ target, accounts, onClose, onSubmit }: DebtPa
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
           <div>
-            <label className="block text-sm font-medium text-[#14171A]">Nominal Dibayar (Rp)</label>
+            <label htmlFor="pay-amount" className="block text-sm font-medium text-[#14171A]">Nominal Dibayar (Rp)</label>
             <input
+                id="pay-amount"
               type="text"
               inputMode="numeric"
               autoFocus
@@ -98,14 +104,42 @@ export function DebtPaymentModal({ target, accounts, onClose, onSubmit }: DebtPa
               }}
               className="num-tabular mt-1.5 w-full rounded-lg border border-[#D3D0C5] px-3 py-2.5 text-lg font-semibold text-[#14171A]"
             />
+            <div className="mt-2 flex flex-wrap gap-2">
+              {([['Lunasi semua', remaining], ['Setengah', Math.floor(remaining / 2)]] as const).map(([label, value]) => (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={() => {
+                    setPayInput(formatInputDigits(String(value)));
+                    setError('');
+                  }}
+                  className="rounded-lg border border-line-strong px-3 py-1.5 text-xs font-semibold text-ink"
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {amount > 0 && (
+              <p className={`num-tabular mt-2 text-xs font-semibold ${amount > remaining ? 'text-negative' : 'text-ink'}`}>
+                {amount > remaining
+                  ? `Melebihi sisa tagihan ${formatRp(remaining)}.`
+                  : `Sisa setelah bayar: ${formatRp(remaining - amount)}`}
+              </p>
+            )}
+            {goesNegative && (
+              <p className="num-tabular mt-2 rounded-lg border border-warning-line bg-warning-soft px-3 py-2 text-xs font-medium text-warning-ink">
+                Saldo akun ini {formatRp(balance)}. Setelah dibayar menjadi {formatRp(balance - amount)}. Periksa sumber dana.
+              </p>
+            )}
             <p className="mt-1 text-xs text-[#5A6169]">
               Otomatis tercatat ke Riwayat &amp; memperbarui saldo akun tanpa perlu input dua kali.
             </p>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="block text-sm font-medium text-[#14171A]">Kas / Rekening</label>
+              <label htmlFor="pay-account" className="block text-sm font-medium text-[#14171A]">Kas / Rekening</label>
               <select
+                id="pay-account"
                 value={payAccountId}
                 onChange={(e) => setPayAccountId(e.target.value)}
                 className="mt-1.5 w-full rounded-lg border border-[#D3D0C5] bg-white px-3 py-2 text-sm"
@@ -118,8 +152,9 @@ export function DebtPaymentModal({ target, accounts, onClose, onSubmit }: DebtPa
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-[#14171A]">Tanggal</label>
+              <label htmlFor="pay-date" className="block text-sm font-medium text-[#14171A]">Tanggal</label>
               <input
+                id="pay-date"
                 type="date"
                 value={payDate}
                 onChange={(e) => setPayDate(e.target.value)}
@@ -128,10 +163,11 @@ export function DebtPaymentModal({ target, accounts, onClose, onSubmit }: DebtPa
             </div>
           </div>
           <div>
-            <label className="block text-sm font-medium text-[#14171A]">
+            <label htmlFor="pay-note" className="block text-sm font-medium text-[#14171A]">
               Catatan <span className="font-normal text-[#5F6772]">(opsional)</span>
             </label>
             <input
+                id="pay-note"
               type="text"
               placeholder="Mis. Transfer BCA / cicilan ke-2"
               value={payNote}

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Archive, ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react';
-import { useDebts } from '../context/BookkeepingContext';
+import { useBookkeeping, useBookkeepingDerived, useDebts } from '../context/BookkeepingContext';
+import { getContactSuggestions } from '../utils/contacts';
 import { DebtDirection, DebtItem } from '../types/bookkeeping';
 import {
   daysFromToday,
@@ -28,6 +29,9 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
     null
   );
 
+  const { state } = useBookkeeping();
+  const { accountBalances } = useBookkeepingDerived();
+  const contactSuggestions = getContactSuggestions(state);
   const accountName = (id: string) => accounts.find((a) => a.id === id)?.name || '-';
 
   const openPiutang = debts.filter(
@@ -95,7 +99,7 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
 
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div
-          className="no-scrollbar flex flex-wrap gap-1 overflow-x-auto rounded-lg bg-[#E9E7DF] p-1"
+          className="grid w-full auto-cols-fr grid-flow-col gap-1 rounded-lg bg-surface-muted p-1 sm:w-auto"
           role="tablist"
           aria-label="Filter daftar tagihan"
         >
@@ -104,7 +108,7 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
             role="tab"
             aria-selected={tab === 'piutang'}
             onClick={() => setTab('piutang')}
-            className={`whitespace-nowrap shrink-0 rounded-md px-3.5 py-2 text-xs font-medium transition-colors ${
+            className={`rounded-md px-1.5 py-2 text-xs font-medium transition-colors ${
               tab === 'piutang'
                 ? 'bg-white text-[#14171A] shadow-sm'
                 : 'text-[#5A6169] hover:text-[#14171A]'
@@ -117,20 +121,20 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
             role="tab"
             aria-selected={tab === 'hutang'}
             onClick={() => setTab('hutang')}
-            className={`whitespace-nowrap shrink-0 rounded-md px-3.5 py-2 text-xs font-medium transition-colors ${
+            className={`rounded-md px-1.5 py-2 text-xs font-medium transition-colors ${
               tab === 'hutang'
                 ? 'bg-white text-[#14171A] shadow-sm'
                 : 'text-[#5A6169] hover:text-[#14171A]'
             }`}
           >
-            Utang Usaha ({openHutang.length})
+            Utang ({openHutang.length})
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={tab === 'lunas'}
             onClick={() => setTab('lunas')}
-            className={`whitespace-nowrap shrink-0 rounded-md px-3.5 py-2 text-xs font-medium transition-colors ${
+            className={`rounded-md px-1.5 py-2 text-xs font-medium transition-colors ${
               tab === 'lunas'
                 ? 'bg-white text-[#14171A] shadow-sm'
                 : 'text-[#5A6169] hover:text-[#14171A]'
@@ -144,7 +148,7 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
               role="tab"
               aria-selected={tab === 'arsip'}
               onClick={() => setTab('arsip')}
-              className={`whitespace-nowrap shrink-0 rounded-md px-3.5 py-2 text-xs font-medium transition-colors ${
+              className={`rounded-md px-1.5 py-2 text-xs font-medium transition-colors ${
                 tab === 'arsip'
                   ? 'bg-white text-[#14171A] shadow-sm'
                   : 'text-[#5A6169] hover:text-[#14171A]'
@@ -164,7 +168,7 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
           className="inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg bg-[#0F5C4D] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#0B473B]"
         >
           <Plus className="h-4 w-4" />
-          Catat {tab === 'hutang' ? 'Utang Usaha' : 'Piutang / Utang'}
+          Catat {tab === 'hutang' ? 'Utang' : 'Piutang / Utang'}
         </button>
       </div>
 
@@ -175,7 +179,7 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
               {tab === 'piutang'
                 ? 'Tidak ada pelanggan yang masih menunggak'
                 : tab === 'hutang'
-                  ? 'Tidak ada utang usaha yang belum dibayar'
+                  ? 'Tidak ada utang yang belum dibayar'
                   : tab === 'lunas'
                     ? 'Belum ada riwayat tagihan yang lunas'
                     : 'Belum ada catatan yang diarsipkan'}
@@ -220,7 +224,7 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
                 <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-medium text-[#5A6169]">
-                      {debt.direction === 'piutang' ? 'Piutang Pelanggan' : 'Utang Usaha'} ·{' '}
+                      {debt.direction === 'piutang' ? 'Piutang Pelanggan' : 'Utang'} ·{' '}
                       <span className={`font-semibold ${statusTone}`}>{statusText}</span>
                       {debt.reference ? ` · ${debt.reference}` : ''}
                     </p>
@@ -303,9 +307,10 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
                               : `Hapus catatan ${debt.counterparty}`
                           }
                           title={linked ? 'Arsipkan catatan (ada riwayat bayar)' : 'Hapus catatan'}
-                          className="rounded-lg p-2 text-[#5F6772] transition-colors hover:bg-[#FEF2F2] hover:text-[#B42318]"
+                          className="inline-flex items-center gap-1 rounded-lg px-2.5 py-2 text-xs font-medium text-ink-muted transition-colors hover:bg-[#FEF2F2] hover:text-negative"
                         >
                           {linked ? <Archive className="h-4 w-4" /> : <Trash2 className="h-4 w-4" />}
+                          {linked ? 'Arsip' : 'Hapus'}
                         </button>
                       )}
                     </div>
@@ -347,6 +352,7 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
         open={showAdd}
         initialDirection={addDirection}
         accounts={accounts}
+        contactSuggestions={contactSuggestions}
         onClose={() => setShowAdd(false)}
         onSubmit={(input) => addDebt(input, { silentError: true })}
       />
@@ -354,6 +360,7 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
       <DebtPaymentModal
         target={payTarget}
         accounts={accounts}
+        balances={accountBalances}
         onClose={() => setPayTarget(null)}
         onSubmit={(input) => recordDebtPayment(input, { silentError: true })}
       />

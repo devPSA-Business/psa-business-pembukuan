@@ -73,7 +73,7 @@ export function SettingsModal({ open, onClose, onOpenStock }: SettingsModalProps
         tabIndex={-1}
         className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-[#E4E2DA] bg-white shadow-2xl outline-none sm:rounded-xl"
       >
-        <div className="flex items-center justify-between border-b border-[#E4E2DA] px-6 py-4">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-surface px-6 py-4">
           <div>
             <h2 id="settings-title" className="text-lg font-semibold text-[#14171A]">
               Pengaturan Bisnis &amp; Sistem
@@ -108,7 +108,8 @@ export function SettingsModal({ open, onClose, onOpenStock }: SettingsModalProps
               />
               <button
                 type="submit"
-                className="whitespace-nowrap rounded-lg bg-[#0F5C4D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0B473B]"
+                disabled={!nameInput.trim() || nameInput.trim() === state.businessName}
+                className="whitespace-nowrap rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-45"
               >
                 Simpan
               </button>
@@ -167,7 +168,8 @@ export function SettingsModal({ open, onClose, onOpenStock }: SettingsModalProps
                 </div>
               </div>
             )}
-            <div className="mt-3.5 flex flex-wrap gap-2.5">
+            <h4 className="mt-4 text-xs font-semibold text-ink">Cadangkan &amp; gabungkan (aman)</h4>
+            <div className="mt-2 flex flex-wrap gap-2.5">
               {canShareFiles() && (
                 <button
                   type="button"
@@ -204,31 +206,37 @@ export function SettingsModal({ open, onClose, onOpenStock }: SettingsModalProps
                 className="inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg border border-[#D3D0C5] bg-white px-4 py-2.5 text-sm font-medium text-[#14171A] hover:bg-[#F6F6F3]"
               >
                 <Download className="h-4 w-4" />
-                Ekspor CSV
+                Ekspor CSV (Semua)
               </button>
             </div>
-            <p className="mt-3 text-xs leading-relaxed text-[#5F6772]">
+            <p className="mt-3 text-xs leading-relaxed text-ink-muted">
               Sinkronisasi 2 HP: gunakan <strong>Gabungkan Cadangan</strong> agar catatan dari kedua
-              pemilik digabung aman tanpa saling menimpa.{' '}
+              pemilik digabung aman tanpa saling menimpa.
+            </p>
+
+            <div className="mt-4 rounded-lg border border-negative-line p-3">
+              <h4 className="text-xs font-semibold text-negative">Pindah HP / darurat</h4>
+              <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+                Mengganti seluruh isi buku di HP ini dengan isi file cadangan.
+              </p>
               <button
                 type="button"
                 onClick={restore.openPicker}
-                className="inline-flex items-center gap-1 font-semibold text-[#B42318] underline underline-offset-2 hover:text-[#911C13]"
+                className="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-negative-line bg-surface px-3 text-sm font-semibold text-negative"
               >
-                <Upload className="h-3 w-3" />
+                <Upload className="h-4 w-4" />
                 Pulihkan &amp; Timpa Total
-              </button>{' '}
-              (hanya untuk pindah HP / darurat).
-            </p>
-            {preRestoreAt && (
-              <button
-                type="button"
-                onClick={() => setShowUndoConfirm(true)}
-                className="mt-3 text-xs font-semibold text-[#0F5C4D] underline underline-offset-2"
-              >
-                Kembalikan data sebelum pemulihan
               </button>
-            )}
+              {preRestoreAt && (
+                <button
+                  type="button"
+                  onClick={() => setShowUndoConfirm(true)}
+                  className="mt-2 block text-xs font-semibold text-accent underline underline-offset-2"
+                >
+                  Kembalikan data sebelum pemulihan
+                </button>
+              )}
+            </div>
           </div>
 
           <PinSettings />
@@ -248,12 +256,13 @@ export function SettingsModal({ open, onClose, onOpenStock }: SettingsModalProps
               <button
                 type="button"
                 onClick={() => setShowResetConfirm(true)}
-                className="inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg border border-[#F3B5B0] bg-white px-3.5 py-2 text-xs font-medium text-[#B42318] hover:bg-[#FEF2F2]"
+                className="inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg border border-negative-line bg-white px-3.5 py-2 text-xs font-medium text-[#B42318] hover:bg-[#FEF2F2]"
               >
                 Mulai Buku Kosong
               </button>
             </div>
           </div>
+          <p className="py-4 text-center text-xs text-ink-muted">Versi aplikasi: {__COMMIT__}</p>
         </div>
       </div>
 

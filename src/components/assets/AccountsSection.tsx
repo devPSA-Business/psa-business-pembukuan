@@ -8,9 +8,10 @@ import { useModalA11y } from '../../hooks/useModalA11y';
 
 interface AccountsSectionProps {
   addTrigger: number;
+  onReconcile: () => void;
 }
 
-export function AccountsSection({ addTrigger }: AccountsSectionProps) {
+export function AccountsSection({ addTrigger, onReconcile }: AccountsSectionProps) {
   const { accounts, accountBalances, addAccount, updateAccount } = useAccounts();
 
   const [showModal, setShowModal] = useState(false);
@@ -96,15 +97,23 @@ export function AccountsSection({ addTrigger }: AccountsSectionProps) {
         })}
       </div>
 
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-ink-muted">Akun tidak bisa dihapus agar jejak riwayat tetap utuh.</p>
+        <button type="button" onClick={onReconcile} className="min-h-11 rounded-lg border border-line-strong bg-surface px-4 text-sm font-semibold text-accent">
+          Cocokkan Kas
+        </button>
+      </div>
+
       {showModal && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#14171A]/40 p-4 backdrop-blur-[1px]"
           role="dialog"
           aria-modal="true"
+          aria-labelledby="account-form-title"
         >
-          <div ref={modalRef} tabIndex={-1} className="w-full max-w-md rounded-xl border border-[#E4E2DA] bg-white shadow-2xl outline-none">
-            <div className="flex items-center justify-between border-b border-[#E4E2DA] px-6 py-4">
-              <h3 className="text-base font-semibold text-[#14171A]">
+          <div ref={modalRef} tabIndex={-1} className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-xl border border-line bg-surface shadow-2xl outline-none">
+            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-surface px-6 py-4">
+              <h3 id="account-form-title" className="text-base font-semibold text-[#14171A]">
                 {editAcc ? 'Edit Akun' : 'Tambah Akun'}
               </h3>
               <button
@@ -118,8 +127,8 @@ export function AccountsSection({ addTrigger }: AccountsSectionProps) {
             </div>
             <form onSubmit={handleSave} className="space-y-4 px-6 py-5">
               <div>
-                <label className="block text-sm font-medium text-[#14171A]">Nama Akun</label>
-                <input
+                <label htmlFor="account-form-1" className="block text-sm font-medium text-[#14171A]">Nama Akun</label>
+                <input id="account-form-1"
                   type="text"
                   required
                   value={name}
@@ -129,8 +138,8 @@ export function AccountsSection({ addTrigger }: AccountsSectionProps) {
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-sm font-medium text-[#14171A]">Jenis</label>
-                  <select
+                  <label htmlFor="account-form-2" className="block text-sm font-medium text-[#14171A]">Jenis</label>
+                  <select id="account-form-2"
                     value={type}
                     onChange={(e) => setType(e.target.value as AccountType)}
                     className="mt-1.5 w-full rounded-lg border border-[#D3D0C5] bg-white px-3 py-2 text-sm"
@@ -141,8 +150,8 @@ export function AccountsSection({ addTrigger }: AccountsSectionProps) {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-[#14171A]">Saldo Awal (Rp)</label>
-                  <input
+                  <label htmlFor="account-form-3" className="block text-sm font-medium text-[#14171A]">Saldo Awal (Rp)</label>
+                  <input id="account-form-3"
                     type="text"
                     inputMode="numeric"
                     value={openBal}

@@ -83,8 +83,8 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
 
       {/* Pengingat cadangan: data hanya tersimpan di perangkat ini */}
       {needsBackup && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#F3D19E] bg-[#FEF6E7] px-4 py-3.5 text-sm text-[#92400E]">
-          <p className="min-w-0 flex-1 leading-relaxed">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning-line bg-warning-soft px-4 py-3.5 text-sm text-warning-ink">
+          <p className="w-full min-w-0 leading-relaxed sm:w-auto sm:flex-1">
             <strong>Data Anda hanya ada di HP ini.</strong>{' '}
             {lastBackupAt
               ? `Cadangan terakhir ${formatDateTimeID(lastBackupAt)}. Simpan salinan baru supaya aman jika HP hilang atau rusak.`
@@ -93,7 +93,7 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
           <button
             type="button"
             onClick={canShare ? shareBackupJSON : exportBackupJSON}
-            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#92400E] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#78350F]"
+            className="inline-flex w-full shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-warning-ink px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#78350F] sm:w-auto"
           >
             {canShare ? <Share2 className="h-4 w-4" /> : <Download className="h-4 w-4" />}
             {canShare ? 'Bagikan Cadangan' : 'Unduh Cadangan'}
@@ -127,7 +127,7 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
         </div>
 
         <div className="grid grid-cols-2 divide-x divide-[#E4E2DA] border-t border-[#E4E2DA]">
-          <div className="p-4 sm:p-5">
+          <div className="min-w-0 p-3.5 sm:p-5">
             <div className="flex items-center gap-1.5">
               <span className="text-xs font-medium text-[#5A6169]">
                 Selisih Kas {formatMonthID(thisMonth).split(' ')[0]}
@@ -138,7 +138,7 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
               />
             </div>
             <p
-              className={`num-tabular mt-1.5 text-xl font-semibold tracking-tight sm:text-2xl ${
+              className={`num-tabular mt-1.5 break-words text-lg font-semibold tracking-tight sm:text-2xl ${
                 summary.netProfit >= 0 ? 'text-[#0F5C4D]' : 'text-[#B42318]'
               }`}
             >
@@ -151,9 +151,9 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
             </p>
           </div>
 
-          <div className="p-4 sm:p-5">
+          <div className="min-w-0 p-3.5 sm:p-5">
             <span className="text-xs font-medium text-[#5A6169]">Belanja Stok Bulan Ini</span>
-            <p className="num-tabular mt-1.5 text-xl font-semibold tracking-tight text-[#14171A] sm:text-2xl">
+            <p className="num-tabular mt-1.5 break-words text-lg font-semibold tracking-tight text-ink sm:text-2xl">
               {formatRp(summary.stockPurchaseExpense)}
             </p>
             <p className="mt-1 text-xs text-[#5A6169]">
@@ -203,7 +203,7 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
       {/* Main Split: Reminders (Mendesak & Rutin) + Recent Activity */}
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Pengingat Bisnis */}
-        <div className="rounded-xl border border-[#E4E2DA] bg-white p-6 min-w-0 lg:col-span-6">
+        <div className="rounded-xl border border-line bg-surface p-4 sm:p-6 min-w-0 lg:col-span-6">
           <div className="border-b border-[#E4E2DA] pb-4">
             <h2 className="text-base font-semibold text-[#14171A]">Perlu Tindakan</h2>
             <p className="mt-0.5 text-xs text-[#5A6169]">
@@ -266,7 +266,7 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
 
         {/* Recent tx + Account balances */}
         <div className="space-y-6 min-w-0 lg:col-span-6">
-          <div className="rounded-xl border border-[#E4E2DA] bg-white p-6">
+          <div className="rounded-xl border border-line bg-surface p-4 sm:p-6">
             <div className="flex items-center justify-between border-b border-[#E4E2DA] pb-3.5">
               <h2 className="text-base font-semibold text-[#14171A]">Saldo per Kas &amp; Rekening</h2>
               <button
@@ -299,7 +299,7 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
             </ul>
           </div>
 
-          <div className="rounded-xl border border-[#E4E2DA] bg-white p-6">
+          <div className="rounded-xl border border-line bg-surface p-4 sm:p-6">
             <div className="flex items-center justify-between border-b border-[#E4E2DA] pb-4">
               <h2 className="text-base font-semibold text-[#14171A]">Catatan Terakhir</h2>
               <button
@@ -388,7 +388,7 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
           type="button"
           onClick={() => setShowChart((v) => !v)}
           aria-expanded={showChart}
-          className="flex w-full items-center justify-between gap-4 px-6 py-4 text-left transition-colors hover:bg-[#FAF9F6]"
+          className="flex w-full items-center justify-between gap-4 px-4 py-4 text-left sm:px-6 transition-colors hover:bg-[#FAF9F6]"
         >
           <div>
             <p className="text-sm font-semibold text-[#14171A]">
@@ -405,7 +405,7 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
         </button>
 
         {showChart && (
-          <div className="border-t border-[#E4E2DA] p-6">
+          <div className="border-t border-line p-4 sm:p-6">
             <CashflowChart data={series} />
             <div className="mt-6 grid grid-cols-2 gap-4 border-t border-[#E4E2DA] pt-4 sm:grid-cols-3">
               <div>

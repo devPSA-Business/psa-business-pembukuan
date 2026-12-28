@@ -98,7 +98,7 @@ export function OnboardingModal() {
               >
                 <Sparkles className="h-4 w-4 text-[#0F5C4D]" />
                 <p className="mt-2 text-sm font-semibold text-[#14171A]">Coba Data Contoh</p>
-                <p className="mt-0.5 text-xs text-[#5A6169]">Lihat simulasi transaksi lebih dulu.</p>
+                <p className="mt-0.5 text-xs text-[#5A6169]">Lihat simulasi dulu. Ganti ke buku kosong sebelum mencatat transaksi asli.</p>
               </button>
             </div>
           </div>

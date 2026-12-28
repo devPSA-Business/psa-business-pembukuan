@@ -47,6 +47,14 @@ export function RecordView({ preset, onClearPreset, onNavigate, onOpenSettings, 
             </button>
           </div>
         )}
+        <button
+          type="button"
+          onClick={() => onNavigate('tagihan')}
+          className="flex w-full items-center justify-between gap-2 rounded-lg bg-surface-muted px-3 py-2 text-left text-xs font-medium text-ink lg:hidden"
+        >
+          <span>Belum lunas / DP? Catat di Tagihan</span>
+          <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+        </button>
         <TransactionEntryForm
           idPrefix="rec"
           keepDraft
@@ -58,7 +66,7 @@ export function RecordView({ preset, onClearPreset, onNavigate, onOpenSettings, 
       </div>
 
       <aside className="space-y-5 lg:col-span-4">
-        <div className="rounded-xl border border-[#E4E2DA] bg-white p-5">
+        <div className="hidden rounded-xl border border-line bg-surface p-5 lg:block">
           <h2 className="text-sm font-semibold text-[#14171A]">Belum Dibayar / Tempo?</h2>
           <p className="mt-1 text-xs leading-relaxed text-[#5A6169]">
             Jika transaksi belum lunas atau ada DP pelanggan / tagihan pemasok, catat di tab{' '}

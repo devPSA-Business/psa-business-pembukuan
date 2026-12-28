@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CATEGORIES_BY_KIND,
   defaultSubcategory,
@@ -17,7 +17,8 @@ import {
   toDateInputValue,
 } from '../../utils/format';
 import { validateTransactionInput } from '../../domain/bookkeeping/validators';
-import { readEntryDraft, writeEntryDraft } from '../../utils/entryDraft';
+import { EntryDraft, readEntryDraft, writeEntryDraft } from '../../utils/entryDraft';
+import { getContactSuggestions } from '../../utils/contacts';
 
 export type EntryMode = 'cepat' | 'lengkap';
 
@@ -68,6 +69,9 @@ export function useTransactionEntryForm({
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
     return last && state.accounts.some((a) => a.id === last.accountId) ? last.accountId : '';
   }, [state.transactions, state.accounts]);
+  // Ref agar efek preset tidak berjalan ulang hanya karena ada transaksi baru.
+  const lastUsedRef = useRef(lastUsedAccountId);
+  lastUsedRef.current = lastUsedAccountId;
   const [accountId, setAccountId] = useState(
     initial?.accountId || lastUsedAccountId || state.accounts[0]?.id || ''
   );
@@ -125,6 +129,36 @@ export function useTransactionEntryForm({
     if (requiresSubcategoryChoice(kind, category)) setSubcategory('');
   }, [kind, category]);
 
+  /** Kosongkan atas permintaan pengguna, dengan kesempatan mengembalikan isian. */
+  const clearFormWithUndo = () => {
+    const snapshot: EntryDraft = {
+      kind, category, subcategory, amountInput, accountId, toAccountId, counterparty,
+      reference, note, inventoryItemId, quantityInput, entryMode,
+      date: date === toDateInputValue() ? undefined : date,
+    };
+    clearForm();
+    notify('Isian dikosongkan.', 'success', {
+      label: 'Urungkan',
+      onClick: () => {
+        // Draf ditulis juga agar kembali walau halaman sudah ditinggalkan.
+        if (keepDraft) writeEntryDraft(snapshot);
+        setKind(snapshot.kind);
+        setCategory(snapshot.category);
+        setSubcategory(snapshot.subcategory);
+        setAmountInput(snapshot.amountInput);
+        setAccountId(snapshot.accountId);
+        setToAccountId(snapshot.toAccountId);
+        setCounterparty(snapshot.counterparty);
+        setReference(snapshot.reference);
+        setNote(snapshot.note);
+        setInventoryItemId(snapshot.inventoryItemId);
+        setQuantityInput(snapshot.quantityInput);
+        setEntryMode(snapshot.entryMode);
+        setDate(snapshot.date ?? toDateInputValue());
+      },
+    });
+  };
+
   // Sync preset or editTx when opened or updated
   useEffect(() => {
     if (!active) return;
@@ -167,7 +201,7 @@ export function useTransactionEntryForm({
       (preset.subcategory && matchedCat.subcategories.includes(preset.subcategory)
         ? preset.subcategory
         : defaultSubcategory(nextKind, matchedCat.name)) || '';
-    const firstAcc = preset.accountId || state.accounts[0]?.id || '';
+    const firstAcc = preset.accountId || lastUsedRef.current || state.accounts[0]?.id || '';
     setKind(nextKind);
     setCategory(matchedCat.name);
     setSubcategory(matchedSub);
@@ -270,17 +304,10 @@ export function useTransactionEntryForm({
     [state.inventory, inventoryItemId]
   );
 
-  const contactSuggestions = useMemo(() => {
-    const names = new Set<string>();
-    for (const c of state.contacts) {
-      if (!isActiveRecord(c)) continue;
-      if (c.name.trim()) names.add(c.name.trim());
-    }
-    for (const tx of state.transactions) {
-      if (tx.counterparty?.trim()) names.add(tx.counterparty.trim());
-    }
-    return Array.from(names).sort((a, b) => a.localeCompare(b, 'id'));
-  }, [state.contacts, state.transactions]);
+  const contactSuggestions = useMemo(
+    () => getContactSuggestions(state),
+    [state.contacts, state.transactions]
+  );
 
   const handleKindChange = useCallback(
     (nextKind: TransactionKind) => {
@@ -528,6 +555,11 @@ export function useTransactionEntryForm({
     handleQuickJump,
     handleSubmit,
     hasDraft,
-    clearForm,
+    clearForm: clearFormWithUndo,
+    // Koreksi mempertahankan modal satuan lama agar pratinjau sama dengan yang disimpan.
+    linkedUnitCost:
+      editTx && editTx.inventoryItemId === linkedInventoryItem?.id && editTx.unitCost !== undefined
+        ? editTx.unitCost
+        : linkedInventoryItem?.costPrice ?? 0,
   };
 }

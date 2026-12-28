@@ -72,7 +72,10 @@ export function CashflowChart({ data }: CashflowChartProps) {
       )}
 
       {/* Clean SVG / Flex Bars */}
-      <div className="mt-6 grid grid-cols-6 items-end gap-2 sm:gap-4" role="list" aria-label="Grafik arus kas 6 bulan">
+      <p className="num-tabular mt-4 border-b border-dashed border-line-strong pb-1 text-xs text-ink-muted">
+        Batang tertinggi: {formatRpCompact(Math.max(0, ...data.flatMap((d) => [d.income, d.expense])))}
+      </p>
+      <div className="mt-2 grid grid-cols-6 items-end gap-2 sm:gap-4" role="group" aria-label="Grafik arus kas 6 bulan">
         {data.map((point, idx) => {
           const incomePct = Math.round((point.income / maxVal) * 100);
           const expensePct = Math.round((point.expense / maxVal) * 100);

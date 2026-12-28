@@ -19,6 +19,21 @@ export function computeItemStock(item: InventoryItem, stockMovements: StockMovem
 }
 
 /**
+ * Riwayat mutasi satu barang, terbaru di atas, dengan sisa stok sesudah tiap mutasi.
+ * Urutan memakai waktu pencatatan (`createdAt`), bukan tanggal transaksi,
+ * supaya catatan bertanggal mundur tidak membuat sisa tampak minus.
+ */
+export function buildStockHistory(item: InventoryItem, stockMovements: StockMovement[] = []) {
+  const own = stockMovements
+    .filter((mv) => mv.itemId === item.id)
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const opening = item.openingStock ?? item.stock - own.reduce((sum, mv) => sum + mv.delta, 0);
+  let after = opening;
+  const rows = own.map((movement) => ({ movement, after: (after += movement.delta) })).reverse();
+  return { opening, rows };
+}
+
+/**
  * Menyegarkan cache `item.stock` seluruh item berdasarkan `openingStock + sum(stockMovements)`.
  */
 export function recomputeInventoryStocks(

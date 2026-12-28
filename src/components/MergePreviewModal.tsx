@@ -76,7 +76,7 @@ export function MergePreviewModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[#14171A]/45 p-0 backdrop-blur-[1px] sm:items-center sm:p-4"
+      className="fixed inset-0 z-[60] flex items-end justify-center bg-[#14171A]/45 p-0 backdrop-blur-[1px] sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="merge-preview-title"
@@ -84,9 +84,9 @@ export function MergePreviewModal({
       <div
         ref={panelRef}
         tabIndex={-1}
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-[#E4E2DA] bg-white shadow-2xl outline-none sm:rounded-xl"
+        className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl border border-[#E4E2DA] bg-white shadow-2xl outline-none sm:rounded-xl"
       >
-        <div className="flex items-start justify-between gap-4 border-b border-[#E4E2DA] px-6 py-4">
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#E4E2DA] px-6 py-4">
           <div>
             <h3 id="merge-preview-title" className="text-base font-semibold text-[#14171A]">
               Pratinjau Gabungkan Cadangan
@@ -105,7 +105,7 @@ export function MergePreviewModal({
           </button>
         </div>
 
-        <div className="space-y-4 px-6 py-5">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
           {totalChanges === 0 ? (
             <div className="flex items-start gap-2.5 rounded-lg border border-[#D9E6E2] bg-[#EDF5F3] p-3.5 text-xs text-[#1E3B35]">
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#0F5C4D]" />
@@ -231,7 +231,12 @@ export function MergePreviewModal({
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-3 border-t border-[#E4E2DA] px-6 py-4">
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-3 border-t border-[#E4E2DA] px-6 py-4">
+          {warnings.length > 0 && (
+            <p className="w-full text-xs font-medium text-warning-ink">
+              Ada {warnings.length} catatan &amp; peringatan. Baca dulu sebelum menerapkan.
+            </p>
+          )}
           <button
             type="button"
             onClick={handleClose}

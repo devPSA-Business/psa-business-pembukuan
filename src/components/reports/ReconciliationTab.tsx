@@ -9,6 +9,7 @@ import {
   parseNumericInput,
   toDateInputValue,
 } from '../../utils/format';
+import { ConfirmDialog } from '../ConfirmDialog';
 
 export function ReconciliationTab() {
   const { state, derived, isMonthClosed, reconcileAccount } = useBookkeeping();
@@ -17,6 +18,9 @@ export function ReconciliationTab() {
   const [recActualInput, setRecActualInput] = useState('');
   const [recReason, setRecReason] = useState('');
   const [recAdjustTx, setRecAdjustTx] = useState(true);
+
+  const [confirmAdjust, setConfirmAdjust] = useState(false);
+  const [historyLimit, setHistoryLimit] = useState(8);
 
   const today = toDateInputValue();
   const monthLocked = isMonthClosed(monthKeyOf(today));
@@ -30,6 +34,15 @@ export function ReconciliationTab() {
   const handleReconcile = (e: React.FormEvent) => {
     e.preventDefault();
     if (!recAccountId || !hasActualInput) return;
+    // Transaksi penyesuaian mengubah saldo, jadi dikonfirmasi dulu dengan angkanya.
+    if (diff !== 0 && recAdjustTx && !monthLocked) {
+      setConfirmAdjust(true);
+      return;
+    }
+    saveReconciliation();
+  };
+
+  const saveReconciliation = () => {
     const ok = reconcileAccount({
       accountId: recAccountId,
       actualBalance: actualNumber,
@@ -58,8 +71,9 @@ export function ReconciliationTab() {
       <form onSubmit={handleReconcile} className="mt-5 grid gap-6 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-6">
           <div>
-            <label className="block text-sm font-medium text-[#14171A]">Akun yang Dicek</label>
+            <label htmlFor="rec-account" className="block text-sm font-medium text-[#14171A]">Akun yang Dicek</label>
             <select
+              id="rec-account"
               value={recAccountId}
               onChange={(e) => setRecAccountId(e.target.value)}
               className="mt-1.5 w-full rounded-lg border border-[#D3D0C5] bg-white px-3 py-2.5 text-sm"
@@ -79,10 +93,11 @@ export function ReconciliationTab() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-[#14171A]">
+            <label htmlFor="rec-actual" className="block text-sm font-medium text-[#14171A]">
               Saldo Nyata yang Dihitung (Rp)
             </label>
             <input
+              id="rec-actual"
               type="text"
               inputMode="numeric"
               required
@@ -116,8 +131,9 @@ export function ReconciliationTab() {
           )}
 
           <div>
-            <label className="block text-sm font-medium text-[#14171A]">Catatan / Bukti</label>
+            <label htmlFor="rec-reason" className="block text-sm font-medium text-[#14171A]">Catatan / Bukti</label>
             <input
+              id="rec-reason"
               type="text"
               placeholder="Mis. Cek rutin akhir minggu / mutasi BCA"
               value={recReason}
@@ -139,6 +155,7 @@ export function ReconciliationTab() {
           )}
 
           <div>
+            <p className="mb-2 text-xs text-ink-muted">Dicatat tanggal {formatDateID(today)}.</p>
             <button
               type="submit"
               className="rounded-lg bg-[#0F5C4D] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#0B473B]"
@@ -154,7 +171,7 @@ export function ReconciliationTab() {
             <p className="mt-3 text-xs text-[#5A6169]">Belum ada pemeriksaan tersimpan.</p>
           ) : (
             <ul className="mt-3 divide-y divide-[#F0EFE9] text-xs">
-              {state.reconciliations.slice(0, 8).map((log) => (
+              {state.reconciliations.slice(0, historyLimit).map((log) => (
                 <li key={log.id} className="py-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-medium text-[#14171A]">
@@ -171,15 +188,38 @@ export function ReconciliationTab() {
                     </span>
                   </div>
                   <p className="mt-0.5 text-[#5A6169]">
-                    <span className="num-tabular">{formatDateID(log.date)}</span> · Nyata{' '}
+                    <span className="num-tabular">{formatDateID(log.date)}</span> · Tercatat{' '}
+                    <span className="num-tabular">{formatRp(log.recordedBalance)}</span> → Nyata{' '}
                     <span className="num-tabular">{formatRp(log.actualBalance)}</span> · {log.reason}
                   </p>
                 </li>
               ))}
             </ul>
           )}
+          {state.reconciliations.length > historyLimit && (
+            <button
+              type="button"
+              onClick={() => setHistoryLimit(historyLimit + 8)}
+              className="mt-2 min-h-11 w-full text-sm font-semibold text-accent"
+            >
+              Muat lagi ({state.reconciliations.length - historyLimit} tersisa)
+            </button>
+          )}
         </div>
       </form>
+
+      <ConfirmDialog
+        open={confirmAdjust}
+        title="Simpan dan sesuaikan saldo?"
+        description={`${accountName(recAccountId)}: saldo aplikasi ${formatRp(selectedAccountBalance)}, saldo nyata ${formatRp(actualNumber)}. Akan dibuat transaksi penyesuaian ${diff > 0 ? 'uang masuk' : 'uang keluar'} ${formatRp(Math.abs(diff))}.`}
+        confirmLabel="Ya, sesuaikan"
+        cancelLabel="Periksa lagi"
+        onCancel={() => setConfirmAdjust(false)}
+        onConfirm={() => {
+          setConfirmAdjust(false);
+          saveReconciliation();
+        }}
+      />
     </section>
   );
 }

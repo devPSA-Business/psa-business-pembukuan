@@ -11,7 +11,7 @@ const SECONDARY = 'w-full rounded-lg border border-[#D3D0C5] bg-white px-4 py-3 
 function Screen({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#F6F6F3] p-4 text-[#14171A]">
-      <div className="w-full max-w-md space-y-4 rounded-xl border border-[#E4E2DA] bg-white p-6" role="alert">
+      <div className="w-full max-w-md space-y-4 rounded-xl border border-[#E4E2DA] bg-white p-6">
         <h1 className="text-lg font-bold">{title}</h1>
         {children}
       </div>
@@ -23,7 +23,7 @@ function Screen({ title, children }: { title: string; children: React.ReactNode 
 export function ReloadScreen() {
   return (
     <Screen title="Buku ini dibuka di tempat lain">
-      <p className="text-sm leading-relaxed text-[#5A6169]">
+      <p role="alert" className="text-sm leading-relaxed text-[#5A6169]">
         Ada perubahan dari tab atau jendela lain. Muat ulang agar memakai data terbaru.
       </p>
       <button type="button" onClick={() => window.location.reload()} className={PRIMARY}>
@@ -46,7 +46,7 @@ export function RecoveryScreen() {
 
   return (
     <Screen title="Data tidak bisa dibaca">
-      <p className="text-sm leading-relaxed text-[#5A6169]">
+      <p role="alert" className="text-sm leading-relaxed text-[#5A6169]">
         {recovery?.reason} Data asli <strong>tidak diubah</strong>. Jangan hapus data browser.
       </p>
       {errorText && (

@@ -30,6 +30,7 @@ export function FixedAssetsSection({ addTrigger }: FixedAssetsSectionProps) {
   const [condition, setCondition] = useState<FixedAsset['condition']>('Baik');
   const [note, setNote] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<FixedAsset | null>(null);
+  const [conditionFilter, setConditionFilter] = useState<'Semua' | FixedAsset['condition']>('Semua');
 
   const openAdd = () => {
     setEditAsset(null);
@@ -74,14 +75,31 @@ export function FixedAssetsSection({ addTrigger }: FixedAssetsSectionProps) {
   const modalRef = useModalA11y(showModal, () => setShowModal(false));
 
 
-  const visibleAssets = state.fixedAssets.filter(isActiveRecord);
+  const visibleAssets = state.fixedAssets
+    .filter(isActiveRecord)
+    .filter((a) => conditionFilter === 'Semua' || a.condition === conditionFilter);
 
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Filter kondisi">
+        {(['Semua', 'Baik', 'Perlu Servis', 'Tidak Aktif'] as const).map((key) => (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={conditionFilter === key}
+            onClick={() => setConditionFilter(key)}
+            className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium ${
+              conditionFilter === key ? 'bg-ink text-white' : 'border border-line-strong bg-surface text-ink-muted'
+            }`}
+          >
+            {key}
+          </button>
+        ))}
+      </div>
       <div className="overflow-hidden rounded-xl border border-[#E4E2DA] bg-white">
         {visibleAssets.length === 0 ? (
           <div className="px-6 py-12 text-center">
-            <p className="text-sm font-medium text-[#14171A]">Belum ada peralatan usaha</p>
+            <p className="text-sm font-medium text-[#14171A]">{conditionFilter === 'Semua' ? 'Belum ada peralatan usaha' : `Tidak ada peralatan berkondisi ${conditionFilter}`}</p>
             <p className="mt-1 text-xs text-[#5A6169]">
               Catat etalase, mesin ultrasonic, unit sepuh, atau timbangan untuk memantau harta usaha.
             </p>
@@ -162,10 +180,11 @@ export function FixedAssetsSection({ addTrigger }: FixedAssetsSectionProps) {
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#14171A]/40 p-4 backdrop-blur-[1px]"
           role="dialog"
           aria-modal="true"
+          aria-labelledby="asset-form-title"
         >
-          <div ref={modalRef} tabIndex={-1} className="w-full max-w-md rounded-xl border border-[#E4E2DA] bg-white shadow-2xl outline-none">
-            <div className="flex items-center justify-between border-b border-[#E4E2DA] px-6 py-4">
-              <h3 className="text-base font-semibold text-[#14171A]">
+          <div ref={modalRef} tabIndex={-1} className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-xl border border-line bg-surface shadow-2xl outline-none">
+            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-surface px-6 py-4">
+              <h3 id="asset-form-title" className="text-base font-semibold text-[#14171A]">
                 {editAsset ? 'Edit Peralatan' : 'Tambah Peralatan'}
               </h3>
               <button
@@ -179,8 +198,8 @@ export function FixedAssetsSection({ addTrigger }: FixedAssetsSectionProps) {
             </div>
             <form onSubmit={handleSave} className="space-y-4 px-6 py-5">
               <div>
-                <label className="block text-sm font-medium text-[#14171A]">Nama Peralatan</label>
-                <input
+                <label htmlFor="asset-form-1" className="block text-sm font-medium text-[#14171A]">Nama Peralatan</label>
+                <input id="asset-form-1"
                   type="text"
                   required
                   value={name}
@@ -190,8 +209,8 @@ export function FixedAssetsSection({ addTrigger }: FixedAssetsSectionProps) {
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-sm font-medium text-[#14171A]">Kategori</label>
-                  <select
+                  <label htmlFor="asset-form-2" className="block text-sm font-medium text-[#14171A]">Kategori</label>
+                  <select id="asset-form-2"
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
                     className="mt-1.5 w-full rounded-lg border border-[#D3D0C5] bg-white px-3 py-2 text-sm"
@@ -204,8 +223,8 @@ export function FixedAssetsSection({ addTrigger }: FixedAssetsSectionProps) {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-[#14171A]">Kondisi</label>
-                  <select
+                  <label htmlFor="asset-form-3" className="block text-sm font-medium text-[#14171A]">Kondisi</label>
+                  <select id="asset-form-3"
                     value={condition}
                     onChange={(e) => setCondition(e.target.value as FixedAsset['condition'])}
                     className="mt-1.5 w-full rounded-lg border border-[#D3D0C5] bg-white px-3 py-2 text-sm"
@@ -218,8 +237,8 @@ export function FixedAssetsSection({ addTrigger }: FixedAssetsSectionProps) {
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-sm font-medium text-[#14171A]">Tanggal Beli</label>
-                  <input
+                  <label htmlFor="asset-form-4" className="block text-sm font-medium text-[#14171A]">Tanggal Beli</label>
+                  <input id="asset-form-4"
                     type="date"
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
@@ -227,8 +246,8 @@ export function FixedAssetsSection({ addTrigger }: FixedAssetsSectionProps) {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-[#14171A]">Nilai Perolehan (Rp)</label>
-                  <input
+                  <label htmlFor="asset-form-5" className="block text-sm font-medium text-[#14171A]">Nilai Perolehan (Rp)</label>
+                  <input id="asset-form-5"
                     type="text"
                     inputMode="numeric"
                     required

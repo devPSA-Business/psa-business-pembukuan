@@ -40,8 +40,6 @@ import { IS_PREVIEW } from './utils/namespace';
 import { useBackLayer } from './hooks/useBackLayer';
 import { useKeyboardOpen } from './hooks/useKeyboardOpen';
 
-declare const __COMMIT__: string;
-
 type RealTab = Exclude<ViewTab, 'aset'>;
 
 interface NavItem {
@@ -116,7 +114,7 @@ const NAV: Record<RealTab, NavItem> = {
     id: 'lainnya',
     label: 'Menu',
     icon: LayoutGrid,
-    subtitle: 'Tagihan, laporan, kontak, kas, peralatan, dan pengaturan',
+    subtitle: 'Tagihan, Beli Emas, laporan, kontak, kas, peralatan, dan pengaturan',
   },
 };
 
@@ -316,6 +314,7 @@ function AppShell() {
           <button
             type="button"
             onClick={() => navigate('catat')}
+            title="Catat Transaksi (tombol N)"
             className={`flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 py-2.5 text-sm font-semibold text-white transition-colors ${
               activeTab === 'catat'
                 ? 'bg-[#0B473B] ring-2 ring-[#0F5C4D]/25'
@@ -497,7 +496,7 @@ function AppShell() {
               onOpenSettings={() => setSettingsOpen(true)}
             />
           )}
-          {activeTab === 'riwayat' && <HistoryView onOpenQuickEntry={handleHistoryAction} />}
+          {activeTab === 'riwayat' && <HistoryView onOpenQuickEntry={handleHistoryAction} onOpenGold={() => navigate('emas')} />}
           {activeTab === 'catat' && (
             <RecordView
               preset={recordPreset}
@@ -507,7 +506,7 @@ function AppShell() {
               keyboardOpen={keyboardOpen}
             />
           )}
-          {section && <AssetsView key={section} section={section} />}
+          {section && <AssetsView key={section} section={section} onNavigate={navigate} />}
           {activeTab === 'laporan' && <ReportsView tab={reportTab} onTabChange={setReportTab} />}
           {activeTab === 'emas' && <GoldView />}
           {activeTab === 'lainnya' && (
@@ -570,6 +569,11 @@ function AppShell() {
                 {id === 'beranda' && needsBackup && (
                   <span className="absolute right-2.5 top-0.5 h-2 w-2 rounded-full bg-warning">
                     <span className="sr-only">Cadangan perlu dibuat</span>
+                  </span>
+                )}
+                {id === 'stok' && derived.lowStockCount > 0 && (
+                  <span className="absolute right-2.5 top-0.5 h-2 w-2 rounded-full bg-warning">
+                    <span className="sr-only">Ada stok menipis</span>
                   </span>
                 )}
                 {count > 0 && (

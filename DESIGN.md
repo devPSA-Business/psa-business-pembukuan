@@ -19,12 +19,16 @@ hanya saat layar itu sedang dikerjakan.
 | Latar utama lembut | `accent-soft` | `#E7F2EF` |
 | Positif (masuk, laba) | `positive` | `#157347` |
 | Negatif (keluar, rugi, hapus) | `negative` | `#B42318` |
+| Garis area berbahaya | `negative-line` | `#F3B5B0` |
 | Peringatan | `warning` | `#B45309` |
+| Latar kotak peringatan | `warning-soft` | `#FEF6E7` |
+| Garis kotak peringatan | `warning-line` | `#F3D19E` |
+| Teks kotak peringatan | `warning-ink` | `#92400E` |
 
 Di Tailwind 4 token ini tersedia sebagai utilitas: `bg-canvas`, `text-ink`, `text-ink-muted`,
 `border-line`, `bg-accent`, `text-negative`, `text-positive`, `text-warning`, `bg-surface-muted`, dll.
 Warna heksa langsung di komponen masih banyak (warisan). Jangan menambah warna heksa baru;
-pakai token. Warna turunan yang belum bertoken (mis. `#FEF2F2`, `#FEF6E7`, `#0B473B`) hanya
+pakai token. Warna turunan yang belum bertoken (mis. `#FEF2F2`, `#FAF9F6`) hanya
 untuk latar/situasi khusus dan tidak perlu ditambah tanpa alasan.
 
 ## 2. Huruf
@@ -65,6 +69,7 @@ Nilai tersimpan sengaja dibiarkan walau ejaannya lama, agar data 2 HP tetap coco
 - Kartu: `rounded-xl`/`rounded-2xl`, latar putih, garis `line`.
 - Tombol utama: latar `accent`, teks putih, `min-h-11`, sudut membulat.
 - Tombol bahaya: teks/latar `negative`.
+- Kotak peringatan (belum menghalangi simpan): `rounded-lg border border-warning-line bg-warning-soft px-3 py-2 text-xs font-medium text-warning-ink`.
 - Formulir: label di atas kolom (bukan hanya placeholder), placeholder singkat atau "0".
 - Aksi berisiko (jual, batal, pulihkan, tutup buku) selalu lewat dialog konfirmasi yang
   menyebut angkanya.
