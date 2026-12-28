@@ -253,9 +253,12 @@ describe('C - cadangan, data rusak, simpan gagal', () => {
     expect(loadStateFromStorage().recovery?.raw).toBe(bad);
     expect(map.get(STORAGE_KEY)).toBe(bad);
   });
-  it('C3 penyimpanan penuh dilaporkan gagal dengan saran unduh cadangan', () => {
+  it('C3 penyimpanan penuh dilaporkan gagal dengan saran unduh cadangan', async () => {
     stubStorage(null, new DOMException('penuh', 'QuotaExceededError'));
-    expect(saveStateToStorage(book())).toMatchObject({ ok: false, error: expect.stringContaining('penuh') });
+    await expect(saveStateToStorage(book())).resolves.toMatchObject({
+      ok: false,
+      error: expect.stringContaining('penuh'),
+    });
   });
 });
 
