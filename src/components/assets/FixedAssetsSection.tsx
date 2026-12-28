@@ -81,18 +81,18 @@ export function FixedAssetsSection({ addTrigger }: FixedAssetsSectionProps) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Filter kondisi">
+      <div className="grid grid-cols-4 gap-1.5 sm:flex" role="group" aria-label="Filter kondisi">
         {(['Semua', 'Baik', 'Perlu Servis', 'Tidak Aktif'] as const).map((key) => (
           <button
             key={key}
             type="button"
             aria-pressed={conditionFilter === key}
             onClick={() => setConditionFilter(key)}
-            className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium ${
+            className={`min-w-0! whitespace-nowrap rounded-lg px-1 py-1.5 text-xs font-medium sm:px-3 ${
               conditionFilter === key ? 'bg-ink text-white' : 'border border-line-strong bg-surface text-ink-muted'
             }`}
           >
-            {key}
+            {key === 'Perlu Servis' ? 'Servis' : key === 'Tidak Aktif' ? 'Nonaktif' : key}
           </button>
         ))}
       </div>
