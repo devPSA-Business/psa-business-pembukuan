@@ -39,6 +39,7 @@ export function DebtFormModal({
   const [qtyInput, setQtyInput] = useState('1');
   // Dasar saran terakhir; tetap berlaku saat kolom jumlah kosong sesaat.
   const lastQtyRef = useRef(1);
+  const totalTypedRef = useRef(false);
   const lastPickRef = useRef<InventoryItem | undefined>(undefined);
 
   useEffect(() => {
@@ -56,6 +57,7 @@ export function DebtFormModal({
     setItemId('');
     setQtyInput('1');
     lastQtyRef.current = 1;
+    totalTypedRef.current = false;
     lastPickRef.current = undefined;
   }, [open, initialDirection, accounts]);
   const modalRef = useModalA11y(open, onClose);
@@ -77,7 +79,7 @@ export function DebtFormModal({
         next.sellPrice ?? 0,
         qty
       );
-      if (total !== null) setTotalInput(total > 0 ? formatInputDigits(String(total)) : '');
+      if (total !== null && !totalTypedRef.current) setTotalInput(total > 0 ? formatInputDigits(String(total)) : '');
       lastQtyRef.current = qty;
       lastPickRef.current = next;
     }
@@ -245,6 +247,7 @@ export function DebtFormModal({
                 placeholder="0"
                 value={totalInput}
                 onChange={(e) => {
+                  totalTypedRef.current = e.target.value !== '';
                   setTotalInput(formatInputDigits(e.target.value));
                   setError('');
                 }}

@@ -578,6 +578,7 @@ export function useTransactionEntryForm({
     quantityInput,
     setQuantityInput: handleQuantityChange,
     linkedInventoryItem,
+    linkedUnitPrice: linkedInventoryItem ? unitPriceOf(linkedInventoryItem) : 0,
     contactSuggestions,
     error,
     setError,

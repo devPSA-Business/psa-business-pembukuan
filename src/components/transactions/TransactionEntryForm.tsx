@@ -2,7 +2,8 @@ import { ReactNode, useState } from 'react';
 import { AlertCircle, ChevronDown, ChevronUp, Search, X } from 'lucide-react';
 import { KIND_DESCRIPTIONS, KIND_LABELS } from '../../data/categories';
 import { QuickEntryPreset, Transaction, TransactionKind } from '../../types/bookkeeping';
-import { formatDateID, formatInputDigits, formatRp, toDateInputValue } from '../../utils/format';
+import { formatDateID, formatInputDigits,
+  parseNumericInput, formatRp, toDateInputValue } from '../../utils/format';
 import { useTransactionEntryForm } from './useTransactionEntryForm';
 
 /** Dua jenis yang dipakai hampir setiap transaksi. Jenis lain disembunyikan di "Jenis lain". */
@@ -60,6 +61,7 @@ export function TransactionEntryForm({
   const fieldCls =
     'w-full rounded-lg border border-line-strong bg-white px-3 py-2.5 text-sm text-ink';
   const quantityValue = Number(form.quantityInput);
+  const amountValue = parseNumericInput(form.amountInput);
   const stockShortfall =
     form.kind === 'masuk' &&
     Boolean(form.linkedInventoryItem) &&
@@ -433,6 +435,18 @@ export function TransactionEntryForm({
                   </div>
                 )}
               </div>
+              {form.linkedInventoryItem && quantityValue > 0 && amountValue > 0 && (
+                <p className="num-tabular mt-2 text-sm font-semibold text-ink">
+                  {form.linkedUnitPrice > 0 && amountValue === form.linkedUnitPrice * quantityValue
+                    ? `${quantityValue} × ${formatRp(form.linkedUnitPrice)} = ${formatRp(amountValue)}`
+                    : `${formatRp(amountValue)} untuk ${quantityValue} = ${formatRp(Math.round(amountValue / quantityValue))} per ${form.linkedInventoryItem.unit}`}
+                  {form.kind === 'keluar' && !form.activeCategoryObj.isReturn && (
+                    <span className="block text-xs font-medium text-warning-ink">
+                      Cocokkan dengan nota belanja: angka ini mengubah harga modal.
+                    </span>
+                  )}
+                </p>
+              )}
               {form.kind === 'masuk' && form.linkedInventoryItem && quantityValue > 0 && (
                 <p className="num-tabular mt-2 text-xs font-semibold text-ink">
                   Estimasi HPP: {formatRp(quantityValue * form.linkedUnitCost)}
