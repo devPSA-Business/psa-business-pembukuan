@@ -151,7 +151,7 @@ export function applyGoldAction(
       const dateError = checkDate(state, item.date);
       if (dateError) return fail(state, dateError);
       const goldItems = state.goldItems.map((i) =>
-        i.id === item.id ? { ...i, voided: true, voidedAt: nowIso, updatedAt: nowIso } : i
+        i.id === item.id ? { ...i, voided: true, voidedAt: nowIso, updatedAt: nowIso, deviceId } : i
       );
       return done({ ...state, goldItems }, 'Pembelian emas dibatalkan.');
     }
@@ -161,7 +161,7 @@ export function applyGoldAction(
       const dateError = checkDate(state, sale.date);
       if (dateError) return fail(state, dateError);
       const goldSales = state.goldSales.map((s) =>
-        s.id === sale.id ? { ...s, voided: true, voidedAt: nowIso, updatedAt: nowIso } : s
+        s.id === sale.id ? { ...s, voided: true, voidedAt: nowIso, updatedAt: nowIso, deviceId } : s
       );
       return done({ ...state, goldSales }, 'Penjualan emas dibatalkan.');
     }

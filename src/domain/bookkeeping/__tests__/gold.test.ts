@@ -6,6 +6,7 @@ import { getHeldGoldValue, resolveGold } from '../gold';
 import { mergeBackups } from '../merge';
 import { createBackupEnvelope, parseAndMigrateBookkeepingData } from '../migrations';
 import { applyBookkeepingAction, BookkeepingAction } from '../reducer';
+import { applyGoldAction } from '../goldActions';
 
 const run = (state: BookkeepingState, action: BookkeepingAction) => {
   const res = applyBookkeepingAction(state, action);
@@ -97,6 +98,36 @@ describe('buyback emas', () => {
 
     const fixed = run(ab.mergedState, { type: 'gold/voidSale', id: resolveGold(ab.mergedState).conflictSales[0].id });
     expect(resolveGold(fixed).conflictSales).toHaveLength(0);
+  });
+
+  it('pembatalan pembelian dan penjualan mencatat perangkat yang melakukan koreksi', () => {
+    const start = bought();
+    const itemId = ids(start)[0];
+    const itemVoid = applyGoldAction(
+      start,
+      { type: 'gold/voidItem', id: itemId },
+      '2026-12-12T10:00:00.000Z',
+      'dev_phone_b'
+    );
+    expect(itemVoid.feedback.ok).toBe(true);
+    expect(itemVoid.state.goldItems.find((item) => item.id === itemId)).toMatchObject({
+      voided: true,
+      deviceId: 'dev_phone_b',
+    });
+
+    const sold = run(start, sellAction([itemId]));
+    const saleId = sold.goldSales[0].id;
+    const saleVoid = applyGoldAction(
+      sold,
+      { type: 'gold/voidSale', id: saleId },
+      '2026-12-12T10:00:00.000Z',
+      'dev_phone_b'
+    );
+    expect(saleVoid.feedback.ok).toBe(true);
+    expect(saleVoid.state.goldSales.find((sale) => sale.id === saleId)).toMatchObject({
+      voided: true,
+      deviceId: 'dev_phone_b',
+    });
   });
 
   it('status batal menang saat digabung', () => {
