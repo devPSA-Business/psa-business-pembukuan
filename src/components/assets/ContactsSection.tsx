@@ -271,13 +271,14 @@ export function ContactsSection({ addTrigger, onOpenDebts }: ContactsSectionProp
             </div>
             <form onSubmit={handleSave} className="space-y-4 px-6 py-5">
               <div>
-                <label htmlFor="contact-form-1" className="block text-sm font-medium text-[#14171A]">Peran</label>
-                <div className="mt-1.5 grid grid-cols-2 gap-1 rounded-lg bg-[#F0EFE9] p-1">
+                <p id="contact-role-label" className="block text-sm font-medium text-ink">Peran</p>
+                <div role="group" aria-labelledby="contact-role-label" className="mt-1.5 grid grid-cols-2 gap-1 rounded-lg bg-surface-muted p-1">
                   {(['pelanggan', 'supplier'] as ContactType[]).map((t) => (
                     <button
                       key={t}
                       type="button"
                       onClick={() => setType(t)}
+                      aria-pressed={type === t}
                       className={`rounded-md py-1.5 text-xs font-medium transition-colors ${
                         type === t
                           ? 'bg-white text-[#14171A] shadow-sm'
@@ -290,7 +291,7 @@ export function ContactsSection({ addTrigger, onOpenDebts }: ContactsSectionProp
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-[#14171A]">Nama Lengkap / Toko</label>
+                <label htmlFor="contact-form-1" className="block text-sm font-medium text-ink">Nama Lengkap / Toko</label>
                 <input id="contact-form-1"
                   type="text"
                   required
