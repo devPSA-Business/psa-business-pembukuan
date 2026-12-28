@@ -83,3 +83,13 @@ Sebelum membuka versi ini di data asli: cadangkan kedua HP ke luar HP.
 | Tagihan > Catat Piutang: pilih barang, jumlah 5, hapus, ketik 3 | Total dan keterangan mengikuti 3 |
 | Catat: ketik tanggal tahun 2062, Simpan | Ditolak dengan pesan tanggal |
 | Laporan > Cocokkan Kas dengan selisih, setujui penyesuaian | Saldo berubah; Uang Masuk/Keluar dan Selisih Kas tidak; tampil baris Penyesuaian Kas |
+
+## Susulan: piutang berbarang, koreksi, dan peralatan
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Catat > Penjualan: pilih barang, jumlah 1, ketik nominal sama dengan harga, lalu ubah jumlah ke 3 | Nominal tetap seperti yang diketik |
+| Menu Stok: hapus barang yang masih ada piutangnya | Ditolak dengan pesan |
+| Riwayat: koreksi pembayaran piutang berbarang | Tidak ada pilihan barang |
+| Peralatan > Tambah, pilih **Baru dibeli** | Saldo akun berkurang; Riwayat memuat "Beli Peralatan" |
+| Peralatan > Tambah, pilih **Sudah dimiliki** | Saldo tidak berubah |

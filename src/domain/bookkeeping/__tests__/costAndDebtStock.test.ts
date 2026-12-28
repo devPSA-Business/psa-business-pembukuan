@@ -153,3 +153,19 @@ describe('pembayaran bon barang', () => {
     expect(item(result.state).stock).toBe(5);
   });
 });
+
+describe('beli peralatan', () => {
+  const asset = { name: 'Etalase', category: 'Etalase & Furnitur', purchaseDate: '2026-12-28', purchasePrice: 500000, condition: 'Baik' as const };
+  it('baru dibeli mencatat uang keluar, sudah dimiliki tidak', () => {
+    const s = createEmptyState();
+    expect(run(s, { type: 'asset/add', asset }).transactions).toHaveLength(0);
+    const paid = run(s, { type: 'asset/add', asset, paidFromAccountId: s.accounts[0].id });
+    expect(paid.transactions[0]).toMatchObject({ kind: 'keluar', amount: 500000, subcategory: 'Beli Peralatan' });
+  });
+  it('tanggal masa depan menolak keduanya', () => {
+    const s = createEmptyState();
+    const result = applyBookkeepingAction(s, { type: 'asset/add', asset: { ...asset, purchaseDate: '2062-01-01' }, paidFromAccountId: s.accounts[0].id });
+    expect(result.feedback.ok).toBe(false);
+    expect(result.state.fixedAssets).toHaveLength(0);
+  });
+});

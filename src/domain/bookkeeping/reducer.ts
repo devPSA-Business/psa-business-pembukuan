@@ -179,7 +179,8 @@ export type BookkeepingAction =
       note?: string;
     }
   | { type: 'inventory/delete'; id: string }
-  | { type: 'asset/add'; asset: Omit<FixedAsset, 'id'> }
+  /** `paidFromAccountId` diisi bila peralatan baru dibeli: sekaligus mencatat uang keluar. */
+  | { type: 'asset/add'; asset: Omit<FixedAsset, 'id'>; paidFromAccountId?: string }
   | { type: 'asset/update'; id: string; patch: Partial<Omit<FixedAsset, 'id'>> }
   | { type: 'asset/delete'; id: string }
   | { type: 'account/add'; account: Omit<Account, 'id'> }
@@ -939,9 +940,37 @@ export function applyBookkeepingAction(
         updatedAt: nowIso,
         deviceId,
       };
+      let transactions = state.transactions;
+      if (action.paidFromAccountId) {
+        const payment: Omit<Transaction, 'id' | 'createdAt'> = {
+          date: newAsset.purchaseDate,
+          kind: 'keluar',
+          category: 'Operasional Toko',
+          subcategory: 'Beli Peralatan',
+          amount: newAsset.purchasePrice,
+          accountId: action.paidFromAccountId,
+          reference: 'PERALATAN',
+          note: `Beli peralatan: ${newAsset.name}`,
+        };
+        const paid = validateTransactionInput(payment, state);
+        if (!paid.ok) {
+          return { state, feedback: { ok: false, tone: 'error', message: paid.error } };
+        }
+        transactions = [
+          { ...payment, id: generateId('tx'), createdAt: nowIso, updatedAt: nowIso, deviceId },
+          ...transactions,
+        ];
+      }
       return {
-        state: { ...state, fixedAssets: [newAsset, ...state.fixedAssets] },
-        feedback: { ok: true, tone: 'success', createdId: newAsset.id, message: `Peralatan "${newAsset.name}" berhasil dicatat.` },
+        state: { ...state, transactions, fixedAssets: [newAsset, ...state.fixedAssets] },
+        feedback: {
+          ok: true,
+          tone: 'success',
+          createdId: newAsset.id,
+          message: action.paidFromAccountId
+            ? `Peralatan "${newAsset.name}" dicatat, uang keluar ${formatRp(newAsset.purchasePrice)}.`
+            : `Peralatan "${newAsset.name}" berhasil dicatat.`,
+        },
       };
     }
 

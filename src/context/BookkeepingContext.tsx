@@ -117,7 +117,7 @@ interface BookkeepingContextValue {
   deleteInventoryItem: (id: string) => boolean;
 
   // Fixed Assets
-  addFixedAsset: (asset: Omit<FixedAsset, 'id'>) => boolean;
+  addFixedAsset: (asset: Omit<FixedAsset, 'id'>, paidFromAccountId?: string) => boolean;
   updateFixedAsset: (id: string, patch: Partial<Omit<FixedAsset, 'id'>>) => boolean;
   deleteFixedAsset: (id: string) => void;
 
@@ -380,7 +380,8 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
   );
 
   const addFixedAsset = useCallback(
-    (asset: Omit<FixedAsset, 'id'>) => dispatch({ type: 'asset/add', asset }).ok,
+    (asset: Omit<FixedAsset, 'id'>, paidFromAccountId?: string) =>
+      dispatch({ type: 'asset/add', asset, paidFromAccountId }).ok,
     [dispatch]
   );
 
