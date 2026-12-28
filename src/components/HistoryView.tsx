@@ -187,71 +187,71 @@ export function HistoryView({ onOpenQuickEntry, onOpenGold }: HistoryViewProps) 
       </div>
 
       {/* Calm compact toolbar */}
-      <div className="rounded-xl border border-line bg-surface p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="grid w-full grid-cols-3 gap-1 rounded-lg bg-surface-muted p-1 sm:flex sm:w-auto">
-            {(
-              [
-                ['hari_ini', 'Hari Ini'],
-                ['7_hari', '7 Hari'],
-                ['bulan_ini', 'Bulan Ini'],
-                ['bulan_lalu', 'Bulan Lalu'],
-                ['semua', 'Semua'],
-              ] as [PeriodFilter, string][]
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setPeriod(id)}
-                className={`whitespace-nowrap shrink-0 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-                  period === id
-                    ? 'bg-white text-[#14171A] shadow-sm'
-                    : 'text-[#5A6169] hover:text-[#14171A]'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex items-center gap-2">
+      <div className="rounded-xl border border-line bg-surface p-3 sm:p-5">
+        <div className="grid grid-cols-5 gap-0.5 rounded-lg bg-surface-muted p-1 sm:inline-flex sm:gap-1">
+          {(
+            [
+              ['hari_ini', 'Hari ini'],
+              ['7_hari', '7 hari'],
+              ['bulan_ini', 'Bln ini'],
+              ['bulan_lalu', 'Bln lalu'],
+              ['semua', 'Semua'],
+            ] as [PeriodFilter, string][]
+          ).map(([id, label]) => (
             <button
+              key={id}
               type="button"
-              onClick={() => setShowAdvanced((v) => !v)}
-              aria-expanded={showAdvanced}
-              className={`inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${
-                showAdvanced || activeAdvancedCount > 0
-                  ? 'border-[#0F5C4D] bg-[#EDF5F3] text-[#0F5C4D]'
-                  : 'border-[#D3D0C5] bg-white text-[#14171A] hover:bg-[#F6F6F3]'
+              onClick={() => setPeriod(id)}
+              aria-pressed={period === id}
+              className={`min-w-0! whitespace-nowrap rounded-md px-0.5 py-1.5 text-xs font-medium transition-colors sm:px-3 ${
+                period === id ? 'bg-surface text-ink shadow-sm' : 'text-ink-muted hover:text-ink'
               }`}
             >
-              <SlidersHorizontal className="h-3.5 w-3.5" />
-              Filter{activeAdvancedCount > 0 ? ` (${activeAdvancedCount})` : ''}
+              {label}
             </button>
-            <button
-              type="button"
-              onClick={() => exportTransactionsCSV(csv.period)}
-              title={`${csv.label}: Kas Toko + Emas. Kata cari dan filter lain tidak ikut.`}
-              className="inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 py-2 text-xs font-medium text-ink hover:bg-canvas"
-            >
-              <Download className="h-3.5 w-3.5" />
-              {csv.label}
-            </button>
-          </div>
+          ))}
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="relative w-full sm:max-w-sm">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5F6772]" />
+        <div className="mt-2 flex items-center gap-2">
+          <div className="relative min-w-0 flex-1 sm:max-w-sm">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
             <input
               type="text"
-              placeholder="Cari nama, kategori, atau nota..."
+              aria-label="Cari nama, kategori, atau nota"
+              placeholder="Cari..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="w-full rounded-lg border border-[#D3D0C5] bg-white py-2 pl-9 pr-3 text-sm text-[#14171A] placeholder:text-[#6B7280]"
+              className="w-full rounded-lg border border-line-strong bg-surface py-2 pl-9 pr-3 text-sm text-ink placeholder:text-ink-muted"
             />
           </div>
+          <button
+            type="button"
+            onClick={() => setShowAdvanced((v) => !v)}
+            aria-expanded={showAdvanced}
+            aria-label={activeAdvancedCount > 0 ? `Filter (${activeAdvancedCount} aktif)` : 'Filter'}
+            title="Filter"
+            className={`inline-flex shrink-0 items-center justify-center gap-1 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
+              showAdvanced || activeAdvancedCount > 0
+                ? 'border-accent bg-accent-soft text-accent'
+                : 'border-line-strong bg-surface text-ink hover:bg-canvas'
+            }`}
+          >
+            <SlidersHorizontal className="h-4 w-4" />
+            {activeAdvancedCount > 0 && <span className="num-tabular">{activeAdvancedCount}</span>}
+          </button>
+          <button
+            type="button"
+            onClick={() => exportTransactionsCSV(csv.period)}
+            aria-label={csv.label}
+            title={`${csv.label}: Kas Toko + Emas. Kata cari dan filter lain tidak ikut.`}
+            className="inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-line-strong bg-surface px-3 py-2 text-xs font-medium text-ink hover:bg-canvas"
+          >
+            <Download className="h-4 w-4" />
+            CSV
+          </button>
+        </div>
 
+        <div className="mt-2">
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-ink-muted">
             {segment === 'kas' ? (
               <>

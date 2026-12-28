@@ -46,7 +46,7 @@ Selama A, catat juga bila ada tombol tertutup keyboard atau navigasi bawah, atau
 
 | Langkah | Hasil yang diharapkan |
 |---|---|
-| Riwayat, pilih **Hari Ini**, ketuk **CSV Hari Ini** | File hanya berisi catatan hari ini |
+| Riwayat, pilih **Hari ini**, ketuk **CSV** | File hanya berisi catatan hari ini |
 | Catat, isi nominal, ketuk **Kosongkan isian**, lalu **Urungkan** | Isian kembali |
 | Beli Emas, tab **Disimpan**, centang satu barang | Muncul tombol **Lanjut Jual** tanpa perlu menggulir |
 | Tagihan, **Bayar / Cicil**, ketuk **Setengah** | Tampil sisa setelah bayar |
