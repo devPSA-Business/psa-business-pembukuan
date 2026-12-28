@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { useBookkeeping, useBookkeepingDerived } from '../context/BookkeepingContext';
 import { formatRp, isActiveRecord } from '../utils/format';
+import { AppSubTab, ViewTab } from '../types/bookkeeping';
 import { DebtsView } from './DebtsView';
 import { InfoHint } from './InfoHint';
 import { InventorySection } from './assets/InventorySection';
@@ -14,6 +15,7 @@ export type AssetTab = 'stok' | 'peralatan' | 'hutang' | 'kontak' | 'akun';
 interface AssetsViewProps {
   /** Bagian yang ditampilkan. Dulu berupa sub-tab, kini tiap bagian punya menu sendiri. */
   section: AssetTab;
+  onNavigate: (tab: ViewTab, subTab?: AppSubTab) => void;
 }
 
 const ADD_LABEL: Record<Exclude<AssetTab, 'hutang'>, string> = {
@@ -46,7 +48,7 @@ function Stat({
   );
 }
 
-export function AssetsView({ section }: AssetsViewProps) {
+export function AssetsView({ section, onNavigate }: AssetsViewProps) {
   const { state } = useBookkeeping();
   const derived = useBookkeepingDerived();
 
@@ -131,8 +133,8 @@ export function AssetsView({ section }: AssetsViewProps) {
       {section === 'hutang' && <DebtsView />}
       {section === 'stok' && <InventorySection addTrigger={invAddTrigger} />}
       {section === 'peralatan' && <FixedAssetsSection addTrigger={assetAddTrigger} />}
-      {section === 'kontak' && <ContactsSection addTrigger={contactAddTrigger} />}
-      {section === 'akun' && <AccountsSection addTrigger={accAddTrigger} />}
+      {section === 'kontak' && <ContactsSection addTrigger={contactAddTrigger} onOpenDebts={() => onNavigate('tagihan')} />}
+      {section === 'akun' && <AccountsSection addTrigger={accAddTrigger} onReconcile={() => onNavigate('laporan', 'rekonsiliasi')} />}
     </div>
   );
 }

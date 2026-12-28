@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Minus, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { Minus, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { useInventory } from '../../context/BookkeepingContext';
 import { INVENTORY_GROUP_LABELS } from '../../data/categories';
 import { InventoryGroup, InventoryItem } from '../../types/bookkeeping';
@@ -167,14 +167,27 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
         ))}
       </div>
 
-      <input
-        type="search"
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        placeholder="Cari nama atau kode barang"
-        aria-label="Cari barang"
-        className="w-full rounded-lg border border-[#D3D0C5] bg-white px-3.5 py-2.5 text-base"
-      />
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+        <input
+          type="text"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Cari nama atau kode barang"
+          aria-label="Cari barang"
+          className="w-full rounded-lg border border-line-strong bg-surface py-2.5 pl-9 pr-12 text-base"
+        />
+        {search && (
+          <button
+            type="button"
+            onClick={() => setSearch('')}
+            aria-label="Hapus pencarian"
+            className="absolute right-1 top-1/2 -translate-y-1/2 rounded p-2 text-ink-muted"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        )}
+      </div>
 
       <div className="overflow-hidden rounded-xl border border-[#E4E2DA] bg-white">
         {visibleInventory.length === 0 ? (
@@ -247,7 +260,7 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
                                   </span>
                                   {draft && (
                                     <span
-                                      className={`block text-[11px] font-semibold ${
+                                      className={`block text-xs font-semibold ${
                                         draft.delta > 0 ? 'text-[#157347]' : 'text-[#B42318]'
                                       }`}
                                     >
@@ -275,7 +288,7 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
                                         reason: e.target.value as 'opname' | 'adjust',
                                       })
                                     }
-                                    className="w-full rounded border border-[#D3D0C5] bg-white px-2 py-1 text-[11px] text-[#14171A]"
+                                    className="w-full rounded border border-[#D3D0C5] bg-white px-2 py-1 text-xs text-[#14171A]"
                                   >
                                     <option value="opname">Koreksi hitung / opname</option>
                                     <option value="adjust">Susut / rusak / keluar lain</option>
@@ -287,20 +300,20 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
                                     onChange={(e) =>
                                       putDraft({ ...draft, note: e.target.value })
                                     }
-                                    className="w-full rounded border border-[#D3D0C5] bg-white px-2 py-1 text-[11px] text-[#14171A]"
+                                    className="w-full rounded border border-[#D3D0C5] bg-white px-2 py-1 text-xs text-[#14171A]"
                                   />
                                   <div className="flex justify-end gap-1.5">
                                     <button
                                       type="button"
                                       onClick={() => dropDraft(item.id)}
-                                      className="rounded border border-[#D3D0C5] bg-white px-2 py-1 text-[11px] font-medium text-[#5A6169]"
+                                      className="rounded border border-[#D3D0C5] bg-white px-2 py-1 text-xs font-medium text-[#5A6169]"
                                     >
                                       Batal
                                     </button>
                                     <button
                                       type="button"
                                       onClick={() => commitAdjust(item)}
-                                      className="rounded bg-[#0F5C4D] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#0B473B]"
+                                      className="rounded bg-[#0F5C4D] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#0B473B]"
                                     >
                                       Simpan
                                     </button>
@@ -351,10 +364,11 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
           className="fixed inset-0 z-50 flex items-end justify-center bg-[#14171A]/40 p-0 backdrop-blur-[1px] sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
+          aria-labelledby="inv-form-title"
         >
           <div ref={modalRef} tabIndex={-1} className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-[#E4E2DA] bg-white shadow-2xl outline-none sm:rounded-xl">
-            <div className="flex items-center justify-between border-b border-[#E4E2DA] px-6 py-4">
-              <h3 className="text-base font-semibold text-[#14171A]">
+            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-surface px-6 py-4">
+              <h3 id="inv-form-title" className="text-base font-semibold text-[#14171A]">
                 {editItem ? 'Edit Barang / Bahan' : 'Tambah Stok'}
               </h3>
               <button
@@ -368,8 +382,8 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
             </div>
             <form onSubmit={handleSave} className="space-y-4 px-6 py-5">
               <div>
-                <label className="block text-sm font-medium text-[#14171A]">Nama Barang / Bahan</label>
-                <input
+                <label htmlFor="inv-form-1" className="block text-sm font-medium text-[#14171A]">Nama Barang / Bahan</label>
+                <input id="inv-form-1"
                   type="text"
                   required
                   placeholder="Mis. Cincin Perak 925 / Cairan Rhodium"
@@ -380,8 +394,8 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-sm font-medium text-[#14171A]">Kelompok</label>
-                  <select
+                  <label htmlFor="inv-form-2" className="block text-sm font-medium text-[#14171A]">Kelompok</label>
+                  <select id="inv-form-2"
                     value={group}
                     onChange={(e) => setGroup(e.target.value as InventoryGroup)}
                     className="mt-1.5 w-full rounded-lg border border-[#D3D0C5] bg-white px-3 py-2 text-sm"
@@ -392,8 +406,8 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-[#14171A]">Kode / SKU (opsional)</label>
-                  <input
+                  <label htmlFor="inv-form-3" className="block text-sm font-medium text-[#14171A]">Kode / SKU (opsional)</label>
+                  <input id="inv-form-3"
                     type="text"
                     value={sku}
                     onChange={(e) => setSku(e.target.value)}
@@ -403,23 +417,28 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
               </div>
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-sm font-medium text-[#14171A]">Stok</label>
-                  <input
+                  <label htmlFor="inv-form-4" className="block text-sm font-medium text-[#14171A]">Stok</label>
+                  <input id="inv-form-4"
                     type="number"
                     min={editItem && editItem.stock < 0 ? editItem.stock : 0}
                     value={stock}
                     onChange={(e) => setStock(e.target.value)}
                     className="num-tabular mt-1.5 w-full rounded-lg border border-[#D3D0C5] px-3 py-2 text-sm"
                   />
+                  {editItem && stock.trim() !== String(editItem.stock) && (
+                    <p className="mt-1 text-xs text-warning">
+                      Dicatat sebagai ubah manual. Untuk hasil hitung fisik atau susut, pakai tombol +/− di daftar.
+                    </p>
+                  )}
                   {editItem && editItem.stock < 0 && stock.trim() === String(editItem.stock) && (
-                    <p className="mt-1 text-[11px] text-[#B45309]">
+                    <p className="mt-1 text-xs text-[#B45309]">
                       Stok minus akibat gabung data; koreksi ke jumlah fisik saat opname.
                     </p>
                   )}
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-[#14171A]">Satuan</label>
-                  <input
+                  <label htmlFor="inv-form-5" className="block text-sm font-medium text-[#14171A]">Satuan</label>
+                  <input id="inv-form-5"
                     type="text"
                     value={unit}
                     onChange={(e) => setUnit(e.target.value)}
@@ -427,8 +446,8 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-[#14171A]">Batas Min.</label>
-                  <input
+                  <label htmlFor="inv-form-6" className="block text-sm font-medium text-[#14171A]">Batas Min.</label>
+                  <input id="inv-form-6"
                     type="number"
                     min="0"
                     value={minStock}
@@ -439,8 +458,8 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-sm font-medium text-[#14171A]">Harga Modal (Rp)</label>
-                  <input
+                  <label htmlFor="inv-form-7" className="block text-sm font-medium text-[#14171A]">Harga Modal (Rp)</label>
+                  <input id="inv-form-7"
                     type="text"
                     inputMode="numeric"
                     required
@@ -450,8 +469,8 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-[#14171A]">Harga Jual (opsional)</label>
-                  <input
+                  <label htmlFor="inv-form-8" className="block text-sm font-medium text-[#14171A]">Harga Jual (opsional)</label>
+                  <input id="inv-form-8"
                     type="text"
                     inputMode="numeric"
                     value={sell}

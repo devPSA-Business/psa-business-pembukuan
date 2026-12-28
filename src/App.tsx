@@ -40,7 +40,6 @@ import { IS_PREVIEW } from './utils/namespace';
 import { useBackLayer } from './hooks/useBackLayer';
 import { useKeyboardOpen } from './hooks/useKeyboardOpen';
 
-
 type RealTab = Exclude<ViewTab, 'aset'>;
 
 interface NavItem {
@@ -507,7 +506,7 @@ function AppShell() {
               keyboardOpen={keyboardOpen}
             />
           )}
-          {section && <AssetsView key={section} section={section} />}
+          {section && <AssetsView key={section} section={section} onNavigate={navigate} />}
           {activeTab === 'laporan' && <ReportsView tab={reportTab} onTabChange={setReportTab} />}
           {activeTab === 'emas' && <GoldView />}
           {activeTab === 'lainnya' && (
