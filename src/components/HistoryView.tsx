@@ -39,6 +39,7 @@ export function HistoryView({ onOpenQuickEntry, onOpenGold }: HistoryViewProps) 
 
   const [voidTarget, setVoidTarget] = useState<Transaction | null>(null);
   const [voidReason, setVoidReason] = useState('');
+  const [voidError, setVoidError] = useState('');
 
   // Tampilkan bertahap; kembali ke 50 baris setiap kali saringan berubah.
   const filterKey = [query, period, kindFilter, accountFilter, showVoided].join('|');
@@ -148,9 +149,14 @@ export function HistoryView({ onOpenQuickEntry, onOpenGold }: HistoryViewProps) 
 
   const confirmVoid = () => {
     if (!voidTarget) return;
-    voidTransaction(voidTarget.id, voidReason || 'Koreksi salah input');
+    const succeeded = voidTransaction(voidTarget.id, voidReason || 'Koreksi salah input');
+    if (!succeeded) {
+      setVoidError('Transaksi belum berhasil dibatalkan. Periksa pesan kesalahan, lalu coba lagi.');
+      return;
+    }
     setVoidTarget(null);
     setVoidReason('');
+    setVoidError('');
   };
   const voidModalRef = useModalA11y(Boolean(voidTarget), () => setVoidTarget(null));
 
@@ -496,7 +502,11 @@ export function HistoryView({ onOpenQuickEntry, onOpenGold }: HistoryViewProps) 
               </div>
               <button
                 type="button"
-                onClick={() => setVoidTarget(null)}
+                onClick={() => {
+                  setVoidTarget(null);
+                  setVoidReason('');
+                  setVoidError('');
+                }}
                 aria-label="Tutup"
                 className="rounded-md p-1 text-ink-muted hover:bg-surface-muted"
               >
@@ -527,14 +537,26 @@ export function HistoryView({ onOpenQuickEntry, onOpenGold }: HistoryViewProps) 
                 autoFocus
                 placeholder="Mis. Salah nominal / input ganda"
                 value={voidReason}
-                onChange={(e) => setVoidReason(e.target.value)}
+                onChange={(e) => {
+                  setVoidReason(e.target.value);
+                  setVoidError('');
+                }}
                 className="mt-1.5 w-full rounded-lg border border-line-strong px-3 py-2 text-sm text-ink"
               />
             </div>
+            {voidError && (
+              <p className="mt-3 rounded-lg border border-negative/30 bg-[#FEF2F2] px-3 py-2 text-sm text-negative" role="alert">
+                {voidError}
+              </p>
+            )}
             <div className="mt-6 flex justify-end gap-3">
               <button
                 type="button"
-                onClick={() => setVoidTarget(null)}
+                onClick={() => {
+                  setVoidTarget(null);
+                  setVoidReason('');
+                  setVoidError('');
+                }}
                 className="rounded-lg border border-line-strong px-4 py-2 text-sm font-medium text-ink"
               >
                 Batal
