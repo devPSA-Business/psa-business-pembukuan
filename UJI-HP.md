@@ -63,3 +63,14 @@ Selama A, catat juga bila ada tombol tertutup keyboard atau navigasi bawah, atau
 | Buka Beli Emas, ketuk **Harga beli** sampai keyboard muncul | Kolom tidak tertutup bilah Simpan; total ikut berubah |
 | Dari Beranda ketuk Stok, lalu tekan tombol Kembali HP | Stok tanpa panah di atas; HP kembali ke Beranda |
 | Pelanggan & Pemasok, **Edit** > **Hapus** > **Batal** (lakukan juga di Peralatan) | Data tidak terhapus |
+
+## Modal rata-rata, piutang berbarang, dan nominal otomatis (skema v6)
+
+Sebelum membuka versi ini di data asli: cadangkan kedua HP ke luar HP.
+
+1. Catat > Penjualan: pilih barang, ubah jumlah 1 ke 3. Nominal ikut tiga kali.
+2. Ketik nominal sendiri, lalu ubah jumlah. Nominal tidak berubah.
+3. Barang stok 10, modal Rp 10.000. Belanja Stok 10 buah Rp 200.000. Modal jadi Rp 15.000. Batalkan di Riwayat: modal kembali Rp 10.000.
+4. Tagihan > Catat Piutang: pilih barang, jumlah 2. Stok berkurang 2.
+5. Batalkan piutang itu (belum dibayar): stok kembali 2.
+6. Buat piutang berbarang lagi, bayar sebagian. Laporan menghitungnya sebagai penjualan, bukan pendapatan lain.
