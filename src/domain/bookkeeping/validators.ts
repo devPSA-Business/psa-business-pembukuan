@@ -10,6 +10,7 @@ import {
 import { getDebtPaidAmount, isActiveRecord, isDebtActive, isMonthClosedEntry, monthKeyOf } from '../../utils/format';
 import { isValidCalendarDate } from './migrations';
 import { toDateInputValue } from '../../utils/format';
+import { MAX_TRANSACTION_AMOUNT } from './constants';
 
 export type ValidationResult = { ok: true } | { ok: false; error: string };
 
@@ -44,6 +45,9 @@ export function validateTransactionInput(
   }
   if (!isSafeRupiah(input.amount) || input.amount <= 0) {
     return { ok: false, error: 'Masukkan nominal transaksi berupa rupiah bulat lebih dari Rp 0.' };
+  }
+  if (input.amount > MAX_TRANSACTION_AMOUNT) {
+    return { ok: false, error: `Nominal satu transaksi maksimal Rp ${MAX_TRANSACTION_AMOUNT.toLocaleString('id-ID')}.` };
   }
   if (!state.accounts.some((a) => a.id === input.accountId)) {
     return { ok: false, error: 'Akun kas atau rekening tidak ditemukan.' };
@@ -190,6 +194,9 @@ export function validateDebtInput(input: AddDebtInput, state: BookkeepingState):
     if (!isSafeRupiah(input.initialPayment) || input.initialPayment < 0 || input.initialPayment > input.totalAmount) {
       return { ok: false, error: 'DP awal harus rupiah bulat, tidak negatif, dan tidak melebihi total tagihan.' };
     }
+    if (input.initialPayment > MAX_TRANSACTION_AMOUNT) {
+      return { ok: false, error: `DP awal maksimal Rp ${MAX_TRANSACTION_AMOUNT.toLocaleString('id-ID')} dalam satu transaksi.` };
+    }
     if (input.initialPayment > 0) {
       if (!input.initialAccountId || !state.accounts.some((a) => a.id === input.initialAccountId)) {
         return { ok: false, error: 'Pilih akun yang valid untuk DP awal.' };
@@ -242,6 +249,9 @@ export function validateDebtPayment(
   const remaining = Math.max(0, debt.totalAmount - paid);
   if (!isSafeRupiah(input.amount) || input.amount <= 0) {
     return { ok: false, error: 'Masukkan pembayaran berupa rupiah bulat lebih dari Rp 0.' };
+  }
+  if (input.amount > MAX_TRANSACTION_AMOUNT) {
+    return { ok: false, error: `Nominal satu pembayaran maksimal Rp ${MAX_TRANSACTION_AMOUNT.toLocaleString('id-ID')}.` };
   }
   if (input.amount > remaining) {
     return { ok: false, error: 'Nominal pembayaran melebihi sisa tagihan.' };
@@ -342,6 +352,9 @@ export function validateReconciliation(
   const diff = input.actualBalance - recordedBalance;
   if (!isSafeRupiah(diff)) {
     return { ok: false, error: 'Selisih saldo terlalu besar untuk dihitung dengan aman.' };
+  }
+  if (diff !== 0 && input.createAdjustmentTx && Math.abs(diff) > MAX_TRANSACTION_AMOUNT) {
+    return { ok: false, error: `Penyesuaian saldo maksimal Rp ${MAX_TRANSACTION_AMOUNT.toLocaleString('id-ID')} dalam satu transaksi.` };
   }
   if (diff !== 0 && input.createAdjustmentTx && isMonthLocked(state, input.date)) {
     return {
