@@ -113,6 +113,37 @@ export function ReportsView({ tab, onTabChange }: ReportsViewProps) {
                 <ChevronRight className="h-4 w-4" />
               </button>
             </div>
+            {selectedMonth !== monthKeyOf(toDateInputValue()) && (
+              <button
+                type="button"
+                onClick={() => setSelectedMonth(monthKeyOf(toDateInputValue()))}
+                className="text-xs font-semibold text-accent underline underline-offset-4"
+              >
+                {selectedMonth > monthKeyOf(toDateInputValue()) ? 'Bulan mendatang · kembali ke bulan ini' : 'Kembali ke bulan ini'}
+              </button>
+            )}
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => exportTransactionsCSV(selectedMonth)}
+                className="inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg border border-[#D3D0C5] bg-white px-3.5 py-2 text-xs font-medium text-[#14171A] hover:bg-[#F6F6F3]"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Unduh CSV
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmClosure(true)}
+                className={`inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors ${
+                  closed
+                    ? 'border border-[#D3D0C5] bg-white text-[#14171A] hover:bg-[#F6F6F3]'
+                    : 'border border-[#0F5C4D] bg-white text-[#0F5C4D] hover:bg-[#EDF5F3]'
+                }`}
+              >
+                {closed ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
+                {closed ? 'Buka Kunci' : 'Tutup Buku Bulan'}
+              </button>
+            </div>
 
           </div>
 
@@ -183,7 +214,7 @@ export function ReportsView({ tab, onTabChange }: ReportsViewProps) {
                 <div className="mt-3 rounded-lg border border-[#E4E2DA] px-4 py-3 text-sm">
                   <p className="font-semibold">Beli/Jual Emas (di luar selisih kas)</p>
                   <p>Dijual {formatRp(summary.goldSales)}, harga beli {formatRp(summary.goldCost)}</p>
-                  <p className="num-tabular font-semibold">
+                  <p className={`num-tabular font-semibold ${summary.goldProfit < 0 ? 'text-negative' : 'text-positive'}`}>
                     {summary.goldProfit < 0 ? 'Rugi' : 'Laba'} {formatRp(Math.abs(summary.goldProfit))}
                   </p>
                 </div>
@@ -344,7 +375,7 @@ export function ReportsView({ tab, onTabChange }: ReportsViewProps) {
               </ul>
               <div className="mt-3 flex items-center justify-between rounded-lg bg-[#EDF5F3] px-4 py-3.5">
                 <span className="text-sm font-semibold text-[#14171A]">Total Bersih</span>
-                <span className="num-tabular text-xl font-semibold text-[#0F5C4D]">
+                <span className={`num-tabular text-xl font-semibold ${derived.netWorth < 0 ? 'text-negative' : 'text-accent'}`}>
                   {formatRp(derived.netWorth)}
                 </span>
               </div>
@@ -411,34 +442,11 @@ export function ReportsView({ tab, onTabChange }: ReportsViewProps) {
             ) : (
               <p className="mt-4 text-xs leading-relaxed text-[#5A6169]">
                 Belum ada transaksi penjualan yang dihubungkan ke item stok pada bulan ini. Saat
-                mencatat Penjualan Retail di Mode Lengkap, pilih item stok agar stok berkurang
+                mencatat Penjualan Retail, buka “Tambah detail: nota, pelanggan, stok” lalu pilih item stok agar stok berkurang
                 otomatis dan margin kotor muncul di sini.
               </p>
             )}
           </section>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => exportTransactionsCSV(selectedMonth)}
-                className="inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg border border-[#D3D0C5] bg-white px-3.5 py-2 text-xs font-medium text-[#14171A] hover:bg-[#F6F6F3]"
-              >
-                <Download className="h-3.5 w-3.5" />
-                Unduh CSV
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmClosure(true)}
-                className={`inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors ${
-                  closed
-                    ? 'border border-[#D3D0C5] bg-white text-[#14171A] hover:bg-[#F6F6F3]'
-                    : 'border border-[#0F5C4D] bg-white text-[#0F5C4D] hover:bg-[#EDF5F3]'
-                }`}
-              >
-                {closed ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
-                {closed ? 'Buka Kunci' : 'Tutup Buku Bulan'}
-              </button>
-            </div>
-
           <details className="rounded-xl border border-[#E4E2DA] bg-white px-6 py-2">
             <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-[#14171A]">Saran langkah usaha ({strategies.length})</summary>
             <p className="text-xs text-[#5A6169]">Dihitung otomatis dari data {formatMonthID(selectedMonth)}</p>
