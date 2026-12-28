@@ -858,6 +858,7 @@ export function useInventory() {
     useBookkeeping();
   return {
     inventory: state.inventory,
+    stockMovements: state.stockMovements,
     addInventoryItem,
     updateInventoryItem,
     adjustInventoryStock,

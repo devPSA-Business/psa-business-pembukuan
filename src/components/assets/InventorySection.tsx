@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Minus, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import { History, Minus, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { useInventory } from '../../context/BookkeepingContext';
 import { INVENTORY_GROUP_LABELS } from '../../data/categories';
 import { InventoryGroup, InventoryItem } from '../../types/bookkeeping';
@@ -12,6 +12,7 @@ import {
   toDateInputValue,
 } from '../../utils/format';
 import { ConfirmDialog } from '../ConfirmDialog';
+import { StockHistoryDialog } from './StockHistoryDialog';
 import { useModalA11y } from '../../hooks/useModalA11y';
 
 interface InventorySectionProps {
@@ -19,8 +20,15 @@ interface InventorySectionProps {
 }
 
 export function InventorySection({ addTrigger }: InventorySectionProps) {
-  const { inventory, addInventoryItem, updateInventoryItem, adjustInventoryStock, deleteInventoryItem } =
-    useInventory();
+  const {
+    inventory,
+    stockMovements,
+    addInventoryItem,
+    updateInventoryItem,
+    adjustInventoryStock,
+    deleteInventoryItem,
+  } = useInventory();
+  const [historyId, setHistoryId] = useState<string | null>(null);
 
   const [groupFilter, setGroupFilter] = useState<'semua' | InventoryGroup>('semua');
   const [showModal, setShowModal] = useState(false);
@@ -334,6 +342,14 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
                         <div className="inline-flex items-center gap-1">
                           <button
                             type="button"
+                            onClick={() => setHistoryId(item.id)}
+                            aria-label={`Riwayat stok ${item.name}`}
+                            className="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium text-ink-muted hover:bg-surface-muted"
+                          >
+                            <History className="h-3.5 w-3.5" /> Riwayat
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => openEdit(item)}
                             aria-label={`Edit ${item.name}`}
                             className="rounded-md p-1.5 text-[#5A6169] hover:bg-[#F0EFE9]"
@@ -507,6 +523,12 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
           </div>
         </div>
       )}
+
+      <StockHistoryDialog
+        item={inventory.find((i) => i.id === historyId) ?? null}
+        stockMovements={stockMovements}
+        onClose={() => setHistoryId(null)}
+      />
 
       <ConfirmDialog
         open={!!deleteTarget}
