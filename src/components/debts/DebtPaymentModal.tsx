@@ -127,7 +127,7 @@ export function DebtPaymentModal({ target, accounts, balances, onClose, onSubmit
               </p>
             )}
             {goesNegative && (
-              <p className="num-tabular mt-2 rounded-lg bg-surface-muted px-3 py-2 text-xs font-medium text-warning">
+              <p className="num-tabular mt-2 rounded-lg border border-warning-line bg-warning-soft px-3 py-2 text-xs font-medium text-warning-ink">
                 Saldo akun ini {formatRp(balance)}. Setelah dibayar menjadi {formatRp(balance - amount)}. Periksa sumber dana.
               </p>
             )}

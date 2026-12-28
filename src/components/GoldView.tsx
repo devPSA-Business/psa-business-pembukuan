@@ -190,7 +190,7 @@ export function GoldView() {
           Total beli: <strong>{formatRp(totalBuy)}</strong>
         </p>
         {buyWillGoNegative && (
-          <p className="rounded-lg border border-line bg-surface-muted px-3 py-2 text-xs font-medium text-warning">
+          <p className="rounded-lg border border-warning-line bg-warning-soft px-3 py-2 text-xs font-medium text-warning-ink">
             Saldo {accountName(accountId)} saat ini {formatRp(buyAccountBalance)}. Setelah transaksi ini saldo akan menjadi{' '}
             <strong className="num-tabular">{formatRp(buyAccountBalance - buyOutflow)}</strong>. Pastikan sumber dana sudah tercatat.
           </p>

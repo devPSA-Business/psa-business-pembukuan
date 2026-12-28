@@ -20,6 +20,9 @@
   --color-negative: #b42318;
   --color-negative-line: #f3b5b0;
   --color-warning: #b45309;
+  --color-warning-soft: #fef6e7;
+  --color-warning-line: #f3d19e;
+  --color-warning-ink: #92400e;
 }
 
 @layer base {
