@@ -11,6 +11,7 @@ import {
   validateTransactionInput,
 } from '../validators';
 import { toDateInputValue } from '../../../utils/format';
+import { MAX_TRANSACTION_AMOUNT } from '../constants';
 
 const today = toDateInputValue();
 const state = createEmptyState();
@@ -26,6 +27,11 @@ const txInput = (amount: number) => ({
 describe('validasi nominal rupiah aman', () => {
   it('menerima rupiah bulat dalam rentang aman dan menolak pecahan atau angka tidak aman', () => {
     expect(validateTransactionInput(txInput(1), state).ok).toBe(true);
+    expect(validateTransactionInput(txInput(MAX_TRANSACTION_AMOUNT), state).ok).toBe(true);
+    expect(validateTransactionInput(txInput(MAX_TRANSACTION_AMOUNT + 1), state)).toMatchObject({
+      ok: false,
+      error: 'Nominal satu transaksi maksimal Rp 50.000.000.',
+    });
     for (const amount of [1.5, safeMax + 1, Infinity, NaN]) {
       expect(validateTransactionInput(txInput(amount), state).ok).toBe(false);
     }
@@ -49,7 +55,18 @@ describe('validasi nominal rupiah aman', () => {
       counterparty: 'Pelanggan',
       title: 'Pesanan',
       totalAmount: 100_000,
-      initialPayment: 0,
+      initialPayment: MAX_TRANSACTION_AMOUNT + 1,
+      createdDate: today,
+      dueDate: today,
+    }, state).ok).toBe(false);
+
+    expect(validateDebtInput({
+      direction: 'piutang',
+      counterparty: 'Pelanggan',
+      title: 'Pesanan',
+      totalAmount: MAX_TRANSACTION_AMOUNT,
+      initialPayment: MAX_TRANSACTION_AMOUNT,
+      initialAccountId: state.accounts[0].id,
       createdDate: today,
       dueDate: today,
     }, state).ok).toBe(true);
@@ -69,7 +86,7 @@ describe('validasi nominal rupiah aman', () => {
     };
     expect(validateDebtPayment({
       debtId: 'debt_test',
-      amount: 1.5,
+      amount: MAX_TRANSACTION_AMOUNT + 1,
       date: today,
       accountId: state.accounts[0].id,
     }, withDebt).ok).toBe(false);
