@@ -41,3 +41,14 @@ Selama A, catat juga bila ada tombol tertutup keyboard atau navigasi bawah, atau
 
 - Hitung fisik stok (opname) dan cek saldo: kerjakan di **satu HP saja**. Bila di dua HP, koreksinya terhitung dua kali.
 - Barang tinggal sedikit yang terjual di dua HP bisa membuat stok minus setelah digabung. Ikuti peringatannya dan hitung ulang.
+
+## Uji penajaman tampilan (audit UI/UX)
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Riwayat, pilih **Hari Ini**, ketuk **CSV Hari Ini** | File hanya berisi catatan hari ini |
+| Catat, isi nominal, ketuk **Kosongkan isian**, lalu **Urungkan** | Isian kembali |
+| Beli Emas, tab **Disimpan**, centang satu barang | Muncul tombol **Lanjut Jual** tanpa perlu menggulir |
+| Tagihan, **Bayar / Cicil**, ketuk **Setengah** | Tampil sisa setelah bayar |
+| Laporan, **Cocokkan Kas** dengan selisih | Ada dialog berisi angka sebelum saldo disesuaikan |
+| Pelanggan & Pemasok, ketuk nomor atau **WhatsApp** | Aplikasi telepon / WhatsApp terbuka |

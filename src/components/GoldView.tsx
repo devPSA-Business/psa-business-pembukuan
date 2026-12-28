@@ -244,7 +244,6 @@ export function GoldView() {
         )}
         {chosen.length > 0 && (
           <form ref={saleFormRef} onSubmit={submitSale} noValidate className="scroll-mt-20 space-y-2 pt-1">
-            <p className="text-sm">{chosen.length} barang dipilih, harga beli {formatRp(chosenCost)}</p>
             <label className="block text-sm">Total uang diterima (Rp)<input className={field} inputMode="numeric" aria-label="Total uang diterima" placeholder="0" value={money(amount)} onChange={(e) => setAmount(e.target.value)} /></label>
             {digits(amount) > 0 && (
               <p className={`text-sm font-semibold ${result < 0 ? 'text-negative' : 'text-positive'}`}>

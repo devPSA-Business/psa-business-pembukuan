@@ -189,7 +189,7 @@ export function HistoryView({ onOpenQuickEntry, onOpenGold }: HistoryViewProps) 
       {/* Calm compact toolbar */}
       <div className="rounded-xl border border-line bg-surface p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex max-w-full flex-wrap gap-1 rounded-lg bg-surface-muted p-1">
+          <div className="grid w-full grid-cols-3 gap-1 rounded-lg bg-surface-muted p-1 sm:flex sm:w-auto">
             {(
               [
                 ['hari_ini', 'Hari Ini'],
