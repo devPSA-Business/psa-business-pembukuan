@@ -124,8 +124,8 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
             onClick={() => setTab('piutang')}
             className={`rounded-md px-1.5 py-2 text-xs font-medium transition-colors ${
               tab === 'piutang'
-                ? 'bg-white text-[#14171A] shadow-sm'
-                : 'text-[#5A6169] hover:text-[#14171A]'
+                ? 'bg-white text-ink shadow-sm'
+                : 'text-ink-muted hover:text-ink'
             }`}
           >
             Piutang ({openPiutang.length})
@@ -137,8 +137,8 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
             onClick={() => setTab('hutang')}
             className={`rounded-md px-1.5 py-2 text-xs font-medium transition-colors ${
               tab === 'hutang'
-                ? 'bg-white text-[#14171A] shadow-sm'
-                : 'text-[#5A6169] hover:text-[#14171A]'
+                ? 'bg-white text-ink shadow-sm'
+                : 'text-ink-muted hover:text-ink'
             }`}
           >
             Utang ({openHutang.length})
@@ -150,8 +150,8 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
             onClick={() => setTab('lunas')}
             className={`rounded-md px-1.5 py-2 text-xs font-medium transition-colors ${
               tab === 'lunas'
-                ? 'bg-white text-[#14171A] shadow-sm'
-                : 'text-[#5A6169] hover:text-[#14171A]'
+                ? 'bg-white text-ink shadow-sm'
+                : 'text-ink-muted hover:text-ink'
             }`}
           >
             Lunas ({settled.length})
@@ -164,8 +164,8 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
               onClick={() => setTab('arsip')}
               className={`rounded-md px-1.5 py-2 text-xs font-medium transition-colors ${
                 tab === 'arsip'
-                  ? 'bg-white text-[#14171A] shadow-sm'
-                  : 'text-[#5A6169] hover:text-[#14171A]'
+                  ? 'bg-white text-ink shadow-sm'
+                  : 'text-ink-muted hover:text-ink'
               }`}
             >
               Arsip ({archived.length})
@@ -175,10 +175,10 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
 
       </div>
 
-      <div className="divide-y divide-[#E4E2DA] overflow-hidden rounded-xl border border-[#E4E2DA] bg-white">
+      <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-white">
         {activeList.length === 0 ? (
           <div className="px-6 py-14 text-center">
-            <p className="text-sm font-medium text-[#14171A]">
+            <p className="text-sm font-medium text-ink">
               {tab === 'piutang'
                 ? 'Tidak ada pelanggan yang masih menunggak'
                 : tab === 'hutang'
@@ -187,7 +187,7 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
                     ? 'Belum ada riwayat tagihan yang lunas'
                     : 'Belum ada catatan yang diarsipkan'}
             </p>
-            <p className="mt-1 text-xs text-[#5A6169]">
+            <p className="mt-1 text-xs text-ink-muted">
               Saat Anda mencatat cicilan atau pelunasan di sini, saldo kas &amp; Riwayat akan terisi otomatis.
             </p>
           </div>
@@ -215,26 +215,26 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
             const statusTone = isArchived
               ? 'text-[#5F6772]'
               : isSettled
-                ? 'text-[#157347]'
+                ? 'text-positive'
                 : diff < 0
-                  ? 'text-[#B42318]'
+                  ? 'text-negative'
                   : diff <= 7
-                    ? 'text-[#B45309]'
-                    : 'text-[#5A6169]';
+                    ? 'text-warning'
+                    : 'text-ink-muted';
 
             return (
               <div key={debt.id} className={`p-5 ${isArchived ? 'opacity-70' : ''}`}>
                 <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs font-medium text-[#5A6169]">
+                    <p className="text-xs font-medium text-ink-muted">
                       {debt.direction === 'piutang' ? 'Piutang Pelanggan' : 'Utang'} ·{' '}
                       <span className={`font-semibold ${statusTone}`}>{statusText}</span>
                       {debt.reference ? ` · ${debt.reference}` : ''}
                     </p>
-                    <h3 className="mt-1 text-base font-semibold text-[#14171A]">
+                    <h3 className="mt-1 text-base font-semibold text-ink">
                       {debt.counterparty}
                     </h3>
-                    <p className="text-sm text-[#5A6169]">{debt.title}</p>
+                    <p className="text-sm text-ink-muted">{debt.title}</p>
                     {debt.note && <p className="mt-1 text-xs text-[#5F6772]">{debt.note}</p>}
                     {isArchived && debt.cancelReason && (
                       <p className="mt-1 text-xs font-medium text-[#5F6772]">
@@ -243,21 +243,21 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
                     )}
 
                     <div className="mt-3 max-w-md">
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#F0EFE9]">
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
                         <div
                           className={`h-full rounded-full ${
-                            isArchived ? 'bg-[#9CA3AF]' : isSettled ? 'bg-[#157347]' : 'bg-[#0F5C4D]'
+                            isArchived ? 'bg-[#9CA3AF]' : isSettled ? 'bg-positive' : 'bg-accent'
                           }`}
                           style={{ width: `${progress}%` }}
                         />
                       </div>
-                      <p className="mt-1.5 text-xs text-[#5A6169]">
+                      <p className="mt-1.5 text-xs text-ink-muted">
                         Sudah dibayar{' '}
-                        <span className="num-tabular font-medium text-[#14171A]">
+                        <span className="num-tabular font-medium text-ink">
                           {formatRp(paid)}
                         </span>{' '}
                         dari{' '}
-                        <span className="num-tabular font-medium text-[#14171A]">
+                        <span className="num-tabular font-medium text-ink">
                           {formatRp(debt.totalAmount)}
                         </span>{' '}
                         · Jatuh tempo {formatDateID(debt.dueDate)}
@@ -267,10 +267,10 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
 
                   <div className="flex shrink-0 flex-col items-start gap-2.5 sm:items-end">
                     <div className="sm:text-right">
-                      <p className="text-xs text-[#5A6169]">
+                      <p className="text-xs text-ink-muted">
                         {isSettled || isArchived ? 'Total Nilai' : 'Sisa Tagihan'}
                       </p>
-                      <p className="num-tabular text-lg font-semibold text-[#14171A]">
+                      <p className="num-tabular text-lg font-semibold text-ink">
                         {formatRp(isSettled || isArchived ? debt.totalAmount : remaining)}
                       </p>
                     </div>
@@ -279,7 +279,7 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
                         <button
                           type="button"
                           onClick={() => setPayTarget(debt)}
-                          className="whitespace-nowrap rounded-lg bg-[#0F5C4D] px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-[#0B473B]"
+                          className="whitespace-nowrap rounded-lg bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover"
                         >
                           {debt.direction === 'piutang' ? 'Catat Pembayaran' : 'Bayar / Cicil'}
                         </button>
@@ -288,7 +288,7 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
                         <button
                           type="button"
                           onClick={() => setExpandedId(expanded ? null : debt.id)}
-                          className="inline-flex whitespace-nowrap items-center gap-1 rounded-lg border border-[#D3D0C5] px-3 py-2 text-xs font-medium text-[#14171A] hover:bg-[#F6F6F3]"
+                          className="inline-flex whitespace-nowrap items-center gap-1 rounded-lg border border-line-strong px-3 py-2 text-xs font-medium text-ink hover:bg-canvas"
                         >
                           Cicilan ({debt.payments.length})
                           {expanded ? (
@@ -321,9 +321,9 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
                 </div>
 
                 {expanded && debt.payments.length > 0 && (
-                  <div className="mt-4 border-t border-[#E4E2DA] pt-3">
-                    <p className="mb-2 text-xs font-semibold text-[#5A6169]">Riwayat Pembayaran</p>
-                    <ul className="divide-y divide-[#F0EFE9] text-xs">
+                  <div className="mt-4 border-t border-line pt-3">
+                    <p className="mb-2 text-xs font-semibold text-ink-muted">Riwayat Pembayaran</p>
+                    <ul className="divide-y divide-surface-muted text-xs">
                       {debt.payments.map((p) => (
                         <li
                           key={p.id}
@@ -331,13 +331,13 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
                             p.voided ? 'opacity-50 line-through' : ''
                           }`}
                         >
-                          <span className="text-[#5A6169]">
+                          <span className="text-ink-muted">
                             <span className="num-tabular">{formatDateID(p.date)}</span> ·{' '}
                             {accountName(p.accountId)}
                             {p.note ? ` · ${p.note}` : ''}
                             {p.voided ? ' (Dibatalkan)' : ''}
                           </span>
-                          <span className="num-tabular font-semibold text-[#14171A]">
+                          <span className="num-tabular font-semibold text-ink">
                             {formatRp(p.amount)}
                           </span>
                         </li>

@@ -288,7 +288,7 @@ export function HistoryView({ onOpenQuickEntry, onOpenGold }: HistoryViewProps) 
         </div>
 
         {showAdvanced && (
-          <div className="mt-4 grid gap-3 border-t border-[#E4E2DA] pt-4 sm:grid-cols-3">
+          <div className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-3">
             <label className="block text-xs font-medium text-ink-muted">
               Jenis
               <select
@@ -321,12 +321,12 @@ export function HistoryView({ onOpenQuickEntry, onOpenGold }: HistoryViewProps) 
               </select>
             </label>
 
-            <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[#5A6169]">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-ink-muted">
               <input
                 type="checkbox"
                 checked={showVoided}
                 onChange={(e) => setShowVoided(e.target.checked)}
-                className="h-3.5 w-3.5 rounded border-[#D3D0C5] accent-[#0F5C4D]"
+                className="h-3.5 w-3.5 rounded border-line-strong accent-accent"
               />
               Tampilkan transaksi dibatalkan
             </label>
@@ -341,16 +341,16 @@ export function HistoryView({ onOpenQuickEntry, onOpenGold }: HistoryViewProps) 
       <div className="overflow-hidden rounded-xl border border-line bg-surface">
         {filtered.length === 0 ? (
           <div className="px-6 py-14 text-center">
-            <p className="text-sm font-medium text-[#14171A]">
+            <p className="text-sm font-medium text-ink">
               Tidak ada transaksi yang cocok
             </p>
-            <p className="mt-1 text-xs text-[#5A6169]">
+            <p className="mt-1 text-xs text-ink-muted">
               Ubah filter atau catat transaksi baru.
             </p>
             <button
               type="button"
               onClick={() => onOpenQuickEntry({ kind: 'masuk' })}
-              className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-[#0F5C4D] px-4 py-2 text-xs font-medium text-white hover:bg-[#0B473B]"
+              className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-xs font-medium text-white hover:bg-accent-hover"
             >
               <Plus className="h-4 w-4" />
               Catat Transaksi
@@ -360,7 +360,7 @@ export function HistoryView({ onOpenQuickEntry, onOpenGold }: HistoryViewProps) 
           <div className="overflow-x-auto">
             <table className="kartu-hp kartu-riwayat w-full min-w-[620px] border-collapse text-left">
               <thead>
-                <tr className="border-b border-[#E4E2DA] bg-[#FAF9F6] text-xs font-medium text-[#5A6169]">
+                <tr className="border-b border-line bg-[#FAF9F6] text-xs font-medium text-ink-muted">
                   <th className="px-5 py-3">Tanggal</th>
                   <th className="px-4 py-3">Keterangan</th>
                   <th className="px-4 py-3">Kas / Rekening</th>
@@ -368,7 +368,7 @@ export function HistoryView({ onOpenQuickEntry, onOpenGold }: HistoryViewProps) 
                   <th className="px-5 py-3 text-right">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E4E2DA]">
+              <tbody className="divide-y divide-line">
                 {filtered.slice(0, limit).map((tx) => {
                   const locked = isMonthClosed(monthKeyOf(tx.date));
                   const isPositive = tx.kind === 'masuk' || tx.kind === 'modal';
@@ -380,31 +380,31 @@ export function HistoryView({ onOpenQuickEntry, onOpenGold }: HistoryViewProps) 
                       key={tx.id}
                       className={`transition-colors hover:bg-[#FAF9F6] ${tx.voided ? 'opacity-55' : ''}`}
                     >
-                      <td className="whitespace-nowrap px-5 py-3.5 align-top text-xs text-[#5A6169]">
+                      <td className="whitespace-nowrap px-5 py-3.5 align-top text-xs text-ink-muted">
                         <span className="num-tabular">{formatDateID(tx.date)}</span>
                         {locked && (
-                          <span className="mt-1 flex items-center gap-1 text-xs text-[#0F5C4D]">
+                          <span className="mt-1 flex items-center gap-1 text-xs text-accent">
                             <Lock className="h-3 w-3" /> Terkunci
                           </span>
                         )}
                       </td>
                       <td className="px-4 py-3.5 align-top">
-                        <p className={`text-sm font-medium text-[#14171A] ${tx.voided ? 'line-through' : ''}`}>
+                        <p className={`text-sm font-medium text-ink ${tx.voided ? 'line-through' : ''}`}>
                           {tx.counterparty || tx.category}
                         </p>
-                        <p className="mt-0.5 text-xs text-[#5A6169]">
+                        <p className="mt-0.5 text-xs text-ink-muted">
                           {KIND_LABELS[tx.kind]} · {tx.category}
                           {tx.subcategory ? ` / ${tx.subcategory}` : ''}
                           {tx.reference ? ` · ${tx.reference}` : ''}
                           {tx.inventoryItemId && tx.quantity ? ` · ${tx.quantity} unit stok` : ''}
                         </p>
                         {tx.voided && (
-                          <p className="mt-1 text-xs font-medium text-[#B42318]">
+                          <p className="mt-1 text-xs font-medium text-negative">
                             Batal: {tx.voidReason || 'Koreksi'}
                           </p>
                         )}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3.5 align-top text-xs text-[#5A6169]">
+                      <td className="whitespace-nowrap px-4 py-3.5 align-top text-xs text-ink-muted">
                         {tx.kind === 'transfer' && tx.toAccountId
                           ? `${accountName(tx.accountId)} → ${accountName(tx.toAccountId)}`
                           : accountName(tx.accountId)}
@@ -414,10 +414,10 @@ export function HistoryView({ onOpenQuickEntry, onOpenGold }: HistoryViewProps) 
                           tx.voided
                             ? 'text-[#5F6772] line-through'
                             : isNeutral
-                              ? 'text-[#5A6169]'
+                              ? 'text-ink-muted'
                               : isPositive
-                                ? 'text-[#157347]'
-                                : 'text-[#14171A]'
+                                ? 'text-positive'
+                                : 'text-ink'
                         }`}
                       >
                         {prefix}
@@ -451,7 +451,7 @@ export function HistoryView({ onOpenQuickEntry, onOpenGold }: HistoryViewProps) 
                             </button>
                           </div>
                         ) : (
-                          <span className="text-xs text-[#5A6169]">—</span>
+                          <span className="text-xs text-ink-muted">—</span>
                         )}
                       </td>
                     </tr>
@@ -476,16 +476,16 @@ export function HistoryView({ onOpenQuickEntry, onOpenGold }: HistoryViewProps) 
       {/* Void with reason modal */}
       {voidTarget && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#14171A]/40 p-4 backdrop-blur-[1px]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4 backdrop-blur-[1px]"
           role="dialog"
           aria-modal="true"
           aria-labelledby="void-tx-title"
         >
-          <div ref={voidModalRef} tabIndex={-1} className="w-full max-w-md rounded-xl border border-[#E4E2DA] bg-white p-6 shadow-xl outline-none">
+          <div ref={voidModalRef} tabIndex={-1} className="w-full max-w-md rounded-xl border border-line bg-white p-6 shadow-xl outline-none">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 id="void-tx-title" className="text-base font-semibold text-[#14171A]">Batalkan Transaksi</h3>
-                <p className="mt-1 text-xs leading-relaxed text-[#5A6169]">
+                <h3 id="void-tx-title" className="text-base font-semibold text-ink">Batalkan Transaksi</h3>
+                <p className="mt-1 text-xs leading-relaxed text-ink-muted">
                   {voidTarget.debtId
                     ? 'Transaksi ini terhubung dengan utang/piutang. Membatalkannya akan mengembalikan saldo akun dan memperbarui sisa tagihan terkait secara otomatis.'
                     : voidTarget.inventoryItemId && voidTarget.quantity
@@ -497,13 +497,13 @@ export function HistoryView({ onOpenQuickEntry, onOpenGold }: HistoryViewProps) 
                 type="button"
                 onClick={() => setVoidTarget(null)}
                 aria-label="Tutup"
-                className="rounded-md p-1 text-[#5A6169] hover:bg-[#F0EFE9]"
+                className="rounded-md p-1 text-ink-muted hover:bg-surface-muted"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="mt-4 rounded-lg bg-[#F6F6F3] px-3.5 py-2.5 text-xs">
-              <p className="font-medium text-[#14171A]">
+            <div className="mt-4 rounded-lg bg-canvas px-3.5 py-2.5 text-xs">
+              <p className="font-medium text-ink">
                 {voidTarget.counterparty || voidTarget.category}
               </p>
               <p className="num-tabular mt-0.5 text-ink-muted">
@@ -517,7 +517,7 @@ export function HistoryView({ onOpenQuickEntry, onOpenGold }: HistoryViewProps) 
               </p>
             </div>
             <div className="mt-4">
-              <label htmlFor="void-reason" className="block text-sm font-medium text-[#14171A]">
+              <label htmlFor="void-reason" className="block text-sm font-medium text-ink">
                 Alasan pembatalan
               </label>
               <input
@@ -527,21 +527,21 @@ export function HistoryView({ onOpenQuickEntry, onOpenGold }: HistoryViewProps) 
                 placeholder="Mis. Salah nominal / input ganda"
                 value={voidReason}
                 onChange={(e) => setVoidReason(e.target.value)}
-                className="mt-1.5 w-full rounded-lg border border-[#D3D0C5] px-3 py-2 text-sm text-[#14171A]"
+                className="mt-1.5 w-full rounded-lg border border-line-strong px-3 py-2 text-sm text-ink"
               />
             </div>
             <div className="mt-6 flex justify-end gap-3">
               <button
                 type="button"
                 onClick={() => setVoidTarget(null)}
-                className="rounded-lg border border-[#D3D0C5] px-4 py-2 text-sm font-medium text-[#14171A]"
+                className="rounded-lg border border-line-strong px-4 py-2 text-sm font-medium text-ink"
               >
                 Batal
               </button>
               <button
                 type="button"
                 onClick={confirmVoid}
-                className="rounded-lg bg-[#B42318] px-4 py-2 text-sm font-medium text-white hover:bg-[#911C13]"
+                className="rounded-lg bg-negative px-4 py-2 text-sm font-medium text-white hover:bg-[#911C13]"
               >
                 Tandai Batal
               </button>
