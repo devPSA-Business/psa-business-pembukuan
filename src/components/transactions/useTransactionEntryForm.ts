@@ -88,6 +88,8 @@ export function useTransactionEntryForm({
   const [note, setNote] = useState(initial?.note ?? '');
   const [inventoryItemId, setInventoryItemId] = useState(initial?.inventoryItemId ?? '');
   const [quantityInput, setQuantityInput] = useState(initial?.quantityInput ?? '1');
+  // Nominal yang diketik sendiri tidak boleh ditimpa saran, walau angkanya kebetulan sama.
+  const amountTypedRef = useRef(initial?.amountTyped ?? false);
   const [error, setError] = useState('');
   const [presetNotice, setPresetNotice] = useState('');
 
@@ -111,6 +113,7 @@ export function useTransactionEntryForm({
             inventoryItemId,
             quantityInput,
             entryMode,
+            amountTyped: amountTypedRef.current,
           }
         : null
     );
@@ -118,6 +121,7 @@ export function useTransactionEntryForm({
     counterparty, reference, note, inventoryItemId, quantityInput, entryMode]);
 
   const clearForm = useCallback(() => {
+    amountTypedRef.current = false;
     setAmountInput('');
     setCounterparty('');
     setReference('');
@@ -137,6 +141,7 @@ export function useTransactionEntryForm({
       kind, category, subcategory, amountInput, accountId, toAccountId, counterparty,
       reference, note, inventoryItemId, quantityInput, entryMode,
       date: date === toDateInputValue() ? undefined : date,
+      amountTyped: amountTypedRef.current,
     };
     clearForm();
     notify('Isian dikosongkan.', 'success', {
@@ -147,6 +152,7 @@ export function useTransactionEntryForm({
         setKind(snapshot.kind);
         setCategory(snapshot.category);
         setSubcategory(snapshot.subcategory);
+        amountTypedRef.current = snapshot.amountTyped ?? false;
         setAmountInput(snapshot.amountInput);
         setAccountId(snapshot.accountId);
         setToAccountId(snapshot.toAccountId);
@@ -175,6 +181,7 @@ export function useTransactionEntryForm({
       setCategory(editTx.category || matchedCat.name);
       // Koreksi tidak boleh mengisi sub-kategori yang dulu memang kosong.
       setSubcategory(editTx.subcategory || '');
+      amountTypedRef.current = false;
       setAmountInput(formatInputDigits(String(editTx.amount)));
       setAccountId(editTx.accountId);
       setToAccountId(
@@ -361,7 +368,13 @@ export function useTransactionEntryForm({
     if (item) lastPriceRef.current = unitPriceOf(item);
   }, [quantityInput, inventoryItemId, kind, activeCategoryObj.isReturn, state.inventory]);
 
+  const typeAmount = (next: string) => {
+    amountTypedRef.current = next !== '';
+    setAmountInput(next);
+  };
+
   const applySuggestion = (item: InventoryItem, qty: number) => {
+    if (amountTypedRef.current) return;
     const suggested = suggestAmount(
       parseNumericInput(amountInput),
       lastPriceRef.current,
@@ -545,7 +558,7 @@ export function useTransactionEntryForm({
     categories,
     activeCategoryObj,
     amountInput,
-    setAmountInput,
+    setAmountInput: typeAmount,
     accountId,
     setAccountId,
     toAccountId,

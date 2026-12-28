@@ -16,6 +16,7 @@ export interface EntryDraft {
   inventoryItemId: string;
   quantityInput: string;
   entryMode: 'cepat' | 'lengkap';
+  amountTyped?: boolean;
 }
 
 let draft: EntryDraft | null = null;
