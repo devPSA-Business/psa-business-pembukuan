@@ -1,0 +1,99 @@
+import { describe, expect, it } from 'vitest';
+import { createEmptyState } from '../../../data/seedData';
+import { createBackupEnvelope, parseAndMigrateBookkeepingData } from '../migrations';
+import {
+  validateAccount,
+  validateDebtInput,
+  validateDebtPayment,
+  validateFixedAsset,
+  validateInventoryItem,
+  validateReconciliation,
+  validateTransactionInput,
+} from '../validators';
+import { toDateInputValue } from '../../../utils/format';
+
+const today = toDateInputValue();
+const state = createEmptyState();
+const safeMax = Number.MAX_SAFE_INTEGER;
+const txInput = (amount: number) => ({
+  date: today,
+  kind: 'masuk' as const,
+  category: 'Penjualan',
+  amount,
+  accountId: state.accounts[0].id,
+});
+
+describe('validasi nominal rupiah aman', () => {
+  it('menerima rupiah bulat dalam rentang aman dan menolak pecahan atau angka tidak aman', () => {
+    expect(validateTransactionInput(txInput(1), state).ok).toBe(true);
+    for (const amount of [1.5, safeMax + 1, Infinity, NaN]) {
+      expect(validateTransactionInput(txInput(amount), state).ok).toBe(false);
+    }
+  });
+
+  it('menerapkan batas bilangan bulat aman pada saldo awal, tagihan, dan pembayaran', () => {
+    expect(validateAccount({ openingBalance: safeMax }, false).ok).toBe(true);
+    expect(validateAccount({ openingBalance: safeMax + 1 }, false).ok).toBe(false);
+
+    const debtInput = {
+      direction: 'piutang' as const,
+      counterparty: 'Pelanggan',
+      title: 'Pesanan',
+      totalAmount: safeMax + 1,
+      createdDate: today,
+      dueDate: today,
+    };
+    expect(validateDebtInput(debtInput, state).ok).toBe(false);
+
+    const withDebt = {
+      ...state,
+      debts: [{
+        id: 'debt_test',
+        direction: 'piutang' as const,
+        counterparty: 'Pelanggan',
+        title: 'Pesanan',
+        totalAmount: 100_000,
+        createdDate: today,
+        dueDate: today,
+        payments: [],
+      }],
+    };
+    expect(validateDebtPayment({
+      debtId: 'debt_test',
+      amount: 1.5,
+      date: today,
+      accountId: state.accounts[0].id,
+    }, withDebt).ok).toBe(false);
+  });
+
+  it('menerapkan rupiah bulat aman pada stok bernilai uang, peralatan, dan rekonsiliasi', () => {
+    expect(validateInventoryItem({ costPrice: 1.5 }, false).ok).toBe(false);
+    expect(validateInventoryItem({ sellPrice: safeMax + 1 }, false).ok).toBe(false);
+    expect(validateFixedAsset({ purchasePrice: 1.5 }, false).ok).toBe(false);
+    expect(validateReconciliation({
+      accountId: state.accounts[0].id,
+      actualBalance: safeMax + 1,
+      date: today,
+      reason: 'Uji',
+      createAdjustmentTx: false,
+    }, state, 0).ok).toBe(false);
+  });
+
+  it('menolak cadangan dengan nominal pecahan atau di luar rentang integer aman', () => {
+    const fractional = createEmptyState();
+    fractional.accounts[0].openingBalance = 10.5;
+    expect(parseAndMigrateBookkeepingData(createBackupEnvelope(fractional)).ok).toBe(false);
+
+    const unsafe = createEmptyState();
+    unsafe.transactions = [{
+      id: 'tx_unsafe',
+      date: today,
+      kind: 'masuk',
+      category: 'Penjualan',
+      amount: safeMax + 1,
+      accountId: unsafe.accounts[0].id,
+      createdAt: new Date().toISOString(),
+    }];
+    expect(parseAndMigrateBookkeepingData(createBackupEnvelope(unsafe)).ok).toBe(false);
+  });
+});

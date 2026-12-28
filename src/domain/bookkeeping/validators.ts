@@ -13,6 +13,8 @@ import { toDateInputValue } from '../../utils/format';
 
 export type ValidationResult = { ok: true } | { ok: false; error: string };
 
+const isSafeRupiah = (value: number): boolean => Number.isSafeInteger(value);
+
 const EARLIEST_ENTRY_DATE = '2000-01-01';
 
 /** Tanggal kejadian yang sudah terjadi: tolak salah ketik tahun. Jatuh tempo tidak memakai ini. */
@@ -40,8 +42,8 @@ export function validateTransactionInput(
   if (!input.category || !input.category.trim()) {
     return { ok: false, error: 'Kategori transaksi wajib dipilih.' };
   }
-  if (!Number.isFinite(input.amount) || input.amount <= 0) {
-    return { ok: false, error: 'Masukkan nominal transaksi lebih dari Rp 0.' };
+  if (!isSafeRupiah(input.amount) || input.amount <= 0) {
+    return { ok: false, error: 'Masukkan nominal transaksi berupa rupiah bulat lebih dari Rp 0.' };
   }
   if (!state.accounts.some((a) => a.id === input.accountId)) {
     return { ok: false, error: 'Akun kas atau rekening tidak ditemukan.' };
@@ -73,8 +75,8 @@ export function validateTransactionInput(
     if (!input.quantity || !Number.isFinite(input.quantity) || input.quantity <= 0) {
       return { ok: false, error: 'Jumlah unit harus lebih dari 0 saat terhubung ke stok.' };
     }
-    if (input.unitCost !== undefined && (!Number.isFinite(input.unitCost) || input.unitCost < 0)) {
-      return { ok: false, error: 'Harga modal satuan tidak boleh negatif.' };
+    if (input.unitCost !== undefined && (!isSafeRupiah(input.unitCost) || input.unitCost < 0)) {
+      return { ok: false, error: 'Harga modal satuan harus rupiah bulat dan tidak boleh negatif.' };
     }
   }
   if (isMonthLocked(state, input.date)) {
@@ -164,8 +166,8 @@ export function validateDebtInput(input: AddDebtInput, state: BookkeepingState):
   if (!input.title.trim()) {
     return { ok: false, error: 'Keterangan barang atau jasa wajib diisi.' };
   }
-  if (!Number.isFinite(input.totalAmount) || input.totalAmount <= 0) {
-    return { ok: false, error: 'Total nominal tagihan harus lebih dari Rp 0.' };
+  if (!isSafeRupiah(input.totalAmount) || input.totalAmount <= 0) {
+    return { ok: false, error: 'Total tagihan harus berupa rupiah bulat lebih dari Rp 0.' };
   }
   if (!isValidCalendarDate(input.createdDate) || !isValidCalendarDate(input.dueDate)) {
     return { ok: false, error: 'Tanggal pencatatan atau jatuh tempo tidak valid.' };
@@ -184,9 +186,9 @@ export function validateDebtInput(input: AddDebtInput, state: BookkeepingState):
       return { ok: false, error: 'Bulan tanggal ini sudah dikunci. Buka kunci di menu Laporan terlebih dahulu.' };
     }
   }
-  if (input.initialPayment !== undefined && input.initialPayment > 0) {
-    if (!Number.isFinite(input.initialPayment) || input.initialPayment > input.totalAmount) {
-      return { ok: false, error: 'DP awal tidak boleh melebihi total tagihan.' };
+  if (input.initialPayment !== undefined) {
+    if (!isSafeRupiah(input.initialPayment) || input.initialPayment < 0 || input.initialPayment > input.totalAmount) {
+      return { ok: false, error: 'DP awal harus rupiah bulat, tidak negatif, dan tidak melebihi total tagihan.' };
     }
     if (!input.initialAccountId || !state.accounts.some((a) => a.id === input.initialAccountId)) {
       return { ok: false, error: 'Pilih akun yang valid untuk DP awal.' };
@@ -236,8 +238,8 @@ export function validateDebtPayment(
   }
   const paid = getDebtPaidAmount(debt.payments);
   const remaining = Math.max(0, debt.totalAmount - paid);
-  if (!Number.isFinite(input.amount) || input.amount <= 0) {
-    return { ok: false, error: 'Masukkan nominal pembayaran lebih dari Rp 0.' };
+  if (!isSafeRupiah(input.amount) || input.amount <= 0) {
+    return { ok: false, error: 'Masukkan pembayaran berupa rupiah bulat lebih dari Rp 0.' };
   }
   if (input.amount > remaining) {
     return { ok: false, error: 'Nominal pembayaran melebihi sisa tagihan.' };
@@ -261,11 +263,11 @@ export function validateInventoryItem(
   if (input.minStock !== undefined && (!Number.isFinite(input.minStock) || input.minStock < 0)) {
     return { ok: false, error: 'Batas minimum stok tidak boleh negatif.' };
   }
-  if (input.costPrice !== undefined && (!Number.isFinite(input.costPrice) || input.costPrice < 0)) {
-    return { ok: false, error: 'Harga modal tidak boleh negatif.' };
+  if (input.costPrice !== undefined && (!isSafeRupiah(input.costPrice) || input.costPrice < 0)) {
+    return { ok: false, error: 'Harga modal harus rupiah bulat dan tidak boleh negatif.' };
   }
-  if (input.sellPrice !== undefined && (!Number.isFinite(input.sellPrice) || input.sellPrice < 0)) {
-    return { ok: false, error: 'Harga jual tidak boleh negatif.' };
+  if (input.sellPrice !== undefined && (!isSafeRupiah(input.sellPrice) || input.sellPrice < 0)) {
+    return { ok: false, error: 'Harga jual harus rupiah bulat dan tidak boleh negatif.' };
   }
   return { ok: true };
 }
@@ -283,8 +285,8 @@ export function validateFixedAsset(
   if (input.purchaseDate !== undefined && !isValidCalendarDate(input.purchaseDate)) {
     return { ok: false, error: 'Tanggal beli peralatan tidak valid.' };
   }
-  if (input.purchasePrice !== undefined && (!Number.isFinite(input.purchasePrice) || input.purchasePrice < 0)) {
-    return { ok: false, error: 'Nilai perolehan tidak boleh negatif.' };
+  if (input.purchasePrice !== undefined && (!isSafeRupiah(input.purchasePrice) || input.purchasePrice < 0)) {
+    return { ok: false, error: 'Nilai perolehan harus rupiah bulat dan tidak boleh negatif.' };
   }
   return { ok: true };
 }
@@ -301,9 +303,9 @@ export function validateAccount(
   }
   if (
     input.openingBalance !== undefined &&
-    (!Number.isFinite(input.openingBalance) || input.openingBalance < 0)
+    (!isSafeRupiah(input.openingBalance) || input.openingBalance < 0)
   ) {
-    return { ok: false, error: 'Saldo awal tidak boleh negatif.' };
+    return { ok: false, error: 'Saldo awal harus rupiah bulat dan tidak boleh negatif.' };
   }
   return { ok: true };
 }
@@ -329,10 +331,16 @@ export function validateReconciliation(
   }
   const checkRange = entryDateRangeError(input.date);
   if (checkRange) return { ok: false, error: checkRange };
-  if (!Number.isFinite(input.actualBalance) || input.actualBalance < 0) {
-    return { ok: false, error: 'Saldo nyata tidak valid atau bernilai negatif.' };
+  if (!isSafeRupiah(input.actualBalance) || input.actualBalance < 0) {
+    return { ok: false, error: 'Saldo nyata harus berupa rupiah bulat yang tidak negatif.' };
+  }
+  if (!isSafeRupiah(recordedBalance)) {
+    return { ok: false, error: 'Saldo tercatat bukan rupiah bulat yang aman.' };
   }
   const diff = input.actualBalance - recordedBalance;
+  if (!isSafeRupiah(diff)) {
+    return { ok: false, error: 'Selisih saldo terlalu besar untuk dihitung dengan aman.' };
+  }
   if (diff !== 0 && input.createAdjustmentTx && isMonthLocked(state, input.date)) {
     return {
       ok: false,
