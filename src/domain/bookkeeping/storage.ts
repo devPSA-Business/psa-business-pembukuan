@@ -71,10 +71,13 @@ export function loadStateFromStorage(): LoadStorageResult {
   }
 }
 
-export function saveStateToStorage(state: BookkeepingState): { ok: true } | { ok: false; error: string } {
+export async function saveStateToStorage(
+  state: BookkeepingState
+): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
     const envelope = createBackupEnvelope(state);
-    book.setItem(STORAGE_KEY, JSON.stringify(envelope));
+    // Laporkan berhasil hanya setelah IndexedDB/localStorage menyelesaikan penulisan.
+    await book.writeBatch({ [STORAGE_KEY]: JSON.stringify(envelope) });
     return { ok: true };
   } catch (err) {
     const isQuota =
