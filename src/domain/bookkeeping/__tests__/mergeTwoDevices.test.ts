@@ -7,7 +7,7 @@ import { mergeBackups } from '../merge';
 import { readBackupText } from '../backupPreview';
 
 // Aksi manusia tidak terjadi dalam milidetik yang sama.
-let clock = Date.parse('2026-12-01T00:00:00.000Z');
+let clock = Date.parse('2026-12-11T00:00:00.000Z');
 beforeAll(() => void vi.useFakeTimers());
 afterAll(() => void vi.useRealTimers());
 const tick = () => vi.setSystemTime((clock += 1000));

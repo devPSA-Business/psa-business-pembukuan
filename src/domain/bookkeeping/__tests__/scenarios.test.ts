@@ -1,4 +1,5 @@
 // Skenario penerimaan dengan angka yang bisa dicocokkan. Kode = nomor di laporan uji.
+import { CURRENT_SCHEMA_VERSION } from '../../../types/bookkeeping';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { BookkeepingState } from '../../../types/bookkeeping';
 import { createEmptyState } from '../../../data/seedData';
@@ -10,7 +11,7 @@ import { readBackupText } from '../backupPreview';
 import { getGoldLedger, resolveGold } from '../gold';
 import { STORAGE_KEY, loadStateFromStorage, saveStateToStorage } from '../storage';
 
-let clock = Date.parse('2026-12-01T00:00:00.000Z');
+let clock = Date.parse('2026-12-11T00:00:00.000Z');
 beforeAll(() => void vi.useFakeTimers({ toFake: ['Date'] }));
 afterAll(() => void vi.useRealTimers());
 afterEach(() => void vi.unstubAllGlobals());
@@ -242,7 +243,7 @@ describe('C - cadangan, data rusak, simpan gagal', () => {
   });
   it.each([
     ['terpotong', (t: string) => t.slice(0, t.length / 2)],
-    ['versi lebih baru', (t: string) => t.replace('"schemaVersion":5', '"schemaVersion":99')],
+    ['versi lebih baru', (t: string) => t.replace(`"schemaVersion":${CURRENT_SCHEMA_VERSION}`, '"schemaVersion":99')],
     ['akun hilang', (t: string) => t.replace(/"accountId":"[^"]+"/, '"accountId":"hilang"')],
   ])('C2 file %s ditolak, data asli tidak ditimpa', (_label, damage) => {
     const a = ok(book(), money(book(), 'masuk', 1000)).state;

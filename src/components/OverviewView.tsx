@@ -119,6 +119,7 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
           <p className="num-tabular mt-2 border-t border-line pt-2 text-sm text-ink">
             <span className="font-semibold">Hari ini:</span> masuk {formatRp(today.masuk)} · keluar {formatRp(today.keluar)}
             {today.modal > 0 && ` · modal +${formatRp(today.modal)}`}
+            {today.penyesuaian !== 0 && ` · penyesuaian ${today.penyesuaian > 0 ? '+' : '-'}${formatRp(Math.abs(today.penyesuaian))}`}
             {today.prive > 0 && ` · pribadi -${formatRp(today.prive)}`}
             {today.emas !== 0 && ` · emas ${today.emas > 0 ? '+' : '-'}${formatRp(Math.abs(today.emas))}`}
           </p>

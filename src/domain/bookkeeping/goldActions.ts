@@ -2,6 +2,7 @@ import { BookkeepingState, GoldItem, GoldSale } from '../../types/bookkeeping';
 import { formatRp, generateId, isMonthClosedEntry, monthKeyOf } from '../../utils/format';
 import { resolveGold } from './gold';
 import { isValidCalendarDate } from './migrations';
+import { entryDateRangeError } from './validators';
 import type { ActionFeedback } from './reducer';
 
 export interface GoldBuyInput {
@@ -44,6 +45,8 @@ const isRupiah = (n: number) => Number.isSafeInteger(n) && n > 0;
 
 function checkDate(state: BookkeepingState, date: string): string | null {
   if (!isValidCalendarDate(date)) return 'Tanggal tidak valid.';
+  const range = entryDateRangeError(date);
+  if (range) return range;
   const monthKey = monthKeyOf(date);
   if (state.closedMonths.some((m) => m.monthKey === monthKey && isMonthClosedEntry(m))) {
     return `Bulan ${monthKey} sudah ditutup. Buka kembali dulu di Laporan.`;

@@ -24,6 +24,8 @@ import {
 import { getStockDeltaForTransaction } from './reducer';
 import { resolveGold } from './gold';
 import { buildStockCorrections, recomputeInventoryStocks } from './stock';
+import { recomputeInventoryCosts } from './cost';
+import { settleDebtStock } from './debtStock';
 
 const EPOCH_ISO = '1970-01-01T00:00:00.000Z';
 const CLOCK_SKEW_MS = 10 * 60 * 1000;
@@ -583,8 +585,18 @@ export function mergeBackups(
     const res = pickLww(cur, inc, warnings, `stok "${cur.name}"`);
     const latestMoved =
       cur.lastMovedDate >= inc.lastMovedDate ? cur.lastMovedDate : inc.lastMovedDate;
+    // Modal dasar: ambil dari perubahan manual terbaru, lalu dari sisi yang sudah punya dasar.
+    const curAt = cur.costSetAt ?? '';
+    const incAt = inc.costSetAt ?? '';
+    const costSource =
+      curAt !== incAt ? (curAt > incAt ? cur : inc)
+      : res.winner.baseCost !== undefined ? res.winner
+      : cur.baseCost !== undefined ? cur : inc;
     invMap.set(inc.id, {
       ...res.winner,
+      ...(costSource.baseCost !== undefined
+        ? { baseCost: costSource.baseCost, costSetAt: costSource.costSetAt, costPrice: costSource.costPrice }
+        : {}),
       openingStock: curOpening,
       lastMovedDate: latestMoved,
     });
@@ -765,14 +777,16 @@ export function mergeBackups(
   const corrections = buildStockCorrections(unionStockMovements, txById, (tx, itemId) =>
     !tx.voided && tx.inventoryItemId === itemId ? getStockDeltaForTransaction(tx) : 0
   );
-  const mergedStockMovements = byIdAsc([...unionStockMovements, ...corrections]).sort(
+  const debtFixes = settleDebtStock(mergedDebts, unionStockMovements);
+  const mergedStockMovements = byIdAsc([...unionStockMovements, ...corrections, ...debtFixes]).sort(
     (a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id)
   );
 
   // Recompute exact stock = openingStock + sum(stockMovements v4+)
-  const mergedInventory = recomputeInventoryStocks(
-    byIdAsc(Array.from(invMap.values())),
-    mergedStockMovements
+  const mergedInventory = recomputeInventoryCosts(
+    recomputeInventoryStocks(byIdAsc(Array.from(invMap.values())), mergedStockMovements),
+    mergedStockMovements,
+    normalizedTransactions
   );
   warnDuplicateMasterNames(mergedInventory, 'item stok', newInvIds, warnings);
 

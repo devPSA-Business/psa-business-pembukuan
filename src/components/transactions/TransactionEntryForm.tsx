@@ -2,7 +2,8 @@ import { ReactNode, useState } from 'react';
 import { AlertCircle, ChevronDown, ChevronUp, Search, X } from 'lucide-react';
 import { KIND_DESCRIPTIONS, KIND_LABELS } from '../../data/categories';
 import { QuickEntryPreset, Transaction, TransactionKind } from '../../types/bookkeeping';
-import { formatDateID, formatInputDigits, formatRp, toDateInputValue } from '../../utils/format';
+import { formatDateID, formatInputDigits,
+  parseNumericInput, formatRp, toDateInputValue } from '../../utils/format';
 import { useTransactionEntryForm } from './useTransactionEntryForm';
 
 /** Dua jenis yang dipakai hampir setiap transaksi. Jenis lain disembunyikan di "Jenis lain". */
@@ -60,6 +61,7 @@ export function TransactionEntryForm({
   const fieldCls =
     'w-full rounded-lg border border-line-strong bg-white px-3 py-2.5 text-sm text-ink';
   const quantityValue = Number(form.quantityInput);
+  const amountValue = parseNumericInput(form.amountInput);
   const stockShortfall =
     form.kind === 'masuk' &&
     Boolean(form.linkedInventoryItem) &&
@@ -371,7 +373,7 @@ export function TransactionEntryForm({
           {form.activeCategoryObj.hint}
           {form.activeCategoryObj.isStockPurchase && (
             <span className="font-medium text-ink">
-              {' '}Hubungkan item di detail tambahan agar stok bertambah otomatis (jangan ditambah lagi di menu Stok).
+              {' '}Pilih barang di bawah agar stok bertambah otomatis (jangan ditambah lagi di menu Stok).
               Tanpa dihubungkan, perbarui jumlahnya manual.
             </span>
           )}
@@ -386,6 +388,90 @@ export function TransactionEntryForm({
           )}
         </p>
       </div>
+
+      {/* Barang: sebelum akun agar terlihat tanpa menggulir jauh. */}
+          {form.canLinkStock && form.inventoryItems.length > 0 && (
+            <div className="rounded-lg border border-[#D9E6E2] bg-[#FAF9F6] p-3">
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="sm:col-span-2">
+                  <label
+                    htmlFor={`${idPrefix}-inv`}
+                    className="block text-xs font-medium text-ink"
+                  >
+                    Pilih Barang (opsional · stok &amp; modal otomatis)
+                  </label>
+                  <select
+                    id={`${idPrefix}-inv`}
+                    value={form.inventoryItemId}
+                    onChange={(e) => form.handleInventoryPick(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-line-strong bg-white px-3 py-2 text-xs text-ink"
+                  >
+                    <option value="">Tidak dihubungkan</option>
+                    {form.inventoryItems.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name} (stok {item.stock} {item.unit}{item.stock === 0 ? ' — habis' : ''})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                {form.inventoryItemId && (
+                  <div>
+                    <label
+                      htmlFor={`${idPrefix}-qty`}
+                      className="block text-xs font-medium text-ink"
+                    >
+                      Jumlah ({form.linkedInventoryItem?.unit || 'unit'})
+                    </label>
+                    <input
+                      id={`${idPrefix}-qty`}
+                      type="number"
+                      inputMode="numeric"
+                      min="1"
+                      step="1"
+                      value={form.quantityInput}
+                      onChange={(e) => form.setQuantityInput(e.target.value)}
+                      className="num-tabular mt-1 w-full rounded-lg border border-line-strong bg-white px-3 py-2 text-xs font-semibold text-ink"
+                    />
+                  </div>
+                )}
+              </div>
+              {form.linkedInventoryItem && quantityValue > 0 && amountValue > 0 && (
+                <p className="num-tabular mt-2 text-sm font-semibold text-ink">
+                  {form.linkedUnitPrice > 0 && amountValue === form.linkedUnitPrice * quantityValue
+                    ? `${quantityValue} × ${formatRp(form.linkedUnitPrice)} = ${formatRp(amountValue)}`
+                    : `${formatRp(amountValue)} untuk ${quantityValue} = ${formatRp(Math.round(amountValue / quantityValue))} per ${form.linkedInventoryItem.unit}`}
+                  {form.kind === 'keluar' && !form.activeCategoryObj.isReturn && (
+                    <span className="block text-xs font-medium text-warning-ink">
+                      Cocokkan dengan nota belanja: angka ini mengubah harga modal.
+                    </span>
+                  )}
+                </p>
+              )}
+              {form.kind === 'masuk' && form.linkedInventoryItem && quantityValue > 0 && (
+                <p className="num-tabular mt-2 text-xs font-semibold text-ink">
+                  Estimasi HPP: {formatRp(quantityValue * form.linkedUnitCost)}
+                </p>
+              )}
+              {stockShortfall && (
+                <p className="mt-2 rounded-md border border-negative-line bg-[#FEF2F2] px-2.5 py-2 text-xs font-medium text-[#991B1B]">
+                  Stok tidak cukup: tersisa {form.linkedInventoryItem!.stock}{' '}
+                  {form.linkedInventoryItem!.unit}, diminta {quantityValue} {form.linkedInventoryItem!.unit}.
+                </p>
+              )}
+              {form.linkedInventoryItem && (
+                <p className="mt-2 text-xs text-ink-muted">
+                  Harga modal tercatat:{' '}
+                  <span className="num-tabular font-medium text-ink">
+                    {formatRp(form.linkedInventoryItem.costPrice)}
+                  </span>
+                  /{form.linkedInventoryItem.unit} ·{' '}
+                  {form.kind === 'masuk'
+                    ? 'Stok akan dikurangi otomatis saat disimpan.'
+                    : 'Stok akan ditambah otomatis saat disimpan.'}
+                </p>
+              )}
+            </div>
+          )}
 
       {/* 6. Akun & tanggal */}
       <div className="space-y-4 border-t border-line pt-4">
@@ -433,7 +519,7 @@ export function TransactionEntryForm({
           aria-expanded={form.entryMode === 'lengkap'}
           className="inline-flex items-center gap-1 text-sm font-semibold text-accent"
         >
-          {form.entryMode === 'lengkap' ? 'Sembunyikan detail tambahan' : 'Tambah detail: nota, pelanggan, stok'}
+          {form.entryMode === 'lengkap' ? 'Sembunyikan detail tambahan' : 'Tambah detail: nota, pelanggan'}
           {form.entryMode === 'lengkap' ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
         </button>
       </div>
@@ -492,76 +578,6 @@ export function TransactionEntryForm({
             />
           </div>
 
-          {form.canLinkStock && form.inventoryItems.length > 0 && (
-            <div className="rounded-lg border border-[#D9E6E2] bg-[#FAF9F6] p-3">
-              <div className="grid gap-3 sm:grid-cols-3">
-                <div className="sm:col-span-2">
-                  <label
-                    htmlFor={`${idPrefix}-inv`}
-                    className="block text-xs font-medium text-ink"
-                  >
-                    Hubungkan Item Stok (opsional · HPP &amp; stok otomatis)
-                  </label>
-                  <select
-                    id={`${idPrefix}-inv`}
-                    value={form.inventoryItemId}
-                    onChange={(e) => form.handleInventoryPick(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-line-strong bg-white px-3 py-2 text-xs text-ink"
-                  >
-                    <option value="">Tidak dihubungkan</option>
-                    {form.inventoryItems.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.name} (stok {item.stock} {item.unit}{item.stock === 0 ? ' — habis' : ''})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                {form.inventoryItemId && (
-                  <div>
-                    <label
-                      htmlFor={`${idPrefix}-qty`}
-                      className="block text-xs font-medium text-ink"
-                    >
-                      Jumlah ({form.linkedInventoryItem?.unit || 'unit'})
-                    </label>
-                    <input
-                      id={`${idPrefix}-qty`}
-                      type="number"
-                      inputMode="numeric"
-                      min="1"
-                      step="1"
-                      value={form.quantityInput}
-                      onChange={(e) => form.setQuantityInput(e.target.value)}
-                      className="num-tabular mt-1 w-full rounded-lg border border-line-strong bg-white px-3 py-2 text-xs font-semibold text-ink"
-                    />
-                  </div>
-                )}
-              </div>
-              {form.kind === 'masuk' && form.linkedInventoryItem && quantityValue > 0 && (
-                <p className="num-tabular mt-2 text-xs font-semibold text-ink">
-                  Estimasi HPP: {formatRp(quantityValue * form.linkedUnitCost)}
-                </p>
-              )}
-              {stockShortfall && (
-                <p className="mt-2 rounded-md border border-negative-line bg-[#FEF2F2] px-2.5 py-2 text-xs font-medium text-[#991B1B]">
-                  Stok tidak cukup: tersisa {form.linkedInventoryItem!.stock}{' '}
-                  {form.linkedInventoryItem!.unit}, diminta {quantityValue} {form.linkedInventoryItem!.unit}.
-                </p>
-              )}
-              {form.linkedInventoryItem && (
-                <p className="mt-2 text-xs text-ink-muted">
-                  Harga modal tercatat:{' '}
-                  <span className="num-tabular font-medium text-ink">
-                    {formatRp(form.linkedInventoryItem.costPrice)}
-                  </span>
-                  /{form.linkedInventoryItem.unit} ·{' '}
-                  {form.kind === 'masuk'
-                    ? 'Stok akan dikurangi otomatis saat disimpan.'
-                    : 'Stok akan ditambah otomatis saat disimpan.'}
-                </p>
-              )}
-            </div>
-          )}
         </div>
       )}
 
@@ -599,7 +615,7 @@ export function TransactionEntryForm({
             {form.error}
           </p>
         )}
-        <p className="mb-2 truncate text-xs text-ink-muted">
+        <p className="mb-2 line-clamp-2 text-xs text-ink-muted">
           Tersimpan di:{' '}
           <strong className="font-semibold text-ink">
             {KIND_LABELS[form.kind]} → {form.activeCategoryObj.name}

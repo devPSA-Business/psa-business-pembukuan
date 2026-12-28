@@ -210,6 +210,15 @@ export function ReportsView({ tab, onTabChange }: ReportsViewProps) {
                 </div>
               </div>
 
+              {summary.cashAdjustment !== 0 && (
+                <div className="mt-3 flex items-center justify-between rounded-lg border border-line px-4 py-3 text-sm">
+                  <span>Penyesuaian Kas (di luar selisih kas)</span>
+                  <span className="num-tabular font-semibold">
+                    {summary.cashAdjustment > 0 ? '+' : '-'}{formatRp(Math.abs(summary.cashAdjustment))}
+                  </span>
+                </div>
+              )}
+
               {(summary.goldSales > 0 || summary.goldCost > 0) && (
                 <div className="mt-3 rounded-lg border border-[#E4E2DA] px-4 py-3 text-sm">
                   <p className="font-semibold">Beli/Jual Emas (di luar selisih kas)</p>

@@ -20,6 +20,8 @@ import {
 import { getLocalDeviceId } from '../../utils/deviceId';
 import { getAccountBalance } from '../../utils/analytics';
 import { recomputeInventoryStocks } from './stock';
+import { isCostPurchase, recomputeInventoryCosts } from './cost';
+import { settleDebtStock } from './debtStock';
 import { GoldAction, applyGoldAction } from './goldActions';
 import {
   AddDebtInput,
@@ -177,7 +179,8 @@ export type BookkeepingAction =
       note?: string;
     }
   | { type: 'inventory/delete'; id: string }
-  | { type: 'asset/add'; asset: Omit<FixedAsset, 'id'> }
+  /** `paidFromAccountId` diisi bila peralatan baru dibeli: sekaligus mencatat uang keluar. */
+  | { type: 'asset/add'; asset: Omit<FixedAsset, 'id'>; paidFromAccountId?: string }
   | { type: 'asset/update'; id: string; patch: Partial<Omit<FixedAsset, 'id'>> }
   | { type: 'asset/delete'; id: string }
   | { type: 'account/add'; account: Omit<Account, 'id'> }
@@ -198,6 +201,23 @@ export interface ActionFeedback {
 export interface StoreState {
   data: BookkeepingState;
   lastFeedback: ActionFeedback | null;
+}
+
+/** Simpan modal saat ini sebagai dasar sebelum belanja pertama yang dirata-rata. */
+function withCostBaseline(inventory: InventoryItem[], tx: Transaction): InventoryItem[] {
+  if (!tx.affectsCost) return inventory;
+  return inventory.map((i) =>
+    i.id === tx.inventoryItemId && i.baseCost === undefined ? { ...i, baseCost: i.costPrice } : i
+  );
+}
+
+/** Terapkan koreksi stok penjualan bon setelah status piutang berubah. */
+function withDebtStock(state: BookkeepingState): BookkeepingState {
+  const fixes = settleDebtStock(state.debts, state.stockMovements || []);
+  if (fixes.length === 0) return state;
+  const stockMovements = [...(state.stockMovements || []), ...fixes];
+  const inventory = recomputeInventoryStocks(state.inventory, stockMovements);
+  return { ...state, stockMovements, inventory: recomputeInventoryCosts(inventory, stockMovements, state.transactions) };
 }
 
 export function applyBookkeepingAction(
@@ -255,6 +275,7 @@ export function applyBookkeepingAction(
         deviceId,
       };
       const delta = getStockDeltaForTransaction(newTx);
+      if (delta > 0 && isCostPurchase(newTx)) newTx.affectsCost = true;
       const stock = applyStockChanges(
         state.inventory,
         state.stockMovements,
@@ -266,11 +287,12 @@ export function applyBookkeepingAction(
       if (!stock.ok) {
         return { state, feedback: { ok: false, tone: 'error', message: stock.error } };
       }
+      const transactions = [newTx, ...state.transactions];
       return {
         state: {
           ...state,
-          transactions: [newTx, ...state.transactions],
-          inventory: stock.inventory,
+          transactions,
+          inventory: recomputeInventoryCosts(withCostBaseline(stock.inventory, newTx), stock.stockMovements, transactions),
           stockMovements: stock.stockMovements,
         },
         feedback: { ok: true, tone: 'success', createdId: newTx.id },
@@ -355,6 +377,14 @@ export function applyBookkeepingAction(
         deviceId,
       };
 
+      // Koreksi yang menjadikannya belanja baru (atau memindahkan barang) ikut dirata-rata.
+      // Belanja lama pra-v6 yang hanya dikoreksi nominalnya tetap tidak dihitung ulang.
+      const wasPurchase = getStockDeltaForTransaction(existing) > 0 && isCostPurchase(existing);
+      const movedItem = existing.inventoryItemId !== updatedTx.inventoryItemId;
+      if ((!wasPurchase || movedItem) && getStockDeltaForTransaction(updatedTx) > 0 && isCostPurchase(updatedTx)) {
+        updatedTx.affectsCost = true;
+      }
+
       // Revert old stock impact and apply updated stock impact cleanly
       const oldDelta = getStockDeltaForTransaction(existing);
       const newDelta = getStockDeltaForTransaction(updatedTx);
@@ -408,11 +438,12 @@ export function applyBookkeepingAction(
           )
         : state.debts;
 
+      const nextTransactions = state.transactions.map((t) => (t.id === existing.id ? updatedTx : t));
       return {
         state: {
           ...state,
-          transactions: state.transactions.map((t) => (t.id === existing.id ? updatedTx : t)),
-          inventory: stock.inventory,
+          transactions: nextTransactions,
+          inventory: recomputeInventoryCosts(withCostBaseline(stock.inventory, updatedTx), stock.stockMovements, nextTransactions),
           stockMovements: stock.stockMovements,
           debts: nextDebts,
         },
@@ -476,8 +507,7 @@ export function applyBookkeepingAction(
         return { state, feedback: { ok: false, tone: 'error', message: stock.error } };
       }
 
-      return {
-        state: {
+      const voidedState: BookkeepingState = {
           ...state,
           transactions: state.transactions.map((t) =>
             t.id === action.id
@@ -494,7 +524,11 @@ export function applyBookkeepingAction(
           inventory: stock.inventory,
           stockMovements: stock.stockMovements,
           debts: nextDebts,
-        },
+      };
+      voidedState.inventory = recomputeInventoryCosts(voidedState.inventory, stock.stockMovements, voidedState.transactions);
+
+      return {
+        state: withDebtStock(voidedState),
         feedback: {
           ok: true,
           tone: 'success',
@@ -554,7 +588,25 @@ export function applyBookkeepingAction(
         });
       }
 
+      let stockPatch: Pick<BookkeepingState, 'inventory' | 'stockMovements'> | null = null;
+      const soldItem = input.inventoryItemId ? state.inventory.find((i) => i.id === input.inventoryItemId) : undefined;
+      if (soldItem) {
+        const stock = applyStockChanges(
+          state.inventory,
+          state.stockMovements,
+          [{ itemId: soldItem.id, delta: -input.quantity!, reason: 'sale', txId: debtId }],
+          input.createdDate,
+          nowIso,
+          deviceId
+        );
+        if (!stock.ok) {
+          return { state, feedback: { ok: false, tone: 'error', message: stock.error } };
+        }
+        stockPatch = { inventory: stock.inventory, stockMovements: stock.stockMovements };
+      }
+
       const newDebt: DebtItem = {
+        ...(soldItem ? { inventoryItemId: soldItem.id, quantity: input.quantity, unitCost: soldItem.costPrice } : {}),
         id: debtId,
         direction: input.direction,
         counterparty: input.counterparty.trim(),
@@ -573,6 +625,7 @@ export function applyBookkeepingAction(
       return {
         state: {
           ...state,
+          ...stockPatch,
           debts: [newDebt, ...state.debts],
           transactions: extraTx ? [extraTx, ...state.transactions] : state.transactions,
         },
@@ -663,8 +716,12 @@ export function applyBookkeepingAction(
       if (!debt) {
         return { state, feedback: { ok: false, tone: 'error', message: 'Catatan utang/piutang tidak ditemukan.' } };
       }
+      if (debt.status === 'dibatalkan') {
+        return { state, feedback: { ok: false, tone: 'warning', message: 'Tagihan ini sudah dibatalkan.' } };
+      }
+      const goodsStayOut = Boolean(debt.inventoryItemId) && debt.payments.some((p) => !p.voided);
       return {
-        state: {
+        state: withDebtStock({
           ...state,
           debts: state.debts.map((d) =>
             d.id === action.id
@@ -678,11 +735,13 @@ export function applyBookkeepingAction(
                 }
               : d
           ),
-        },
+        }),
         feedback: {
           ok: true,
           tone: 'success',
-          message: 'Catatan utang/piutang diarsipkan. Riwayat transaksi terkait tetap aman.',
+          message: goodsStayOut
+            ? 'Piutang diarsipkan. Stok tidak dikembalikan karena sudah ada pembayaran; bila barang kembali, batalkan pembayarannya di Riwayat atau koreksi di menu Stok.'
+            : 'Catatan utang/piutang diarsipkan. Riwayat transaksi terkait tetap aman.',
         },
       };
     }
@@ -703,12 +762,12 @@ export function applyBookkeepingAction(
         };
       }
       return {
-        state: {
+        state: withDebtStock({
           ...state,
           debts: state.debts.map((d) =>
             d.id === action.id ? { ...d, deletedAt: nowIso, updatedAt: nowIso, deviceId } : d
           ),
-        },
+        }),
         feedback: { ok: true, tone: 'success', message: 'Catatan utang/piutang telah dihapus.' },
       };
     }
@@ -750,6 +809,11 @@ export function applyBookkeepingAction(
         updatedAt: nowIso,
         deviceId,
       };
+      // Modal diketik ulang pemilik: jadi dasar baru; belanja sebelumnya tidak dirata-rata lagi.
+      if (action.patch.costPrice !== undefined && action.patch.costPrice !== existing.costPrice) {
+        preparedItem.baseCost = action.patch.costPrice;
+        preparedItem.costSetAt = nowIso;
+      }
 
       if (patchedStock !== undefined && patchedStock !== existing.stock) {
         const delta = patchedStock - existing.stock;
@@ -849,7 +913,7 @@ export function applyBookkeepingAction(
             ok: false,
             tone: 'warning',
             message:
-              'Tidak dapat dihapus karena masih digunakan oleh transaksi aktif. Batalkan (void) transaksi terkait terlebih dahulu jika benar-benar ingin menghapus item ini.',
+              'Tidak dapat dihapus karena masih dipakai transaksi atau piutang berbarang. Batalkan yang terkait terlebih dahulu jika benar-benar ingin menghapus item ini.',
           },
         };
       }
@@ -876,9 +940,37 @@ export function applyBookkeepingAction(
         updatedAt: nowIso,
         deviceId,
       };
+      let transactions = state.transactions;
+      if (action.paidFromAccountId) {
+        const payment: Omit<Transaction, 'id' | 'createdAt'> = {
+          date: newAsset.purchaseDate,
+          kind: 'keluar',
+          category: 'Operasional Toko',
+          subcategory: 'Beli Peralatan',
+          amount: newAsset.purchasePrice,
+          accountId: action.paidFromAccountId,
+          reference: 'PERALATAN',
+          note: `Beli peralatan: ${newAsset.name}`,
+        };
+        const paid = validateTransactionInput(payment, state);
+        if (!paid.ok) {
+          return { state, feedback: { ok: false, tone: 'error', message: paid.error } };
+        }
+        transactions = [
+          { ...payment, id: generateId('tx'), createdAt: nowIso, updatedAt: nowIso, deviceId },
+          ...transactions,
+        ];
+      }
       return {
-        state: { ...state, fixedAssets: [newAsset, ...state.fixedAssets] },
-        feedback: { ok: true, tone: 'success', createdId: newAsset.id, message: `Peralatan "${newAsset.name}" berhasil dicatat.` },
+        state: { ...state, transactions, fixedAssets: [newAsset, ...state.fixedAssets] },
+        feedback: {
+          ok: true,
+          tone: 'success',
+          createdId: newAsset.id,
+          message: action.paidFromAccountId
+            ? `Peralatan "${newAsset.name}" dicatat, uang keluar ${formatRp(newAsset.purchasePrice)}.`
+            : `Peralatan "${newAsset.name}" berhasil dicatat.`,
+        },
       };
     }
 

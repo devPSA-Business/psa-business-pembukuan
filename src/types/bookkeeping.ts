@@ -29,6 +29,7 @@ export interface Transaction {
   quantity?: number; // qty sold / bought / returned when linked to stock
   unitCost?: number; // cost snapshot per unit at transaction time (for honest HPP)
   isReturn?: boolean; // true for customer return / refund transactions
+  affectsCost?: boolean; // v6: belanja stok yang ikut menghitung modal rata-rata
   voided?: boolean;
   voidReason?: string;
   voidedAt?: string;
@@ -78,6 +79,9 @@ export interface DebtItem {
   reference?: string;
   note?: string;
   payments: DebtPayment[];
+  inventoryItemId?: string; // v6: barang yang dijual bon (hanya piutang)
+  quantity?: number;
+  unitCost?: number; // modal satuan saat barang diserahkan
   status?: DebtStatus;
   cancelledAt?: string;
   cancelReason?: string;
@@ -97,7 +101,9 @@ export interface InventoryItem {
   openingStock?: number; // deterministic baseline captured on v3->v4 migration or item creation
   unit: string;
   minStock: number;
-  costPrice: number; // harga modal beli (untuk nilai aset jujur)
+  costPrice: number; // harga modal beli (untuk nilai aset jujur); v6: rata-rata bila baseCost terisi
+  baseCost?: number; // v6: modal sebelum belanja yang dirata-rata
+  costSetAt?: string; // v6: kapan modal terakhir diubah manual
   sellPrice?: number; // harga jual opsional (untuk estimasi margin)
   lastMovedDate: string; // YYYY-MM-DD (deteksi stok mengendap)
   note?: string;
@@ -216,7 +222,7 @@ export interface BookkeepingState {
   usingSampleData: boolean;
 }
 
-export const CURRENT_SCHEMA_VERSION = 5;
+export const CURRENT_SCHEMA_VERSION = 6;
 
 export interface PersistedBookkeepingData {
   schemaVersion: number;

@@ -42,6 +42,7 @@ describe('Uang hari ini', () => {
       modal: 0,
       prive: 0,
       emas: -500_000,
+      penyesuaian: 0,
     });
     expect(getDayCash(goldOnlyBook(), '2000-01-01')).toEqual({
       masuk: 0,
@@ -49,6 +50,7 @@ describe('Uang hari ini', () => {
       modal: 0,
       prive: 0,
       emas: 0,
+      penyesuaian: 0,
     });
   });
 
@@ -82,6 +84,7 @@ describe('Uang hari ini', () => {
       modal: 1_000_000,
       prive: 100_000,
       emas: -500_000,
+      penyesuaian: 0,
     });
   });
 });

@@ -29,6 +29,8 @@ export function FixedAssetsSection({ addTrigger }: FixedAssetsSectionProps) {
   const [price, setPrice] = useState('');
   const [condition, setCondition] = useState<FixedAsset['condition']>('Baik');
   const [note, setNote] = useState('');
+  const [source, setSource] = useState<'' | 'dimiliki' | 'dibeli'>('');
+  const [accountId, setAccountId] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<FixedAsset | null>(null);
   const [conditionFilter, setConditionFilter] = useState<'Semua' | FixedAsset['condition']>('Semua');
 
@@ -40,6 +42,8 @@ export function FixedAssetsSection({ addTrigger }: FixedAssetsSectionProps) {
     setPrice('');
     setCondition('Baik');
     setNote('');
+    setSource('');
+    setAccountId(state.accounts[0]?.id ?? '');
     setShowModal(true);
   };
 
@@ -69,7 +73,9 @@ export function FixedAssetsSection({ addTrigger }: FixedAssetsSectionProps) {
       condition,
       note: note.trim() || undefined,
     };
-    const ok = editAsset ? updateFixedAsset(editAsset.id, payload) : addFixedAsset(payload);
+    const ok = editAsset
+      ? updateFixedAsset(editAsset.id, payload)
+      : addFixedAsset(payload, source === 'dibeli' ? accountId : undefined);
     if (ok) setShowModal(false);
   };
   const modalRef = useModalA11y(showModal, () => setShowModal(false));
@@ -250,6 +256,52 @@ export function FixedAssetsSection({ addTrigger }: FixedAssetsSectionProps) {
                   />
                 </div>
               </div>
+              {!editAsset && (
+                <fieldset>
+                  <legend className="text-sm font-medium text-ink">Asal peralatan</legend>
+                  <div className="mt-1.5 grid grid-cols-2 gap-2">
+                    {(
+                      [
+                        ['dimiliki', 'Sudah dimiliki'],
+                        ['dibeli', 'Baru dibeli'],
+                      ] as const
+                    ).map(([value, label]) => (
+                      <label
+                        key={value}
+                        className="flex min-h-11 items-center gap-2 rounded-lg border border-line-strong px-3 text-sm"
+                      >
+                        <input
+                          type="radio"
+                          name="asset-source"
+                          required
+                          checked={source === value}
+                          onChange={() => setSource(value)}
+                        />
+                        {label}
+                      </label>
+                    ))}
+                  </div>
+                  {source === 'dibeli' && (
+                    <label className="mt-2 block text-sm font-medium text-ink">
+                      Dibayar dari
+                      <select
+                        value={accountId}
+                        onChange={(e) => setAccountId(e.target.value)}
+                        className="mt-1.5 w-full rounded-lg border border-line-strong bg-white px-3 py-2 text-sm font-normal"
+                      >
+                        {state.accounts.map((a) => (
+                          <option key={a.id} value={a.id}>
+                            {a.name}
+                          </option>
+                        ))}
+                      </select>
+                      <span className="mt-1 block text-xs font-normal text-ink-muted">
+                        Uang keluar dicatat otomatis. Menghapus peralatan tidak membatalkannya; batalkan di Riwayat.
+                      </span>
+                    </label>
+                  )}
+                </fieldset>
+              )}
               <label className="block text-sm font-medium text-ink">
                 Catatan (opsional)
                 <input

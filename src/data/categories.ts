@@ -109,6 +109,7 @@ export const CATEGORIES_BY_KIND: Record<TransactionKind, CategoryOption[]> = {
         'Internet & Pulsa',
         'Alat Kerja Kecil & Kebersihan',
         'Servis Mesin / Peralatan',
+        'Beli Peralatan',
       ],
       keywords: ['sewa', 'kios', 'toko', 'listrik', 'pln', 'air', 'pdam', 'wifi', 'internet', 'pulsa', 'paket data', 'sapu', 'tisu', 'servis', 'mesin', 'baterai'],
     },

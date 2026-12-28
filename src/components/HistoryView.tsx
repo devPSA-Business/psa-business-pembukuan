@@ -1,4 +1,5 @@
 import { GoldHistory } from './GoldHistory';
+import { isCashAdjustment } from '../utils/analytics';
 import { useMemo, useState } from 'react';
 import { Ban, Download, Lock, Pencil, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useBookkeeping } from '../context/BookkeepingContext';
@@ -122,7 +123,7 @@ export function HistoryView({ onOpenQuickEntry, onOpenGold }: HistoryViewProps) 
     let masuk = 0;
     let keluar = 0;
     for (const tx of filtered) {
-      if (tx.voided) continue;
+      if (tx.voided || isCashAdjustment(tx)) continue;
       if (tx.kind === 'masuk') masuk += tx.amount;
       if (tx.kind === 'keluar') keluar += tx.amount;
     }

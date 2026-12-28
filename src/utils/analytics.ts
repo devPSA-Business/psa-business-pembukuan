@@ -103,6 +103,8 @@ export function getNetWorth(state: BookkeepingState): number {
 export interface MonthlySummary {
   monthKey: string;
   incomeTotal: number;
+  /** Neto koreksi Cek Saldo (+ lebih, - kurang), di luar masuk/keluar. */
+  cashAdjustment: number;
   retailIncome: number;
   serviceIncome: number;
   otherIncome: number;
@@ -135,8 +137,14 @@ export interface MonthlySummary {
   incomeByCategory: { category: string; amount: number }[];
 }
 
+/** Koreksi dari Cek Saldo: mengubah saldo, tetapi bukan pendapatan atau biaya usaha. */
+export function isCashAdjustment(tx: { reference?: string }): boolean {
+  return tx.reference === 'REKONSILIASI';
+}
+
 export function getMonthlySummary(state: BookkeepingState, monthKey: string): MonthlySummary {
   let incomeTotal = 0;
+  let cashAdjustment = 0;
   let retailIncome = 0;
   let serviceIncome = 0;
   let otherIncome = 0;
@@ -155,15 +163,25 @@ export function getMonthlySummary(state: BookkeepingState, monthKey: string): Mo
   const expenseMap = new Map<string, number>();
   const incomeMap = new Map<string, number>();
 
+  const goodsDebts = new Map(state.debts.filter((d) => d.inventoryItemId && d.quantity).map((d) => [d.id, d]));
+
   for (const tx of state.transactions) {
     if (tx.voided) continue;
     if (monthKeyOf(tx.date) !== monthKey) continue;
     txCount++;
 
-    if (tx.kind === 'masuk') {
+    if (isCashAdjustment(tx)) {
+      cashAdjustment += tx.kind === 'masuk' ? tx.amount : -tx.amount;
+    } else if (tx.kind === 'masuk') {
       incomeTotal += tx.amount;
       incomeMap.set(tx.category, (incomeMap.get(tx.category) || 0) + tx.amount);
-      if (tx.category.toLowerCase().includes('jasa')) {
+      // Pembayaran bon barang adalah penjualan; modalnya diakui sebanding uang yang diterima.
+      const goods = tx.debtId ? goodsDebts.get(tx.debtId) : undefined;
+      if (goods) {
+        retailIncome += tx.amount;
+        linkedSalesIncome += tx.amount;
+        cogsTotal += Math.round(((goods.unitCost ?? 0) * goods.quantity! * tx.amount) / goods.totalAmount);
+      } else if (tx.category.toLowerCase().includes('jasa')) {
         serviceIncome += tx.amount;
       } else if (tx.category.toLowerCase().includes('penjualan')) {
         retailIncome += tx.amount;
@@ -225,6 +243,7 @@ export function getMonthlySummary(state: BookkeepingState, monthKey: string): Mo
   return {
     monthKey,
     incomeTotal,
+    cashAdjustment,
     retailIncome,
     serviceIncome,
     otherIncome,
@@ -279,7 +298,7 @@ export function getRecentCashflowSeries(
     if (tx.voided) continue;
     const mk = monthKeyOf(tx.date);
     const bucket = bucketMap.get(mk);
-    if (!bucket) continue;
+    if (!bucket || isCashAdjustment(tx)) continue;
     if (tx.kind === 'masuk') bucket.income += tx.amount;
     else if (tx.kind === 'keluar') bucket.expense += tx.amount;
   }
@@ -578,9 +597,11 @@ export function getDayCash(state: BookkeepingState, day: string) {
   let keluar = 0;
   let modal = 0;
   let prive = 0;
+  let penyesuaian = 0;
   for (const tx of getActiveTransactions(state.transactions)) {
     if (tx.date !== day) continue;
-    if (tx.kind === 'masuk') masuk += tx.amount;
+    if (isCashAdjustment(tx)) penyesuaian += tx.kind === 'masuk' ? tx.amount : -tx.amount;
+    else if (tx.kind === 'masuk') masuk += tx.amount;
     else if (tx.kind === 'keluar') keluar += tx.amount;
     else if (tx.kind === 'modal') modal += tx.amount;
     else if (tx.kind === 'prive') prive += tx.amount;
@@ -588,7 +609,7 @@ export function getDayCash(state: BookkeepingState, day: string) {
   const emas = getGoldLedger(state)
     .filter((row) => row.status === 'Aktif' && row.date === day)
     .reduce((sum, row) => sum + row.amount, 0);
-  return { masuk, keluar, modal, prive, emas };
+  return { masuk, keluar, modal, prive, emas, penyesuaian };
 }
 
 /** Buku berisi catatan asli (transaksi atau emas) dan cadangan terakhir sudah lewat 3 hari atau belum ada. */

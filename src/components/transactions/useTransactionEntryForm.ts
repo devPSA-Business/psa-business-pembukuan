@@ -7,7 +7,8 @@ import {
   searchCategoryPaths,
 } from '../../data/categories';
 import { useBookkeeping } from '../../context/BookkeepingContext';
-import { QuickEntryPreset, Transaction, TransactionKind } from '../../types/bookkeeping';
+import {
+  InventoryItem, QuickEntryPreset, Transaction, TransactionKind } from '../../types/bookkeeping';
 import {
   formatInputDigits,
   formatRp,
@@ -16,6 +17,7 @@ import {
   parseNumericInput,
   toDateInputValue,
 } from '../../utils/format';
+import { suggestAmount } from '../../utils/suggestAmount';
 import { validateTransactionInput } from '../../domain/bookkeeping/validators';
 import { EntryDraft, readEntryDraft, writeEntryDraft } from '../../utils/entryDraft';
 import { getContactSuggestions } from '../../utils/contacts';
@@ -86,6 +88,8 @@ export function useTransactionEntryForm({
   const [note, setNote] = useState(initial?.note ?? '');
   const [inventoryItemId, setInventoryItemId] = useState(initial?.inventoryItemId ?? '');
   const [quantityInput, setQuantityInput] = useState(initial?.quantityInput ?? '1');
+  // Nominal yang diketik sendiri tidak boleh ditimpa saran, walau angkanya kebetulan sama.
+  const amountTypedRef = useRef(initial?.amountTyped ?? false);
   const [error, setError] = useState('');
   const [presetNotice, setPresetNotice] = useState('');
 
@@ -109,6 +113,7 @@ export function useTransactionEntryForm({
             inventoryItemId,
             quantityInput,
             entryMode,
+            amountTyped: amountTypedRef.current,
           }
         : null
     );
@@ -116,6 +121,7 @@ export function useTransactionEntryForm({
     counterparty, reference, note, inventoryItemId, quantityInput, entryMode]);
 
   const clearForm = useCallback(() => {
+    amountTypedRef.current = false;
     setAmountInput('');
     setCounterparty('');
     setReference('');
@@ -135,6 +141,7 @@ export function useTransactionEntryForm({
       kind, category, subcategory, amountInput, accountId, toAccountId, counterparty,
       reference, note, inventoryItemId, quantityInput, entryMode,
       date: date === toDateInputValue() ? undefined : date,
+      amountTyped: amountTypedRef.current,
     };
     clearForm();
     notify('Isian dikosongkan.', 'success', {
@@ -145,6 +152,7 @@ export function useTransactionEntryForm({
         setKind(snapshot.kind);
         setCategory(snapshot.category);
         setSubcategory(snapshot.subcategory);
+        amountTypedRef.current = snapshot.amountTyped ?? false;
         setAmountInput(snapshot.amountInput);
         setAccountId(snapshot.accountId);
         setToAccountId(snapshot.toAccountId);
@@ -173,6 +181,7 @@ export function useTransactionEntryForm({
       setCategory(editTx.category || matchedCat.name);
       // Koreksi tidak boleh mengisi sub-kategori yang dulu memang kosong.
       setSubcategory(editTx.subcategory || '');
+      amountTypedRef.current = false;
       setAmountInput(formatInputDigits(String(editTx.amount)));
       setAccountId(editTx.accountId);
       setToAccountId(
@@ -294,10 +303,15 @@ export function useTransactionEntryForm({
   const categories = CATEGORIES_BY_KIND[kind];
   const activeCategoryObj = categories.find((c) => c.name === category) || categories[0];
 
+  // Pembayaran bon barang: stok sudah dipotong saat piutang dicatat.
+  const paysGoodsDebt = Boolean(
+    editTx?.debtId && state.debts.some((d) => d.id === editTx.debtId && d.inventoryItemId)
+  );
   const canLinkStock =
-    (kind === 'masuk' && activeCategoryObj.name === 'Penjualan Retail Perhiasan') ||
-    (kind === 'keluar' &&
-      (Boolean(activeCategoryObj.isStockPurchase) || Boolean(activeCategoryObj.isReturn)));
+    !paysGoodsDebt &&
+    ((kind === 'masuk' && activeCategoryObj.name === 'Penjualan Retail Perhiasan') ||
+      (kind === 'keluar' &&
+        (Boolean(activeCategoryObj.isStockPurchase) || Boolean(activeCategoryObj.isReturn))));
 
   const linkedInventoryItem = useMemo(
     () => (inventoryItemId ? state.inventory.find((i) => i.id === inventoryItemId) : undefined),
@@ -340,26 +354,49 @@ export function useTransactionEntryForm({
     [kind]
   );
 
-  const handleInventoryPick = useCallback(
-    (nextItemId: string) => {
-      setInventoryItemId(nextItemId);
-      setError('');
-      if (!nextItemId) return;
-      const item = state.inventory.find((i) => i.id === nextItemId && isActiveRecord(i));
-      if (!item) return;
-      const qty = Math.max(1, Number(quantityInput) || 1);
-      if (!amountInput.trim()) {
-        const unitPrice =
-          kind === 'masuk' || activeCategoryObj.isReturn
-            ? item.sellPrice || item.costPrice
-            : item.costPrice;
-        if (unitPrice > 0) {
-          setAmountInput(formatInputDigits(String(unitPrice * qty)));
-        }
-      }
-    },
-    [state.inventory, quantityInput, amountInput, kind, activeCategoryObj.isReturn]
-  );
+  const unitPriceOf = (item: InventoryItem) =>
+    kind === 'masuk' || activeCategoryObj.isReturn ? item.sellPrice || item.costPrice : item.costPrice;
+
+  // Dasar saran terakhir. Disinkronkan lewat efek agar draf, urungkan, dan koreksi ikut tercakup;
+  // nilai lama dipertahankan saat kolom jumlah kosong sesaat atau barang dilepas.
+  const lastQtyRef = useRef(1);
+  const lastPriceRef = useRef(0);
+  useEffect(() => {
+    const qty = Number(quantityInput);
+    if (Number.isInteger(qty) && qty > 0) lastQtyRef.current = qty;
+    const item = state.inventory.find((i) => i.id === inventoryItemId);
+    if (item) lastPriceRef.current = unitPriceOf(item);
+  }, [quantityInput, inventoryItemId, kind, activeCategoryObj.isReturn, state.inventory]);
+
+  const typeAmount = (next: string) => {
+    amountTypedRef.current = next !== '';
+    setAmountInput(next);
+  };
+
+  const applySuggestion = (item: InventoryItem, qty: number) => {
+    if (amountTypedRef.current) return;
+    const suggested = suggestAmount(
+      parseNumericInput(amountInput),
+      lastPriceRef.current,
+      lastQtyRef.current,
+      unitPriceOf(item),
+      qty
+    );
+    if (suggested !== null) setAmountInput(suggested > 0 ? formatInputDigits(String(suggested)) : '');
+  };
+
+  const handleQuantityChange = (next: string) => {
+    setQuantityInput(next);
+    const item = state.inventory.find((i) => i.id === inventoryItemId);
+    if (item) applySuggestion(item, Number(next));
+  };
+
+  const handleInventoryPick = (nextItemId: string) => {
+    setInventoryItemId(nextItemId);
+    setError('');
+    const item = state.inventory.find((i) => i.id === nextItemId && isActiveRecord(i));
+    if (item) applySuggestion(item, Math.max(1, Number(quantityInput) || 1));
+  };
 
   const handleQuickJump = useCallback(
     (hit: { kind: TransactionKind; category: string; subcategory: string }) => {
@@ -521,7 +558,7 @@ export function useTransactionEntryForm({
     categories,
     activeCategoryObj,
     amountInput,
-    setAmountInput,
+    setAmountInput: typeAmount,
     accountId,
     setAccountId,
     toAccountId,
@@ -539,8 +576,9 @@ export function useTransactionEntryForm({
     inventoryItemId,
     handleInventoryPick,
     quantityInput,
-    setQuantityInput,
+    setQuantityInput: handleQuantityChange,
     linkedInventoryItem,
+    linkedUnitPrice: linkedInventoryItem ? unitPriceOf(linkedInventoryItem) : 0,
     contactSuggestions,
     error,
     setError,
