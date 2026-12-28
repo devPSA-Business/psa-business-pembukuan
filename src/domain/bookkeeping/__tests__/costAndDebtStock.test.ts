@@ -139,3 +139,17 @@ describe('koreksi menjadi belanja', () => {
     expect(item(fixed)).toMatchObject({ stock: 20, costPrice: 15000 });
   });
 });
+
+describe('pembayaran bon barang', () => {
+  it('tidak bisa dihubungkan ke stok lagi', () => {
+    let s = bon(base());
+    s = run(s, { type: 'debt/recordPayment', input: { debtId: s.debts[0].id, amount: 50000, date: '2026-12-28', accountId: s.accounts[0].id } });
+    const result = applyBookkeepingAction(s, {
+      type: 'transaction/update',
+      id: s.transactions[0].id,
+      patch: { category: 'Penjualan Retail Perhiasan', inventoryItemId: item(s).id, quantity: 5 },
+    });
+    expect(result.feedback.ok).toBe(false);
+    expect(item(result.state).stock).toBe(5);
+  });
+});

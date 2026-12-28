@@ -61,6 +61,9 @@ export function validateTransactionInput(
     const existingEditingTx = options?.editingId
       ? state.transactions.find((t) => t.id === options.editingId)
       : undefined;
+    if (existingEditingTx?.debtId && state.debts.some((d) => d.id === existingEditingTx.debtId && d.inventoryItemId)) {
+      return { ok: false, error: 'Stok barang bon ini sudah dipotong saat piutang dicatat. Jangan hubungkan lagi.' };
+    }
     const inv = state.inventory.find((i) => i.id === input.inventoryItemId);
     const keepingSameDeletedRef =
       Boolean(existingEditingTx && existingEditingTx.inventoryItemId === input.inventoryItemId);

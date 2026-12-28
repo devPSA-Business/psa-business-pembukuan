@@ -296,10 +296,15 @@ export function useTransactionEntryForm({
   const categories = CATEGORIES_BY_KIND[kind];
   const activeCategoryObj = categories.find((c) => c.name === category) || categories[0];
 
+  // Pembayaran bon barang: stok sudah dipotong saat piutang dicatat.
+  const paysGoodsDebt = Boolean(
+    editTx?.debtId && state.debts.some((d) => d.id === editTx.debtId && d.inventoryItemId)
+  );
   const canLinkStock =
-    (kind === 'masuk' && activeCategoryObj.name === 'Penjualan Retail Perhiasan') ||
-    (kind === 'keluar' &&
-      (Boolean(activeCategoryObj.isStockPurchase) || Boolean(activeCategoryObj.isReturn)));
+    !paysGoodsDebt &&
+    ((kind === 'masuk' && activeCategoryObj.name === 'Penjualan Retail Perhiasan') ||
+      (kind === 'keluar' &&
+        (Boolean(activeCategoryObj.isStockPurchase) || Boolean(activeCategoryObj.isReturn))));
 
   const linkedInventoryItem = useMemo(
     () => (inventoryItemId ? state.inventory.find((i) => i.id === inventoryItemId) : undefined),
