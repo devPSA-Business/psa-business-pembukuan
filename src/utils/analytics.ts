@@ -155,6 +155,8 @@ export function getMonthlySummary(state: BookkeepingState, monthKey: string): Mo
   const expenseMap = new Map<string, number>();
   const incomeMap = new Map<string, number>();
 
+  const goodsDebts = new Map(state.debts.filter((d) => d.inventoryItemId && d.quantity).map((d) => [d.id, d]));
+
   for (const tx of state.transactions) {
     if (tx.voided) continue;
     if (monthKeyOf(tx.date) !== monthKey) continue;
@@ -163,7 +165,13 @@ export function getMonthlySummary(state: BookkeepingState, monthKey: string): Mo
     if (tx.kind === 'masuk') {
       incomeTotal += tx.amount;
       incomeMap.set(tx.category, (incomeMap.get(tx.category) || 0) + tx.amount);
-      if (tx.category.toLowerCase().includes('jasa')) {
+      // Pembayaran bon barang adalah penjualan; modalnya diakui sebanding uang yang diterima.
+      const goods = tx.debtId ? goodsDebts.get(tx.debtId) : undefined;
+      if (goods) {
+        retailIncome += tx.amount;
+        linkedSalesIncome += tx.amount;
+        cogsTotal += Math.round(((goods.unitCost ?? 0) * goods.quantity! * tx.amount) / goods.totalAmount);
+      } else if (tx.category.toLowerCase().includes('jasa')) {
         serviceIncome += tx.amount;
       } else if (tx.category.toLowerCase().includes('penjualan')) {
         retailIncome += tx.amount;

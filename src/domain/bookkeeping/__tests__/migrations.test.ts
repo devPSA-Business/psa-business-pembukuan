@@ -126,7 +126,7 @@ describe('schema validation & migrations', () => {
     expect(resB.ok).toBe(true);
     if (resA.ok && resB.ok) {
       expect(resA.migratedFrom).toBe(3);
-      expect(resA.data.schemaVersion).toBe(5);
+      expect(resA.data.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
       expect(resA.data.state.inventory[0].openingStock).toBe(12);
       expect(resA.data.state.stockMovements).toEqual([]);
       expect(resA.data.state.closedMonths[0].status).toBe('closed');

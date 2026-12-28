@@ -64,6 +64,7 @@ export const transactionSchema = z
     quantity: finitePositive.optional(),
     unitCost: finiteNonNegative.optional(),
     isReturn: z.boolean().optional(),
+  affectsCost: z.boolean().optional(),
     voided: z.boolean().optional(),
     voidReason: z.string().optional(),
     voidedAt: z.string().optional(),
@@ -113,6 +114,9 @@ export const debtItemSchema = z.object({
   reference: z.string().optional(),
   note: z.string().optional(),
   payments: z.array(debtPaymentSchema),
+  inventoryItemId: z.string().optional(),
+  quantity: finitePositive.optional(),
+  unitCost: finiteNonNegative.optional(),
   status: z.enum(['aktif', 'dibatalkan', 'diarsipkan']).optional(),
   cancelledAt: z.string().optional(),
   cancelReason: z.string().optional(),
@@ -131,6 +135,8 @@ export const inventoryItemSchema = z.object({
   unit: z.string().min(1),
   minStock: finiteNonNegative,
   costPrice: finiteNonNegative,
+  baseCost: finiteNonNegative.optional(),
+  costSetAt: optionalIso,
   sellPrice: finiteNonNegative.optional(),
   lastMovedDate: dateSchema,
   note: z.string().optional(),
@@ -535,6 +541,10 @@ export function parseAndMigrateBookkeepingData(raw: unknown): ParseMigrationResu
     // v4 -> v5: hanya menambah daftar emas kosong (sudah diisi default skema).
     if (detectedVersion < 5) {
       warnings.push('Data diperbarui otomatis ke format v5 (Buyback Emas).');
+    }
+    // v5 -> v6: hanya kolom opsional baru; angka lama tidak diubah.
+    if (detectedVersion < 6) {
+      warnings.push('Data diperbarui otomatis ke format v6 (modal rata-rata & penjualan bon).');
     }
   }
 

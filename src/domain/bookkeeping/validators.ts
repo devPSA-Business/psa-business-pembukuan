@@ -137,6 +137,9 @@ export interface AddDebtInput {
   note?: string;
   initialPayment?: number;
   initialAccountId?: string;
+  /** Hanya piutang: barang yang dibawa pelanggan. */
+  inventoryItemId?: string;
+  quantity?: number;
 }
 
 export function validateDebtInput(input: AddDebtInput, state: BookkeepingState): ValidationResult {
@@ -151,6 +154,18 @@ export function validateDebtInput(input: AddDebtInput, state: BookkeepingState):
   }
   if (!isValidCalendarDate(input.createdDate) || !isValidCalendarDate(input.dueDate)) {
     return { ok: false, error: 'Tanggal pencatatan atau jatuh tempo tidak valid.' };
+  }
+  if (input.inventoryItemId) {
+    const item = state.inventory.find((i) => i.id === input.inventoryItemId);
+    if (input.direction !== 'piutang' || !item || !isActiveRecord(item)) {
+      return { ok: false, error: 'Barang yang dipilih tidak tersedia untuk tagihan ini.' };
+    }
+    if (!input.quantity || !Number.isInteger(input.quantity) || input.quantity <= 0) {
+      return { ok: false, error: 'Jumlah barang harus bilangan bulat lebih dari 0.' };
+    }
+    if (isMonthLocked(state, input.createdDate)) {
+      return { ok: false, error: 'Bulan tanggal ini sudah dikunci. Buka kunci di menu Laporan terlebih dahulu.' };
+    }
   }
   if (input.initialPayment !== undefined && input.initialPayment > 0) {
     if (!Number.isFinite(input.initialPayment) || input.initialPayment > input.totalAmount) {
