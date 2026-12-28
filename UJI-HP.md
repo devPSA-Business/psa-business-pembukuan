@@ -74,3 +74,12 @@ Sebelum membuka versi ini di data asli: cadangkan kedua HP ke luar HP.
 4. Tagihan > Catat Piutang: pilih barang, jumlah 2. Stok berkurang 2.
 5. Batalkan piutang itu (belum dibayar): stok kembali 2.
 6. Buat piutang berbarang lagi, bayar sebagian. Laporan menghitungnya sebagai penjualan, bukan pendapatan lain.
+
+## Perbaikan susulan: nominal, tanggal, Penyesuaian Kas
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Catat > Penjualan: pilih barang A, lalu ganti ke barang B | Nominal mengikuti harga B |
+| Tagihan > Catat Piutang: pilih barang, jumlah 5, hapus, ketik 3 | Total dan keterangan mengikuti 3 |
+| Catat: ketik tanggal tahun 2062, Simpan | Ditolak dengan pesan tanggal |
+| Laporan > Cocokkan Kas dengan selisih, setujui penyesuaian | Saldo berubah; Uang Masuk/Keluar dan Selisih Kas tidak; tampil baris Penyesuaian Kas |
