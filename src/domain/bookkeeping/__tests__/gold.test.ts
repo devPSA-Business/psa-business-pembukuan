@@ -114,6 +114,8 @@ describe('buyback emas', () => {
       voided: true,
       deviceId: 'dev_phone_b',
     });
+    const syncedItemVoid = mergeBackups(start, itemVoid.state).mergedState.goldItems.find((item) => item.id === itemId);
+    expect(syncedItemVoid).toMatchObject({ voided: true, deviceId: 'dev_phone_b' });
 
     const sold = run(start, sellAction([itemId]));
     const saleId = sold.goldSales[0].id;
@@ -128,6 +130,8 @@ describe('buyback emas', () => {
       voided: true,
       deviceId: 'dev_phone_b',
     });
+    const syncedSaleVoid = mergeBackups(sold, saleVoid.state).mergedState.goldSales.find((sale) => sale.id === saleId);
+    expect(syncedSaleVoid).toMatchObject({ voided: true, deviceId: 'dev_phone_b' });
   });
 
   it('status batal menang saat digabung', () => {

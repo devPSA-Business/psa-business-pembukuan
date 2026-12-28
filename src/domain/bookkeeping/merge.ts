@@ -333,7 +333,7 @@ function mergeGoldRecords<T extends GoldItem | GoldSale>(local: T[], incoming: T
       map.set(inc.id, inc);
       added.push(inc);
     } else if (inc.voided && !cur.voided) {
-      map.set(inc.id, { ...cur, voided: true, voidedAt: inc.voidedAt, updatedAt: inc.updatedAt });
+      map.set(inc.id, { ...cur, voided: true, voidedAt: inc.voidedAt, updatedAt: inc.updatedAt, deviceId: inc.deviceId });
       summary.syncedVoids++;
     }
   }
