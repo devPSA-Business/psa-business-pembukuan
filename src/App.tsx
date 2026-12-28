@@ -116,7 +116,7 @@ const NAV: Record<RealTab, NavItem> = {
     id: 'lainnya',
     label: 'Menu',
     icon: LayoutGrid,
-    subtitle: 'Tagihan, laporan, kontak, kas, peralatan, dan pengaturan',
+    subtitle: 'Tagihan, Beli Emas, laporan, kontak, kas, peralatan, dan pengaturan',
   },
 };
 
@@ -316,6 +316,7 @@ function AppShell() {
           <button
             type="button"
             onClick={() => navigate('catat')}
+            title="Catat Transaksi (tombol N)"
             className={`flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 py-2.5 text-sm font-semibold text-white transition-colors ${
               activeTab === 'catat'
                 ? 'bg-[#0B473B] ring-2 ring-[#0F5C4D]/25'
@@ -570,6 +571,11 @@ function AppShell() {
                 {id === 'beranda' && needsBackup && (
                   <span className="absolute right-2.5 top-0.5 h-2 w-2 rounded-full bg-warning">
                     <span className="sr-only">Cadangan perlu dibuat</span>
+                  </span>
+                )}
+                {id === 'stok' && derived.lowStockCount > 0 && (
+                  <span className="absolute right-2.5 top-0.5 h-2 w-2 rounded-full bg-warning">
+                    <span className="sr-only">Ada stok menipis</span>
                   </span>
                 )}
                 {count > 0 && (
