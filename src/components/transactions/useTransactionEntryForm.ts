@@ -7,7 +7,8 @@ import {
   searchCategoryPaths,
 } from '../../data/categories';
 import { useBookkeeping } from '../../context/BookkeepingContext';
-import { QuickEntryPreset, Transaction, TransactionKind } from '../../types/bookkeeping';
+import {
+  InventoryItem, QuickEntryPreset, Transaction, TransactionKind } from '../../types/bookkeeping';
 import {
   formatInputDigits,
   formatRp,
@@ -341,43 +342,43 @@ export function useTransactionEntryForm({
     [kind]
   );
 
-  // Jumlah sah terakhir: kolom jumlah bisa kosong sesaat ketika sedang diketik ulang.
-  const lastQtyRef = useRef(Math.max(1, Number(quantityInput) || 1));
-  const handleQuantityChange = (next: string) => {
-    setQuantityInput(next);
-    const nextQty = Number(next);
-    if (!Number.isInteger(nextQty) || nextQty <= 0) return;
+  const unitPriceOf = (item: InventoryItem) =>
+    kind === 'masuk' || activeCategoryObj.isReturn ? item.sellPrice || item.costPrice : item.costPrice;
+
+  // Dasar saran terakhir. Disinkronkan lewat efek agar draf, urungkan, dan koreksi ikut tercakup;
+  // nilai lama dipertahankan saat kolom jumlah kosong sesaat atau barang dilepas.
+  const lastQtyRef = useRef(1);
+  const lastPriceRef = useRef(0);
+  useEffect(() => {
+    const qty = Number(quantityInput);
+    if (Number.isInteger(qty) && qty > 0) lastQtyRef.current = qty;
     const item = state.inventory.find((i) => i.id === inventoryItemId);
-    if (item) {
-      const unitPrice =
-        kind === 'masuk' || activeCategoryObj.isReturn ? item.sellPrice || item.costPrice : item.costPrice;
-      const suggested = suggestAmount(parseNumericInput(amountInput), unitPrice, lastQtyRef.current, nextQty);
-      if (suggested !== null) setAmountInput(formatInputDigits(String(suggested)));
-    }
-    lastQtyRef.current = nextQty;
+    if (item) lastPriceRef.current = unitPriceOf(item);
+  }, [quantityInput, inventoryItemId, kind, activeCategoryObj.isReturn, state.inventory]);
+
+  const applySuggestion = (item: InventoryItem, qty: number) => {
+    const suggested = suggestAmount(
+      parseNumericInput(amountInput),
+      lastPriceRef.current,
+      lastQtyRef.current,
+      unitPriceOf(item),
+      qty
+    );
+    if (suggested !== null) setAmountInput(suggested > 0 ? formatInputDigits(String(suggested)) : '');
   };
 
-  const handleInventoryPick = useCallback(
-    (nextItemId: string) => {
-      setInventoryItemId(nextItemId);
-      setError('');
-      if (!nextItemId) return;
-      const item = state.inventory.find((i) => i.id === nextItemId && isActiveRecord(i));
-      if (!item) return;
-      const qty = Math.max(1, Number(quantityInput) || 1);
-      lastQtyRef.current = qty;
-      if (!amountInput.trim()) {
-        const unitPrice =
-          kind === 'masuk' || activeCategoryObj.isReturn
-            ? item.sellPrice || item.costPrice
-            : item.costPrice;
-        if (unitPrice > 0) {
-          setAmountInput(formatInputDigits(String(unitPrice * qty)));
-        }
-      }
-    },
-    [state.inventory, quantityInput, amountInput, kind, activeCategoryObj.isReturn]
-  );
+  const handleQuantityChange = (next: string) => {
+    setQuantityInput(next);
+    const item = state.inventory.find((i) => i.id === inventoryItemId);
+    if (item) applySuggestion(item, Number(next));
+  };
+
+  const handleInventoryPick = (nextItemId: string) => {
+    setInventoryItemId(nextItemId);
+    setError('');
+    const item = state.inventory.find((i) => i.id === nextItemId && isActiveRecord(i));
+    if (item) applySuggestion(item, Math.max(1, Number(quantityInput) || 1));
+  };
 
   const handleQuickJump = useCallback(
     (hit: { kind: TransactionKind; category: string; subcategory: string }) => {

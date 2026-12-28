@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { Account, DebtDirection, InventoryItem } from '../../types/bookkeeping';
 import { addDays, formatInputDigits, parseNumericInput, toDateInputValue } from '../../utils/format';
 import { AddDebtInput } from '../../domain/bookkeeping/validators';
+import { suggestAmount } from '../../utils/suggestAmount';
 import { useModalA11y } from '../../hooks/useModalA11y';
 
 interface DebtFormModalProps {
@@ -36,6 +37,9 @@ export function DebtFormModal({
   const [error, setError] = useState('');
   const [itemId, setItemId] = useState('');
   const [qtyInput, setQtyInput] = useState('1');
+  // Dasar saran terakhir; tetap berlaku saat kolom jumlah kosong sesaat.
+  const lastQtyRef = useRef(1);
+  const lastPickRef = useRef<InventoryItem | undefined>(undefined);
 
   useEffect(() => {
     if (!open) return;
@@ -51,6 +55,8 @@ export function DebtFormModal({
     setError('');
     setItemId('');
     setQtyInput('1');
+    lastQtyRef.current = 1;
+    lastPickRef.current = undefined;
   }, [open, initialDirection, accounts]);
   const modalRef = useModalA11y(open, onClose);
 
@@ -59,18 +65,21 @@ export function DebtFormModal({
 
   // Total dan keterangan diisi otomatis hanya selama belum diketik sendiri.
   const autoFill = (nextId: string, nextQty: string) => {
-    const prev = items.find((i) => i.id === itemId);
+    const prev = lastPickRef.current;
     const next = items.find((i) => i.id === nextId);
-    const prevQty = Number(qtyInput) || 1;
     const qty = Number(nextQty);
-    const prevTitle = prev ? `${prevQty} × ${prev.name}` : '';
-    const prevTotal = (prev?.sellPrice ?? 0) * prevQty;
     if (next && Number.isInteger(qty) && qty > 0) {
-      if (!title || title === prevTitle) setTitle(`${qty} × ${next.name}`);
-      const total = parseNumericInput(totalInput);
-      if (next.sellPrice && (total === 0 || total === prevTotal)) {
-        setTotalInput(formatInputDigits(String(next.sellPrice * qty)));
-      }
+      if (!title || (prev && title === `${lastQtyRef.current} × ${prev.name}`)) setTitle(`${qty} × ${next.name}`);
+      const total = suggestAmount(
+        parseNumericInput(totalInput),
+        prev?.sellPrice ?? 0,
+        lastQtyRef.current,
+        next.sellPrice ?? 0,
+        qty
+      );
+      if (total !== null) setTotalInput(total > 0 ? formatInputDigits(String(total)) : '');
+      lastQtyRef.current = qty;
+      lastPickRef.current = next;
     }
     setItemId(nextId);
     setQtyInput(nextQty);
