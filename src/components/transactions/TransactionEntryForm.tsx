@@ -387,25 +387,7 @@ export function TransactionEntryForm({
         </p>
       </div>
 
-      {/* 6. Akun & tanggal */}
-      <div className="space-y-4 border-t border-line pt-4">
-        {accountPicker(
-          form.accountId,
-          form.setAccountId,
-          `${idPrefix}-account`,
-          form.kind === 'transfer'
-            ? 'Dari kas / rekening'
-            : form.kind === 'masuk' || form.kind === 'modal'
-              ? 'Masuk ke'
-              : 'Diambil dari'
-        )}
-        <p className="-mt-2 text-xs text-ink-muted">
-          Saldo tercatat: <span className="num-tabular">{formatRp(form.effectiveBalance)}</span>
-        </p>
-
-        {form.kind === 'transfer' &&
-          accountPicker(form.toAccountId, form.setToAccountId, `${idPrefix}-to-account`, 'Ke kas / rekening tujuan', form.accountId)}
-
+      {/* Barang: sebelum akun agar terlihat tanpa menggulir jauh. */}
           {form.canLinkStock && form.inventoryItems.length > 0 && (
             <div className="rounded-lg border border-[#D9E6E2] bg-[#FAF9F6] p-3">
               <div className="grid gap-3 sm:grid-cols-3">
@@ -477,6 +459,25 @@ export function TransactionEntryForm({
             </div>
           )}
 
+      {/* 6. Akun & tanggal */}
+      <div className="space-y-4 border-t border-line pt-4">
+        {accountPicker(
+          form.accountId,
+          form.setAccountId,
+          `${idPrefix}-account`,
+          form.kind === 'transfer'
+            ? 'Dari kas / rekening'
+            : form.kind === 'masuk' || form.kind === 'modal'
+              ? 'Masuk ke'
+              : 'Diambil dari'
+        )}
+        <p className="-mt-2 text-xs text-ink-muted">
+          Saldo tercatat: <span className="num-tabular">{formatRp(form.effectiveBalance)}</span>
+        </p>
+
+        {form.kind === 'transfer' &&
+          accountPicker(form.toAccountId, form.setToAccountId, `${idPrefix}-to-account`, 'Ke kas / rekening tujuan', form.accountId)}
+
         <div>
           <label htmlFor={`${idPrefix}-date`} className="block text-xs font-medium text-ink-muted">
             Tanggal
@@ -484,7 +485,6 @@ export function TransactionEntryForm({
           <input
             id={`${idPrefix}-date`}
             type="date"
-            max={toDateInputValue()}
             value={form.date}
             onChange={(e) => {
               form.setDate(e.target.value);
@@ -601,7 +601,7 @@ export function TransactionEntryForm({
             {form.error}
           </p>
         )}
-        <p className="mb-2 truncate text-xs text-ink-muted">
+        <p className="mb-2 line-clamp-2 text-xs text-ink-muted">
           Tersimpan di:{' '}
           <strong className="font-semibold text-ink">
             {KIND_LABELS[form.kind]} → {form.activeCategoryObj.name}
