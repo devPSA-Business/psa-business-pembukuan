@@ -112,3 +112,13 @@ describe('v5 ke v6', () => {
     expect(again.ok && again.data.state).toMatchObject(JSON.parse(JSON.stringify(s)));
   });
 });
+
+describe('hapus barang berbon', () => {
+  it('ditolak selama piutang berlaku, boleh setelah batal tanpa pembayaran', () => {
+    const s = bon(base());
+    const remove: BookkeepingAction = { type: 'inventory/delete', id: item(s).id };
+    expect(applyBookkeepingAction(s, remove).feedback.ok).toBe(false);
+    const cancelled = run(s, { type: 'debt/cancel', id: s.debts[0].id });
+    expect(applyBookkeepingAction(cancelled, remove).feedback.ok).toBe(true);
+  });
+});

@@ -909,7 +909,7 @@ export function applyBookkeepingAction(
             ok: false,
             tone: 'warning',
             message:
-              'Tidak dapat dihapus karena masih digunakan oleh transaksi aktif. Batalkan (void) transaksi terkait terlebih dahulu jika benar-benar ingin menghapus item ini.',
+              'Tidak dapat dihapus karena masih dipakai transaksi atau piutang berbarang. Batalkan yang terkait terlebih dahulu jika benar-benar ingin menghapus item ini.',
           },
         };
       }

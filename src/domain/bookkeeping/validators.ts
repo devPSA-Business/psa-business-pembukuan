@@ -362,5 +362,14 @@ export function hasLinkedTransactionsForDebt(debtId: string, state: BookkeepingS
 }
 
 export function hasActiveTransactionsForInventory(itemId: string, state: BookkeepingState): boolean {
-  return state.transactions.some((t) => !t.voided && t.inventoryItemId === itemId);
+  return (
+    state.transactions.some((t) => !t.voided && t.inventoryItemId === itemId) ||
+    // Bon barang: selama piutangnya berlaku atau sudah dibayar, stoknya bisa berubah lagi.
+    state.debts.some(
+      (d) =>
+        d.inventoryItemId === itemId &&
+        !d.deletedAt &&
+        (d.status !== 'dibatalkan' || d.payments.some((p) => !p.voided))
+    )
+  );
 }
