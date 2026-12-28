@@ -221,17 +221,10 @@ export function ContactsSection({ addTrigger, onOpenDebts }: ContactsSectionProp
                             type="button"
                             onClick={() => openEdit(contact)}
                             aria-label={`Edit ${contact.name}`}
-                            className="rounded-md p-1.5 text-[#5A6169] hover:bg-[#F0EFE9]"
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-line-strong px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface-muted"
                           >
                             <Pencil className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setDeleteTarget(contact)}
-                            aria-label={`Hapus ${contact.name}`}
-                            className="rounded-md p-1.5 text-[#5A6169] hover:bg-[#FEF2F2] hover:text-[#B42318]"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            Edit
                           </button>
                         </div>
                       </td>
@@ -328,6 +321,16 @@ export function ContactsSection({ addTrigger, onOpenDebts }: ContactsSectionProp
                 />
               </div>
               <div className="flex justify-end gap-3 pt-2">
+                {editItem && (
+                  <button
+                    type="button"
+                    onClick={() => setDeleteTarget(editItem)}
+                    className="mr-auto inline-flex items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-negative hover:bg-canvas"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    Hapus
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
@@ -356,6 +359,7 @@ export function ContactsSection({ addTrigger, onOpenDebts }: ContactsSectionProp
         onConfirm={() => {
           if (deleteTarget) deleteContact(deleteTarget.id);
           setDeleteTarget(null);
+          setShowModal(false);
         }}
         onCancel={() => setDeleteTarget(null)}
       />

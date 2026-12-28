@@ -149,17 +149,10 @@ export function FixedAssetsSection({ addTrigger }: FixedAssetsSectionProps) {
                           type="button"
                           onClick={() => openEdit(asset)}
                           aria-label={`Edit ${asset.name}`}
-                          className="rounded-md p-1.5 text-[#5A6169] hover:bg-[#F0EFE9]"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-line-strong px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface-muted"
                         >
                           <Pencil className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDeleteTarget(asset)}
-                          aria-label={`Hapus ${asset.name}`}
-                          className="rounded-md p-1.5 text-[#5A6169] hover:bg-[#FEF2F2] hover:text-[#B42318]"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
+                            Edit
                         </button>
                       </div>
                     </td>
@@ -267,6 +260,16 @@ export function FixedAssetsSection({ addTrigger }: FixedAssetsSectionProps) {
                 />
               </label>
               <div className="flex justify-end gap-3 pt-2">
+                {editAsset && (
+                  <button
+                    type="button"
+                    onClick={() => setDeleteTarget(editAsset)}
+                    className="mr-auto inline-flex items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-negative hover:bg-canvas"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    Hapus
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
@@ -295,6 +298,7 @@ export function FixedAssetsSection({ addTrigger }: FixedAssetsSectionProps) {
         onConfirm={() => {
           if (deleteTarget) deleteFixedAsset(deleteTarget.id);
           setDeleteTarget(null);
+          setShowModal(false);
         }}
         onCancel={() => setDeleteTarget(null)}
       />
