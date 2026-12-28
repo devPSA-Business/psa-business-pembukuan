@@ -46,10 +46,20 @@ Selama A, catat juga bila ada tombol tertutup keyboard atau navigasi bawah, atau
 
 | Langkah | Hasil yang diharapkan |
 |---|---|
-| Riwayat, pilih **Hari Ini**, ketuk **CSV Hari Ini** | File hanya berisi catatan hari ini |
+| Riwayat, pilih **Hari ini**, ketuk **CSV** | File hanya berisi catatan hari ini |
 | Catat, isi nominal, ketuk **Kosongkan isian**, lalu **Urungkan** | Isian kembali |
 | Beli Emas, tab **Disimpan**, centang satu barang | Muncul tombol **Lanjut Jual** tanpa perlu menggulir |
 | Tagihan, **Bayar / Cicil**, ketuk **Setengah** | Tampil sisa setelah bayar |
 | Laporan, **Cocokkan Kas** dengan selisih | Ada dialog berisi angka sebelum saldo disesuaikan |
 | Pelanggan & Pemasok, ketuk nomor atau **WhatsApp** | Aplikasi telepon / WhatsApp terbuka |
 | Stok, ubah jumlah dengan **+** lalu Simpan, ketuk **Riwayat** pada barang itu | Perubahan tampil paling atas; stok awal ditambah semua perubahan sama dengan stok sekarang |
+
+## Uji perapian tampilan (U-01 sampai U-12)
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Buka Beranda dan Tagihan | "Rp" tidak pernah terpisah baris dari angkanya |
+| Buka Catat, ketuk kolom Nominal sampai keyboard muncul | Nominal terlihat dan tombol **Simpan** terjangkau |
+| Buka Beli Emas, ketuk **Harga beli** sampai keyboard muncul | Kolom tidak tertutup bilah Simpan; total ikut berubah |
+| Dari Beranda ketuk Stok, lalu tekan tombol Kembali HP | Stok tanpa panah di atas; HP kembali ke Beranda |
+| Pelanggan & Pemasok, **Edit** > **Hapus** > **Batal** (lakukan juga di Peralatan) | Data tidak terhapus |

@@ -1,21 +1,22 @@
+// Spasi tak-terputus: "Rp" tidak boleh terpisah dari angkanya saat teks pindah baris.
 export function formatRp(value: number): string {
   const abs = Math.round(Math.abs(value));
   const formatted = new Intl.NumberFormat('id-ID').format(abs);
-  return value < 0 ? `-Rp ${formatted}` : `Rp ${formatted}`;
+  return value < 0 ? `-Rp\u00A0${formatted}` : `Rp\u00A0${formatted}`;
 }
 
 export function formatRpCompact(value: number): string {
   const abs = Math.abs(value);
   const sign = value < 0 ? '-' : '';
   if (abs >= 1_000_000_000) {
-    return `${sign}Rp ${(abs / 1_000_000_000).toFixed(1).replace('.', ',')}M`;
+    return `${sign}Rp\u00A0${(abs / 1_000_000_000).toFixed(1).replace('.', ',')}M`;
   }
   if (abs >= 1_000_000) {
     const val = abs / 1_000_000;
-    return `${sign}Rp ${val % 1 === 0 ? val.toFixed(0) : val.toFixed(1).replace('.', ',')}jt`;
+    return `${sign}Rp\u00A0${val % 1 === 0 ? val.toFixed(0) : val.toFixed(1).replace('.', ',')}jt`;
   }
   if (abs >= 1_000) {
-    return `${sign}Rp ${Math.round(abs / 1_000)}rb`;
+    return `${sign}Rp\u00A0${Math.round(abs / 1_000)}rb`;
   }
   return formatRp(value);
 }

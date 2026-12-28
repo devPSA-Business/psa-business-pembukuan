@@ -37,13 +37,13 @@ function Stat({
   hint?: { title: string; description: string };
 }) {
   return (
-    <div className="p-5">
+    <div className="min-w-0 p-3.5 sm:p-5">
       <div className="flex items-center gap-1.5">
-        <span className="text-xs font-medium text-[#5A6169]">{label}</span>
+        <span className="text-xs font-medium text-ink-muted">{label}</span>
         {hint && <InfoHint title={hint.title} description={hint.description} />}
       </div>
-      <p className="num-tabular mt-2 text-xl font-semibold text-[#14171A]">{value}</p>
-      {note && <p className="mt-1 text-xs text-[#5A6169]">{note}</p>}
+      <p className="num-tabular mt-1 break-words text-lg font-semibold text-ink sm:text-xl">{value}</p>
+      {note && <p className="mt-1 text-xs text-ink-muted">{note}</p>}
     </div>
   );
 }
@@ -67,8 +67,8 @@ export function AssetsView({ section, onNavigate }: AssetsViewProps) {
   return (
     <div className="space-y-5">
       {section !== 'kontak' && section !== 'hutang' && (
-        <section className="overflow-hidden rounded-xl border border-[#E4E2DA] bg-white">
-          <div className="grid divide-y divide-[#E4E2DA] sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+        <section className="overflow-hidden rounded-xl border border-line bg-white">
+          <div className={`grid divide-x divide-line ${section === 'akun' ? 'sm:grid-cols-2' : 'grid-cols-2'}`}>
             {section === 'stok' && (
               <>
                 <Stat
@@ -118,11 +118,11 @@ export function AssetsView({ section, onNavigate }: AssetsViewProps) {
       )}
 
       {section !== 'hutang' && (
-        <div className="flex justify-end">
+        <div className="sm:flex sm:justify-end">
           <button
             type="button"
             onClick={handleAdd}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#0F5C4D] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#0B473B]"
+            className="inline-flex w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover sm:w-auto"
           >
             <Plus className="h-4 w-4" />
             {ADD_LABEL[section]}

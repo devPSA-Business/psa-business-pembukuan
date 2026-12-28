@@ -31,30 +31,15 @@ export function RecordView({ preset, onClearPreset, onNavigate, onOpenSettings, 
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-      <div className="space-y-5 rounded-xl border border-[#E4E2DA] bg-white p-5 sm:p-6 lg:col-span-8">
+      <div className="space-y-5 rounded-xl border border-line bg-white p-5 sm:p-6 lg:col-span-8">
         {state.usingSampleData && (
-          <div className="rounded-lg border border-[#F3D19E] bg-[#FEF6E7] px-3.5 py-3 text-xs leading-relaxed text-[#92400E]">
-            <p>
-              Anda mencatat di atas <strong>buku data contoh</strong>. Transaksi asli sebaiknya tidak
-              dicampur karena nanti ditolak oleh <strong>Gabungkan Cadangan</strong>.
-            </p>
-            <button
-              type="button"
-              onClick={onOpenSettings}
-              className="mt-2 font-semibold underline underline-offset-4 hover:text-[#78350F]"
-            >
-              Buka Pengaturan untuk Mulai Buku Kosong
+          <div className="flex items-center justify-between gap-2 rounded-lg border border-warning-line bg-warning-soft px-3 text-xs font-medium text-warning-ink">
+            <span className="whitespace-nowrap">Ini buku data contoh</span>
+            <button type="button" onClick={onOpenSettings} className="whitespace-nowrap font-semibold underline underline-offset-4">
+              Buat buku asli
             </button>
           </div>
         )}
-        <button
-          type="button"
-          onClick={() => onNavigate('tagihan')}
-          className="flex w-full items-center justify-between gap-2 rounded-lg bg-surface-muted px-3 py-2 text-left text-xs font-medium text-ink lg:hidden"
-        >
-          <span>Belum lunas / DP? Catat di Tagihan</span>
-          <ArrowRight className="h-3.5 w-3.5 shrink-0" />
-        </button>
         <TransactionEntryForm
           idPrefix="rec"
           keepDraft
@@ -62,33 +47,43 @@ export function RecordView({ preset, onClearPreset, onNavigate, onOpenSettings, 
           keyboardOpen={keyboardOpen}
           onClearPreset={onClearPreset}
           onOpenStock={() => onNavigate('stok')}
+          afterKind={
+            <button
+              type="button"
+              onClick={() => onNavigate('tagihan')}
+              className="flex w-full items-center justify-between gap-2 rounded-lg bg-surface-muted px-3 text-left text-xs font-medium text-ink lg:hidden"
+            >
+              <span>Belum lunas / DP? Catat di Tagihan</span>
+              <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+            </button>
+          }
         />
       </div>
 
       <aside className="space-y-5 lg:col-span-4">
         <div className="hidden rounded-xl border border-line bg-surface p-5 lg:block">
-          <h2 className="text-sm font-semibold text-[#14171A]">Belum Dibayar / Tempo?</h2>
-          <p className="mt-1 text-xs leading-relaxed text-[#5A6169]">
+          <h2 className="text-sm font-semibold text-ink">Belum Dibayar / Tempo?</h2>
+          <p className="mt-1 text-xs leading-relaxed text-ink-muted">
             Jika transaksi belum lunas atau ada DP pelanggan / tagihan pemasok, catat di tab{' '}
             <strong>Tagihan</strong> agar sisa cicilan terhitung otomatis.
           </p>
           <button
             type="button"
             onClick={() => onNavigate('tagihan')}
-            className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#0F5C4D] hover:underline"
+            className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline"
           >
             Buka Tagihan
             <ArrowRight className="h-3.5 w-3.5" />
           </button>
         </div>
 
-        <div className="rounded-xl border border-[#E4E2DA] bg-white p-5">
-          <div className="flex items-center justify-between border-b border-[#E4E2DA] pb-3">
-            <h2 className="text-sm font-semibold text-[#14171A]">Baru Saja Dicatat</h2>
+        <div className="rounded-xl border border-line bg-white p-5">
+          <div className="flex items-center justify-between border-b border-line pb-3">
+            <h2 className="text-sm font-semibold text-ink">Baru Saja Dicatat</h2>
             <button
               type="button"
               onClick={() => onNavigate('riwayat')}
-              className="text-xs font-semibold text-[#0F5C4D] hover:underline"
+              className="text-xs font-semibold text-accent hover:underline"
             >
               Riwayat
             </button>
@@ -96,23 +91,23 @@ export function RecordView({ preset, onClearPreset, onNavigate, onOpenSettings, 
           {recentEntries.length === 0 ? (
             <p className="py-5 text-xs text-[#5F6772]">Belum ada transaksi.</p>
           ) : (
-            <ul className="divide-y divide-[#F0EFE9]">
+            <ul className="divide-y divide-surface-muted">
               {recentEntries.map((tx) => {
                 const isPos = tx.kind === 'masuk' || tx.kind === 'modal';
                 const isNeu = tx.kind === 'transfer';
                 return (
                   <li key={tx.id} className="flex items-start justify-between gap-3 py-3 last:pb-0">
                     <div className="min-w-0">
-                      <p className="truncate text-xs font-semibold text-[#14171A]">
+                      <p className="truncate text-xs font-semibold text-ink">
                         {tx.subcategory || tx.category}
                       </p>
-                      <p className="mt-0.5 truncate text-xs text-[#5A6169]">
+                      <p className="mt-0.5 truncate text-xs text-ink-muted">
                         {formatDateID(tx.date)} · {accountName(tx.accountId)}
                       </p>
                     </div>
                     <p
                       className={`num-tabular shrink-0 text-xs font-semibold ${
-                        isNeu ? 'text-[#5A6169]' : isPos ? 'text-[#157347]' : 'text-[#14171A]'
+                        isNeu ? 'text-ink-muted' : isPos ? 'text-positive' : 'text-ink'
                       }`}
                     >
                       {isNeu ? '' : isPos ? '+' : '-'}

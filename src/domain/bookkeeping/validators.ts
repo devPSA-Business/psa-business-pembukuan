@@ -99,7 +99,7 @@ export function validateTransactionInput(
         if (otherPaid + input.amount > debt.totalAmount) {
           return {
             ok: false,
-            error: `Nominal melebihi sisa tagihan utang/piutang terkait (maks. Rp ${(debt.totalAmount - otherPaid).toLocaleString('id-ID')}).`,
+            error: `Nominal melebihi sisa tagihan utang/piutang terkait (maks. Rp\u00A0${(debt.totalAmount - otherPaid).toLocaleString('id-ID')}).`,
           };
         }
       }

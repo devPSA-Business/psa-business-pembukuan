@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { ReactNode, useState } from 'react';
 import { AlertCircle, ChevronDown, ChevronUp, Search, X } from 'lucide-react';
 import { KIND_DESCRIPTIONS, KIND_LABELS } from '../../data/categories';
 import { QuickEntryPreset, Transaction, TransactionKind } from '../../types/bookkeeping';
@@ -21,6 +21,8 @@ interface TransactionEntryFormProps {
   onCancel?: () => void;
   onOpenStock?: () => void;
   onSuccess?: () => void;
+  /** Isi tambahan tepat di bawah pilihan Jenis. */
+  afterKind?: ReactNode;
 }
 
 export function TransactionEntryForm({
@@ -35,6 +37,7 @@ export function TransactionEntryForm({
   onCancel,
   onOpenStock,
   onSuccess,
+  afterKind,
 }: TransactionEntryFormProps) {
   const form = useTransactionEntryForm({
     keepDraft,
@@ -55,7 +58,7 @@ export function TransactionEntryForm({
   const otherKindsOpen = showOtherKinds || otherKindActive;
   const accountChips = form.accounts.length <= 4;
   const fieldCls =
-    'w-full rounded-lg border border-[#D3D0C5] bg-white px-3 py-2.5 text-sm text-[#14171A]';
+    'w-full rounded-lg border border-line-strong bg-white px-3 py-2.5 text-sm text-ink';
   const quantityValue = Number(form.quantityInput);
   const stockShortfall =
     form.kind === 'masuk' &&
@@ -74,7 +77,7 @@ export function TransactionEntryForm({
     const list = form.accounts.filter((a) => a.id !== exclude);
     return (
       <div>
-        <p id={`${id}-label`} className="text-xs font-medium text-[#5A6169]">
+        <p id={`${id}-label`} className="text-xs font-medium text-ink-muted">
           {label}
         </p>
         {accountChips ? (
@@ -90,8 +93,8 @@ export function TransactionEntryForm({
                   onClick={() => onChange(acc.id)}
                   className={`whitespace-nowrap rounded-lg border px-3.5 py-2.5 text-sm font-medium transition-colors ${
                     on
-                      ? 'border-[#0F5C4D] bg-[#EDF5F3] text-[#0F5C4D]'
-                      : 'border-[#D3D0C5] bg-white text-[#14171A] hover:border-[#0F5C4D]'
+                      ? 'border-accent bg-[#EDF5F3] text-accent'
+                      : 'border-line-strong bg-white text-ink hover:border-accent'
                   }`}
                 >
                   {acc.name}
@@ -128,7 +131,7 @@ export function TransactionEntryForm({
 
       {/* 1. Jenis: dua tombol besar, jenis lain tersembunyi */}
       <div>
-        <p className="text-xs font-semibold text-[#14171A]">Jenis</p>
+        <p className="text-xs font-semibold text-ink">Jenis</p>
         <div className="mt-1.5 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Jenis transaksi">
           {MAIN_KINDS.map((k) => {
             const on = form.kind === k;
@@ -144,9 +147,9 @@ export function TransactionEntryForm({
                 className={`rounded-xl border-2 px-4 py-3 text-base font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
                   on
                     ? k === 'masuk'
-                      ? 'border-[#157347] bg-[#EAF6EF] text-[#157347]'
-                      : 'border-[#14171A] bg-[#F0EFE9] text-[#14171A]'
-                    : 'border-[#E4E2DA] bg-white text-[#5A6169] hover:border-[#D3D0C5]'
+                      ? 'border-positive bg-[#EAF6EF] text-positive'
+                      : 'border-ink bg-surface-muted text-ink'
+                    : 'border-line bg-white text-ink-muted hover:border-line-strong'
                 }`}
               >
                 {KIND_LABELS[k]}
@@ -164,7 +167,7 @@ export function TransactionEntryForm({
         >
           {otherKindActive
             ? 'Jenis lain sedang dipakai. Pilih Uang Masuk / Uang Keluar untuk menutup.'
-            : 'Jenis lain: pindah saldo, modal, ambil pribadi'}
+            : 'Jenis lain'}
           {!otherKindActive &&
             (otherKindsOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />)}
         </button>
@@ -183,8 +186,8 @@ export function TransactionEntryForm({
                   onClick={() => form.handleKindChange(k)}
                   className={`rounded-lg border px-2 py-2.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
                     on
-                      ? 'border-[#0F5C4D] bg-[#EDF5F3] text-[#0F5C4D]'
-                      : 'border-[#D3D0C5] bg-white text-[#14171A] hover:border-[#0F5C4D]'
+                      ? 'border-accent bg-[#EDF5F3] text-accent'
+                      : 'border-line-strong bg-white text-ink hover:border-accent'
                   }`}
                 >
                   {KIND_LABELS[k]}
@@ -193,27 +196,29 @@ export function TransactionEntryForm({
             })}
           </div>
         )}
-        <p className="mt-2 text-xs text-[#5A6169]">{KIND_DESCRIPTIONS[form.kind]}</p>
+        <p className="mt-2 text-xs text-ink-muted">{KIND_DESCRIPTIONS[form.kind]}</p>
       </div>
+
+      {afterKind}
 
       {/* 2. Nominal: satu-satunya isian wajib, ditaruh di atas */}
       <div>
         <div className="flex items-center justify-between gap-3">
-          <label htmlFor={`${idPrefix}-amount`} className="text-xs font-semibold text-[#14171A]">
+          <label htmlFor={`${idPrefix}-amount`} className="text-xs font-semibold text-ink">
             Nominal
           </label>
           {keepDraft && form.hasDraft && (
             <button
               type="button"
               onClick={form.clearForm}
-              className="text-xs font-semibold text-[#0F5C4D] underline underline-offset-2"
+              className="text-xs font-semibold text-accent underline underline-offset-2"
             >
               Kosongkan isian
             </button>
           )}
         </div>
-        <div className="mt-1.5 flex items-center rounded-xl border-2 border-[#D3D0C5] bg-white px-4 focus-within:border-[#0F5C4D] focus-within:ring-2 focus-within:ring-[#0F5C4D]/15">
-          <span className="num-tabular text-lg font-medium text-[#5A6169]">Rp</span>
+        <div className="mt-1.5 flex items-center rounded-xl border-2 border-line-strong bg-white px-4 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/15">
+          <span className="num-tabular text-lg font-medium text-ink-muted">Rp</span>
           <input
             id={`${idPrefix}-amount`}
             type="text"
@@ -226,7 +231,7 @@ export function TransactionEntryForm({
               form.clearPresetNotice();
               form.setError('');
             }}
-            className={`num-tabular w-full border-0 bg-transparent px-3 font-bold text-[#14171A] outline-none placeholder:text-[#6B7280] ${
+            className={`num-tabular w-full border-0 bg-transparent px-3 font-bold text-ink outline-none placeholder:text-[#6B7280] ${
               compact ? 'py-2.5 text-2xl' : 'py-3.5 text-3xl'
             }`}
           />
@@ -241,7 +246,7 @@ export function TransactionEntryForm({
       {/* 3. Sering dipakai (dari catatan sendiri) */}
       {form.favorites.length > 0 && (
         <div>
-          <p className="text-xs font-semibold text-[#14171A]">Sering dipakai</p>
+          <p className="text-xs font-semibold text-ink">Sering dipakai</p>
           <div className="mt-1.5 flex flex-wrap gap-2">
             {form.favorites.map((fav) => {
               const on = form.category === fav.category && form.subcategory === fav.subcategory;
@@ -253,8 +258,8 @@ export function TransactionEntryForm({
                   aria-pressed={on}
                   className={`whitespace-nowrap rounded-full border px-3.5 py-2 text-sm font-medium transition-colors ${
                     on
-                      ? 'border-[#0F5C4D] bg-[#0F5C4D] text-white'
-                      : 'border-[#D3D0C5] bg-white text-[#14171A] hover:border-[#0F5C4D] hover:text-[#0F5C4D]'
+                      ? 'border-accent bg-accent text-white'
+                      : 'border-line-strong bg-white text-ink hover:border-accent hover:text-accent'
                   }`}
                 >
                   {fav.subcategory}
@@ -275,14 +280,14 @@ export function TransactionEntryForm({
             placeholder="Cari: rhodium, kotak, listrik…"
             value={form.finderQuery}
             onChange={(e) => form.setFinderQuery(e.target.value)}
-            className="w-full rounded-lg border border-[#D3D0C5] bg-[#FAF9F6] py-2.5 pl-9 pr-12 text-sm text-[#14171A] placeholder:text-[#6B7280] focus:bg-white"
+            className="w-full rounded-lg border border-line-strong bg-[#FAF9F6] py-2.5 pl-9 pr-12 text-sm text-ink placeholder:text-[#6B7280] focus:bg-white"
           />
           {form.finderQuery && (
             <button
               type="button"
               onClick={() => form.setFinderQuery('')}
               aria-label="Hapus pencarian"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-[#5F6772] hover:text-[#14171A]"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-[#5F6772] hover:text-ink"
             >
               <X className="h-4 w-4" />
             </button>
@@ -290,7 +295,7 @@ export function TransactionEntryForm({
         </div>
 
         {form.finderHits.length > 0 && (
-          <ul className="mt-1.5 divide-y divide-[#F0EFE9] overflow-hidden rounded-lg border border-[#E4E2DA] bg-white shadow-sm">
+          <ul className="mt-1.5 divide-y divide-surface-muted overflow-hidden rounded-lg border border-line bg-white shadow-sm">
             {form.finderHits.map((hit) => (
               <li key={`${hit.kind}-${hit.category}-${hit.subcategory}`}>
                 <button
@@ -298,8 +303,8 @@ export function TransactionEntryForm({
                   onClick={() => form.handleQuickJump(hit)}
                   className="flex w-full items-center justify-between gap-3 px-3.5 py-3 text-left text-sm transition-colors hover:bg-[#EDF5F3]"
                 >
-                  <span className="font-semibold text-[#14171A]">{hit.subcategory}</span>
-                  <span className="shrink-0 text-xs text-[#5A6169]">
+                  <span className="font-semibold text-ink">{hit.subcategory}</span>
+                  <span className="shrink-0 text-xs text-ink-muted">
                     {KIND_LABELS[hit.kind]} · {hit.category}
                   </span>
                 </button>
@@ -311,7 +316,7 @@ export function TransactionEntryForm({
 
       {/* 5. Kategori & sub-kategori: pilihan ringkas */}
       <div>
-        <p className="text-xs font-semibold text-[#14171A]">Kategori</p>
+        <p className="text-xs font-semibold text-ink">Kategori</p>
         <div className="mt-1.5 flex flex-wrap gap-2">
           {form.categories.map((cat) => {
             const activeCat = form.activeCategoryObj.name === cat.name;
@@ -323,8 +328,8 @@ export function TransactionEntryForm({
                 aria-pressed={activeCat}
                 className={`rounded-lg border px-3 py-2 text-left text-sm font-medium leading-snug transition-colors ${
                   activeCat
-                    ? 'border-[#0F5C4D] bg-[#EDF5F3] text-[#0F5C4D]'
-                    : 'border-[#E4E2DA] bg-white text-[#14171A] hover:border-[#D3D0C5] hover:bg-[#FAF9F6]'
+                    ? 'border-accent bg-[#EDF5F3] text-accent'
+                    : 'border-line bg-white text-ink hover:border-line-strong hover:bg-[#FAF9F6]'
                 }`}
               >
                 {cat.name}
@@ -333,10 +338,10 @@ export function TransactionEntryForm({
           })}
         </div>
 
-        <p className="mt-3 text-xs font-semibold text-[#14171A]">
+        <p className="mt-3 text-xs font-semibold text-ink">
           Sub-kategori
           {!form.subcategory && !editTx && (
-            <span className="font-medium text-[#92400E]"> (pilih salah satu)</span>
+            <span className="font-medium text-warning-ink"> (pilih salah satu)</span>
           )}
         </p>
         <div className="mt-1.5 flex flex-wrap gap-2">
@@ -353,8 +358,8 @@ export function TransactionEntryForm({
                 aria-pressed={activeSub}
                 className={`whitespace-nowrap rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
                   activeSub
-                    ? 'border-[#0F5C4D] bg-[#0F5C4D] text-white'
-                    : 'border-[#D3D0C5] bg-white text-[#14171A] hover:border-[#0F5C4D] hover:text-[#0F5C4D]'
+                    ? 'border-accent bg-accent text-white'
+                    : 'border-line-strong bg-white text-ink hover:border-accent hover:text-accent'
                 }`}
               >
                 {sub}
@@ -362,7 +367,7 @@ export function TransactionEntryForm({
             );
           })}
         </div>
-        <p className="mt-2 text-xs leading-relaxed text-[#5A6169]">
+        <p className="mt-2 text-xs leading-relaxed text-ink-muted">
           {form.activeCategoryObj.hint}
           {form.activeCategoryObj.isStockPurchase && (
             <span className="font-medium text-ink">
@@ -374,7 +379,7 @@ export function TransactionEntryForm({
               <button
                 type="button"
                 onClick={onOpenStock}
-                className="btn-inline ml-1 font-semibold text-[#0F5C4D] underline underline-offset-2"
+                className="btn-inline ml-1 font-semibold text-accent underline underline-offset-2"
               >
                 Buka menu Stok
               </button>
@@ -383,7 +388,7 @@ export function TransactionEntryForm({
       </div>
 
       {/* 6. Akun & tanggal */}
-      <div className="space-y-4 border-t border-[#E4E2DA] pt-4">
+      <div className="space-y-4 border-t border-line pt-4">
         {accountPicker(
           form.accountId,
           form.setAccountId,
@@ -394,7 +399,7 @@ export function TransactionEntryForm({
               ? 'Masuk ke'
               : 'Diambil dari'
         )}
-        <p className="-mt-2 text-xs text-[#5A6169]">
+        <p className="-mt-2 text-xs text-ink-muted">
           Saldo tercatat: <span className="num-tabular">{formatRp(form.effectiveBalance)}</span>
         </p>
 
@@ -402,7 +407,7 @@ export function TransactionEntryForm({
           accountPicker(form.toAccountId, form.setToAccountId, `${idPrefix}-to-account`, 'Ke kas / rekening tujuan', form.accountId)}
 
         <div>
-          <label htmlFor={`${idPrefix}-date`} className="block text-xs font-medium text-[#5A6169]">
+          <label htmlFor={`${idPrefix}-date`} className="block text-xs font-medium text-ink-muted">
             Tanggal
           </label>
           <input
@@ -416,7 +421,7 @@ export function TransactionEntryForm({
             className={`${fieldCls} mt-1.5 sm:max-w-xs`}
           />
           {form.date !== toDateInputValue() && (
-            <p className="mt-1.5 text-xs font-semibold text-[#92400E]">
+            <p className="mt-1.5 text-xs font-semibold text-warning-ink">
               Tanggal yang dipilih: {formatDateID(form.date)} (bukan hari ini).
             </p>
           )}
@@ -426,7 +431,7 @@ export function TransactionEntryForm({
           type="button"
           onClick={() => form.setEntryMode(form.entryMode === 'lengkap' ? 'cepat' : 'lengkap')}
           aria-expanded={form.entryMode === 'lengkap'}
-          className="inline-flex items-center gap-1 text-sm font-semibold text-[#0F5C4D]"
+          className="inline-flex items-center gap-1 text-sm font-semibold text-accent"
         >
           {form.entryMode === 'lengkap' ? 'Sembunyikan detail tambahan' : 'Tambah detail: nota, pelanggan, stok'}
           {form.entryMode === 'lengkap' ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
@@ -435,8 +440,8 @@ export function TransactionEntryForm({
 
       {/* Mode Lengkap optional fields */}
       {form.entryMode === 'lengkap' && (
-        <div className="space-y-3 border-t border-[#E4E2DA] pt-4">
-          <p className="text-xs font-semibold text-[#14171A]">Detail tambahan (opsional)</p>
+        <div className="space-y-3 border-t border-line pt-4">
+          <p className="text-xs font-semibold text-ink">Detail tambahan (opsional)</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label htmlFor={`${idPrefix}-party`} className="block text-xs font-medium text-ink-muted">
@@ -449,7 +454,7 @@ export function TransactionEntryForm({
                 placeholder={form.kind === 'masuk' ? 'Mis. Ibu Ratna' : 'Mis. Grosir Perak'}
                 value={form.counterparty}
                 onChange={(e) => form.setCounterparty(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-[#D3D0C5] bg-white px-3 py-2 text-sm text-[#14171A]"
+                className="mt-1 w-full rounded-lg border border-line-strong bg-white px-3 py-2 text-sm text-ink"
               />
               {form.contactSuggestions.length > 0 && (
                 <datalist id={`${idPrefix}-contact-list`}>
@@ -460,7 +465,7 @@ export function TransactionEntryForm({
               )}
             </div>
             <div>
-              <label htmlFor={`${idPrefix}-ref`} className="block text-xs font-medium text-[#5A6169]">
+              <label htmlFor={`${idPrefix}-ref`} className="block text-xs font-medium text-ink-muted">
                 Nomor Nota
               </label>
               <input
@@ -469,12 +474,12 @@ export function TransactionEntryForm({
                 placeholder="Mis. NT-215"
                 value={form.reference}
                 onChange={(e) => form.setReference(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-[#D3D0C5] bg-white px-3 py-2 text-sm text-[#14171A]"
+                className="mt-1 w-full rounded-lg border border-line-strong bg-white px-3 py-2 text-sm text-ink"
               />
             </div>
           </div>
           <div>
-            <label htmlFor={`${idPrefix}-note`} className="block text-xs font-medium text-[#5A6169]">
+            <label htmlFor={`${idPrefix}-note`} className="block text-xs font-medium text-ink-muted">
               Catatan Singkat
             </label>
             <input
@@ -483,7 +488,7 @@ export function TransactionEntryForm({
               placeholder="Mis. Ukuran jari 14, selesai besok"
               value={form.note}
               onChange={(e) => form.setNote(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-[#D3D0C5] bg-white px-3 py-2 text-sm text-[#14171A]"
+              className="mt-1 w-full rounded-lg border border-line-strong bg-white px-3 py-2 text-sm text-ink"
             />
           </div>
 
@@ -493,7 +498,7 @@ export function TransactionEntryForm({
                 <div className="sm:col-span-2">
                   <label
                     htmlFor={`${idPrefix}-inv`}
-                    className="block text-xs font-medium text-[#14171A]"
+                    className="block text-xs font-medium text-ink"
                   >
                     Hubungkan Item Stok (opsional · HPP &amp; stok otomatis)
                   </label>
@@ -501,7 +506,7 @@ export function TransactionEntryForm({
                     id={`${idPrefix}-inv`}
                     value={form.inventoryItemId}
                     onChange={(e) => form.handleInventoryPick(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-[#D3D0C5] bg-white px-3 py-2 text-xs text-[#14171A]"
+                    className="mt-1 w-full rounded-lg border border-line-strong bg-white px-3 py-2 text-xs text-ink"
                   >
                     <option value="">Tidak dihubungkan</option>
                     {form.inventoryItems.map((item) => (
@@ -515,7 +520,7 @@ export function TransactionEntryForm({
                   <div>
                     <label
                       htmlFor={`${idPrefix}-qty`}
-                      className="block text-xs font-medium text-[#14171A]"
+                      className="block text-xs font-medium text-ink"
                     >
                       Jumlah ({form.linkedInventoryItem?.unit || 'unit'})
                     </label>
@@ -527,7 +532,7 @@ export function TransactionEntryForm({
                       step="1"
                       value={form.quantityInput}
                       onChange={(e) => form.setQuantityInput(e.target.value)}
-                      className="num-tabular mt-1 w-full rounded-lg border border-[#D3D0C5] bg-white px-3 py-2 text-xs font-semibold text-[#14171A]"
+                      className="num-tabular mt-1 w-full rounded-lg border border-line-strong bg-white px-3 py-2 text-xs font-semibold text-ink"
                     />
                   </div>
                 )}
@@ -538,15 +543,15 @@ export function TransactionEntryForm({
                 </p>
               )}
               {stockShortfall && (
-                <p className="mt-2 rounded-md border border-[#F3B5B0] bg-[#FEF2F2] px-2.5 py-2 text-xs font-medium text-[#991B1B]">
+                <p className="mt-2 rounded-md border border-negative-line bg-[#FEF2F2] px-2.5 py-2 text-xs font-medium text-[#991B1B]">
                   Stok tidak cukup: tersisa {form.linkedInventoryItem!.stock}{' '}
                   {form.linkedInventoryItem!.unit}, diminta {quantityValue} {form.linkedInventoryItem!.unit}.
                 </p>
               )}
               {form.linkedInventoryItem && (
-                <p className="mt-2 text-xs text-[#5A6169]">
+                <p className="mt-2 text-xs text-ink-muted">
                   Harga modal tercatat:{' '}
-                  <span className="num-tabular font-medium text-[#14171A]">
+                  <span className="num-tabular font-medium text-ink">
                     {formatRp(form.linkedInventoryItem.costPrice)}
                   </span>
                   /{form.linkedInventoryItem.unit} ·{' '}
@@ -562,7 +567,7 @@ export function TransactionEntryForm({
 
       {/* Warnings */}
       {form.willGoNegative && (
-        <div className="flex items-start gap-2.5 rounded-lg border border-[#F3D19E] bg-[#FEF6E7] px-3.5 py-2.5 text-xs text-[#92400E]">
+        <div className="flex items-start gap-2.5 rounded-lg border border-warning-line bg-warning-soft px-3.5 py-2.5 text-xs text-warning-ink">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>
             Nominal melebihi saldo tercatat ({formatRp(form.effectiveBalance)}). Periksa kembali
@@ -572,7 +577,7 @@ export function TransactionEntryForm({
       )}
 
       {form.monthLocked && (
-        <div className="flex items-start gap-2.5 rounded-lg border border-[#F3B5B0] bg-[#FEF2F2] px-3.5 py-2.5 text-xs text-[#991B1B]">
+        <div className="flex items-start gap-2.5 rounded-lg border border-negative-line bg-[#FEF2F2] px-3.5 py-2.5 text-xs text-[#991B1B]">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>
             Bulan pada tanggal ini sudah dikunci. Buka kembali bulan itu di menu Laporan jika perlu koreksi.
@@ -582,21 +587,21 @@ export function TransactionEntryForm({
 
       {/* Bilah simpan menempel di bawah layar agar tombol Simpan selalu terlihat */}
       <div
-        className={`sticky z-20 -mx-5 border-t border-[#E4E2DA] bg-white/95 px-5 py-3 backdrop-blur-sm sm:-mx-6 sm:px-6 ${
+        className={`sticky z-20 -mx-5 border-t border-line bg-white/95 px-5 py-3 backdrop-blur-sm sm:-mx-6 sm:px-6 ${
           compact || keyboardOpen ? 'bottom-0' : 'bottom-[5.25rem] lg:bottom-0'
         }`}
       >
         {form.error && (
           <p
-            className="mb-2 rounded-lg border border-[#F3B5B0] bg-[#FEF2F2] px-3 py-2 text-xs font-medium leading-relaxed text-[#991B1B]"
+            className="mb-2 rounded-lg border border-negative-line bg-[#FEF2F2] px-3 py-2 text-xs font-medium leading-relaxed text-[#991B1B]"
             role="alert"
           >
             {form.error}
           </p>
         )}
-        <p className="mb-2 truncate text-xs text-[#5A6169]">
+        <p className="mb-2 truncate text-xs text-ink-muted">
           Tersimpan di:{' '}
-          <strong className="font-semibold text-[#14171A]">
+          <strong className="font-semibold text-ink">
             {KIND_LABELS[form.kind]} → {form.activeCategoryObj.name}
             {form.subcategory ? ` → ${form.subcategory}` : ''}
           </strong>
@@ -606,7 +611,7 @@ export function TransactionEntryForm({
             <button
               type="button"
               onClick={onCancel}
-              className="whitespace-nowrap rounded-xl border border-[#D3D0C5] bg-white px-4 py-3 text-sm font-medium text-[#14171A] hover:bg-[#F6F6F3]"
+              className="whitespace-nowrap rounded-xl border border-line-strong bg-white px-4 py-3 text-sm font-medium text-ink hover:bg-canvas"
             >
               Batal
             </button>
@@ -614,7 +619,7 @@ export function TransactionEntryForm({
           <button
             type="submit"
             disabled={form.monthLocked}
-            className="w-full whitespace-nowrap rounded-xl bg-[#0F5C4D] px-5 py-3 text-base font-semibold text-white transition-colors hover:bg-[#0B473B] disabled:cursor-not-allowed disabled:opacity-50"
+            className="w-full whitespace-nowrap rounded-xl bg-accent px-5 py-3 text-base font-semibold text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             {editTx ? 'Simpan Koreksi' : 'Simpan'}
           </button>

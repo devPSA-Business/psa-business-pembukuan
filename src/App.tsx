@@ -294,7 +294,9 @@ function AppShell() {
   const mobileHighlight = (id: RealTab) =>
     id === 'lainnya' ? INSIDE_MORE.includes(activeTab) : activeTab === id;
   const previousTab = trail.length > 0 ? trail[trail.length - 1] : null;
-  const showTrailBack = Boolean(previousTab && activeTab !== 'beranda');
+  // Panah kembali hanya di layar turunan; tab di navigasi bawah adalah akar.
+  // Tombol Kembali HP tetap mengikuti jejak halaman (useBackLayer di atas).
+  const showTrailBack = Boolean(previousTab && !MOBILE_NAV.includes(activeTab));
   const section = SECTION_BY_TAB[activeTab];
 
   return (
