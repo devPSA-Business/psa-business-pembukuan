@@ -122,3 +122,20 @@ describe('hapus barang berbon', () => {
     expect(applyBookkeepingAction(cancelled, remove).feedback.ok).toBe(true);
   });
 });
+
+describe('koreksi menjadi belanja', () => {
+  it('retur terhubung yang dikoreksi menjadi belanja ikut dirata-rata', () => {
+    const b = base();
+    const returned = run(b, {
+      type: 'transaction/add',
+      input: { date: '2026-12-28', kind: 'keluar', category: 'Retur & Refund Pelanggan', amount: 25000, accountId: b.accounts[0].id, inventoryItemId: item(b).id, quantity: 10 },
+    });
+    expect(item(returned).costPrice).toBe(10000);
+    const fixed = run(returned, {
+      type: 'transaction/update',
+      id: returned.transactions[0].id,
+      patch: { category: 'Belanja Stok Barang', amount: 200000, isReturn: false },
+    });
+    expect(item(fixed)).toMatchObject({ stock: 20, costPrice: 15000 });
+  });
+});

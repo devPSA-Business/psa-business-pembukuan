@@ -376,8 +376,11 @@ export function applyBookkeepingAction(
         deviceId,
       };
 
-      // Belanja yang baru dihubungkan ke barang lewat koreksi ikut dirata-rata.
-      if (!existing.inventoryItemId && getStockDeltaForTransaction(updatedTx) > 0 && isCostPurchase(updatedTx)) {
+      // Koreksi yang menjadikannya belanja baru (atau memindahkan barang) ikut dirata-rata.
+      // Belanja lama pra-v6 yang hanya dikoreksi nominalnya tetap tidak dihitung ulang.
+      const wasPurchase = getStockDeltaForTransaction(existing) > 0 && isCostPurchase(existing);
+      const movedItem = existing.inventoryItemId !== updatedTx.inventoryItemId;
+      if ((!wasPurchase || movedItem) && getStockDeltaForTransaction(updatedTx) > 0 && isCostPurchase(updatedTx)) {
         updatedTx.affectsCost = true;
       }
 
