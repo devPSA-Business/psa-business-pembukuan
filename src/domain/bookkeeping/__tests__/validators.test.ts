@@ -78,7 +78,7 @@ describe('validasi nominal rupiah aman', () => {
         direction: 'piutang' as const,
         counterparty: 'Pelanggan',
         title: 'Pesanan',
-        totalAmount: 100_000,
+        totalAmount: 100_000_000,
         createdDate: today,
         dueDate: today,
         payments: [],
@@ -90,6 +90,12 @@ describe('validasi nominal rupiah aman', () => {
       date: today,
       accountId: state.accounts[0].id,
     }, withDebt).ok).toBe(false);
+    expect(validateDebtPayment({
+      debtId: 'debt_test',
+      amount: MAX_TRANSACTION_AMOUNT,
+      date: today,
+      accountId: state.accounts[0].id,
+    }, withDebt).ok).toBe(true);
   });
 
   it('menerapkan rupiah bulat aman pada stok bernilai uang, peralatan, dan rekonsiliasi', () => {
