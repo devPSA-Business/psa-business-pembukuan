@@ -64,25 +64,23 @@ export function AccountsSection({ addTrigger, onReconcile }: AccountsSectionProp
         {accounts.map((acc) => {
           const bal = accountBalances[acc.id] ?? 0;
           return (
-            <div key={acc.id} className="flex flex-wrap items-center justify-between gap-4 p-5">
-              <div>
-                <p className="text-sm font-semibold text-[#14171A]">{acc.name}</p>
-                <p className="mt-0.5 text-xs text-[#5A6169]">
-                  {ACCOUNT_TYPE_LABELS[acc.type]} · Saldo awal{' '}
-                  <span className="num-tabular">{formatRp(acc.openingBalance)}</span>
+            <div key={acc.id} className="flex items-center gap-3 p-4 sm:p-5">
+              <div className="min-w-0 flex-1">
+                <p className="break-words text-sm font-semibold text-ink">{acc.name}</p>
+                <p className="mt-0.5 text-xs text-ink-muted">{ACCOUNT_TYPE_LABELS[acc.type]}</p>
+                <p className="text-xs text-ink-muted">
+                  Awal <span className="num-tabular">{formatRp(acc.openingBalance)}</span>
                 </p>
               </div>
-              <div className="flex items-center gap-4">
-                <div className="text-right">
-                  <p className="text-xs text-[#5A6169]">Saldo Saat Ini</p>
-                  <p
-                    className={`num-tabular text-base font-semibold ${
-                      bal < 0 ? 'text-[#B42318]' : 'text-[#14171A]'
-                    }`}
-                  >
-                    {formatRp(bal)}
-                  </p>
-                </div>
+              <div className="flex shrink-0 items-center gap-3">
+                <p
+                  className={`num-tabular whitespace-nowrap text-right text-base font-semibold ${
+                    bal < 0 ? 'text-negative' : 'text-ink'
+                  }`}
+                >
+                  <span className="sr-only">Saldo saat ini </span>
+                  {formatRp(bal)}
+                </p>
                 <button
                   type="button"
                   onClick={() => openEdit(acc)}
