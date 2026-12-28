@@ -16,6 +16,7 @@ import {
   parseNumericInput,
   toDateInputValue,
 } from '../../utils/format';
+import { suggestAmount } from '../../utils/suggestAmount';
 import { validateTransactionInput } from '../../domain/bookkeeping/validators';
 import { EntryDraft, readEntryDraft, writeEntryDraft } from '../../utils/entryDraft';
 import { getContactSuggestions } from '../../utils/contacts';
@@ -340,6 +341,22 @@ export function useTransactionEntryForm({
     [kind]
   );
 
+  // Jumlah sah terakhir: kolom jumlah bisa kosong sesaat ketika sedang diketik ulang.
+  const lastQtyRef = useRef(Math.max(1, Number(quantityInput) || 1));
+  const handleQuantityChange = (next: string) => {
+    setQuantityInput(next);
+    const nextQty = Number(next);
+    if (!Number.isInteger(nextQty) || nextQty <= 0) return;
+    const item = state.inventory.find((i) => i.id === inventoryItemId);
+    if (item) {
+      const unitPrice =
+        kind === 'masuk' || activeCategoryObj.isReturn ? item.sellPrice || item.costPrice : item.costPrice;
+      const suggested = suggestAmount(parseNumericInput(amountInput), unitPrice, lastQtyRef.current, nextQty);
+      if (suggested !== null) setAmountInput(formatInputDigits(String(suggested)));
+    }
+    lastQtyRef.current = nextQty;
+  };
+
   const handleInventoryPick = useCallback(
     (nextItemId: string) => {
       setInventoryItemId(nextItemId);
@@ -348,6 +365,7 @@ export function useTransactionEntryForm({
       const item = state.inventory.find((i) => i.id === nextItemId && isActiveRecord(i));
       if (!item) return;
       const qty = Math.max(1, Number(quantityInput) || 1);
+      lastQtyRef.current = qty;
       if (!amountInput.trim()) {
         const unitPrice =
           kind === 'masuk' || activeCategoryObj.isReturn
@@ -539,7 +557,7 @@ export function useTransactionEntryForm({
     inventoryItemId,
     handleInventoryPick,
     quantityInput,
-    setQuantityInput,
+    setQuantityInput: handleQuantityChange,
     linkedInventoryItem,
     contactSuggestions,
     error,
