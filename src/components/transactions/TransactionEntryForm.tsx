@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { ReactNode, useState } from 'react';
 import { AlertCircle, ChevronDown, ChevronUp, Search, X } from 'lucide-react';
 import { KIND_DESCRIPTIONS, KIND_LABELS } from '../../data/categories';
 import { QuickEntryPreset, Transaction, TransactionKind } from '../../types/bookkeeping';
@@ -21,6 +21,8 @@ interface TransactionEntryFormProps {
   onCancel?: () => void;
   onOpenStock?: () => void;
   onSuccess?: () => void;
+  /** Isi tambahan tepat di bawah pilihan Jenis. */
+  afterKind?: ReactNode;
 }
 
 export function TransactionEntryForm({
@@ -35,6 +37,7 @@ export function TransactionEntryForm({
   onCancel,
   onOpenStock,
   onSuccess,
+  afterKind,
 }: TransactionEntryFormProps) {
   const form = useTransactionEntryForm({
     keepDraft,
@@ -193,8 +196,10 @@ export function TransactionEntryForm({
             })}
           </div>
         )}
-        <p className="mt-2 text-xs text-[#5A6169]">{KIND_DESCRIPTIONS[form.kind]}</p>
+        <p className="mt-2 text-xs text-ink-muted">{KIND_DESCRIPTIONS[form.kind]}</p>
       </div>
+
+      {afterKind}
 
       {/* 2. Nominal: satu-satunya isian wajib, ditaruh di atas */}
       <div>
