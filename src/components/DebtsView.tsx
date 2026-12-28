@@ -97,6 +97,20 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
         </section>
       )}
 
+      <div className="sm:flex sm:justify-end">
+        <button
+          type="button"
+          onClick={() => {
+            setAddDirection(tab === 'hutang' ? 'hutang' : 'piutang');
+            setShowAdd(true);
+          }}
+          className="inline-flex w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover sm:w-auto"
+        >
+          <Plus className="h-4 w-4" />
+          Catat {tab === 'hutang' ? 'Utang' : 'Piutang / Utang'}
+        </button>
+      </div>
+
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div
           className="grid w-full auto-cols-fr grid-flow-col gap-1 rounded-lg bg-surface-muted p-1 sm:w-auto"
@@ -159,17 +173,6 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            setAddDirection(tab === 'hutang' ? 'hutang' : 'piutang');
-            setShowAdd(true);
-          }}
-          className="inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg bg-[#0F5C4D] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#0B473B]"
-        >
-          <Plus className="h-4 w-4" />
-          Catat {tab === 'hutang' ? 'Utang' : 'Piutang / Utang'}
-        </button>
       </div>
 
       <div className="divide-y divide-[#E4E2DA] overflow-hidden rounded-xl border border-[#E4E2DA] bg-white">
