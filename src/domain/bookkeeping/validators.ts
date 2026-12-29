@@ -190,6 +190,9 @@ export function validateDebtInput(input: AddDebtInput, state: BookkeepingState):
       return { ok: false, error: 'Bulan tanggal ini sudah dikunci. Buka kunci di menu Laporan terlebih dahulu.' };
     }
   }
+  if (isMonthLocked(state, input.createdDate)) {
+    return { ok: false, error: 'Bulan tanggal ini sudah dikunci. Buka kunci di menu Laporan terlebih dahulu.' };
+  }
   if (input.initialPayment !== undefined) {
     if (!isSafeRupiah(input.initialPayment) || input.initialPayment < 0 || input.initialPayment > input.totalAmount) {
       return { ok: false, error: 'DP awal harus rupiah bulat, tidak negatif, dan tidak melebihi total tagihan.' };
