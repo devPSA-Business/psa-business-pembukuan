@@ -110,3 +110,12 @@ Sebelum membuka versi ini di data asli: cadangkan kedua HP ke luar HP.
 | Tagihan > **Koreksi** pada piutang yang sudah dicicil, isi total di bawah yang dibayar | Ditolak dengan pesan |
 | Ubah nama dan total yang sah, Simpan | Sisa tagihan berubah; Riwayat lama tidak berubah |
 | 2 HP: HP A koreksi, lalu HP B (belum terima file) catat cicilan; gabungkan | Koreksi HP A tetap ada dan cicilan HP B masuk |
+
+## Koreksi transaksi (akun dan batas nominal)
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Riwayat > **Koreksi** pada catatan Tunai, ganti Kategori ke kategori yang biasanya memakai QRIS, Simpan | Akun tetap Tunai |
+| Koreksi yang sama, tekan pilihan di **Sering dipakai** | Akun tetap seperti semula |
+| Koreksi catatan lama di atas Rp50 juta, ubah Catatan saja (bila ada) | Tersimpan |
+| Ubah nominal catatan itu ke angka lain yang masih di atas Rp50 juta | Ditolak dengan pesan |
