@@ -93,3 +93,12 @@ Sebelum membuka versi ini di data asli: cadangkan kedua HP ke luar HP.
 | Riwayat: koreksi pembayaran piutang berbarang | Tidak ada pilihan barang |
 | Peralatan > Tambah, pilih **Baru dibeli** | Saldo akun berkurang; Riwayat memuat "Beli Peralatan" |
 | Peralatan > Tambah, pilih **Sudah dimiliki** | Saldo tidak berubah |
+
+## Perbaikan Catat dan kunci bulan
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Catat uang masuk Penjualan ke Tunai, lalu kategori lain ke QRIS. Kembali ke Penjualan | Akun kembali ke Tunai; tombol menyebut "Simpan Rp … ke …" |
+| Pilih akun sendiri, lalu ganti kategori | Akun pilihan tidak berubah |
+| Penjualan tanpa Sub-kategori, tekan Simpan | Layar bergeser ke Sub-kategori |
+| Laporan: kunci bulan lalu. Arsipkan piutang dari bulan itu, lalu ubah saldo awal | Keduanya ditolak dengan pesan |
