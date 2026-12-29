@@ -66,6 +66,7 @@ export function useTransactionEntryForm({
   const [subcategory, setSubcategory] = useState(initial?.subcategory ?? defaultSubcategory('masuk', CATEGORIES_BY_KIND.masuk[0].name));
   const [amountInput, setAmountInput] = useState(initial?.amountInput ?? '');
   // Akun mengikuti jenis + kategori, kecuali pengguna sudah memilihnya sendiri.
+  // Saat koreksi, akun tercatat tidak pernah diganti otomatis.
   const stateRef = useRef(state);
   stateRef.current = state;
   const accountPickedRef = useRef(Boolean(initial?.accountId));
@@ -73,8 +74,10 @@ export function useTransactionEntryForm({
     () => initial?.accountId || defaultAccountFor(state, kind, category)
   );
   const followAccount = useCallback((nextKind: TransactionKind, nextCategory: string) => {
-    if (!accountPickedRef.current) setAccountId(defaultAccountFor(stateRef.current, nextKind, nextCategory));
-  }, []);
+    if (!editTx && !accountPickedRef.current) {
+      setAccountId(defaultAccountFor(stateRef.current, nextKind, nextCategory));
+    }
+  }, [editTx]);
   const pickAccount = (id: string) => {
     accountPickedRef.current = true;
     setAccountId(id);
@@ -294,7 +297,7 @@ export function useTransactionEntryForm({
       setCategory(fav.category);
       setSubcategory(fav.subcategory);
       accountPickedRef.current = false;
-      if (state.accounts.some((a) => a.id === fav.accountId)) {
+      if (!editTx && state.accounts.some((a) => a.id === fav.accountId)) {
         setAccountId(fav.accountId);
         if (kind === 'transfer' && toAccountId === fav.accountId) {
           setToAccountId(state.accounts.find((a) => a.id !== fav.accountId)?.id || '');
@@ -304,7 +307,7 @@ export function useTransactionEntryForm({
       setQuantityInput('1');
       setError('');
     },
-    [state.accounts, kind, toAccountId]
+    [editTx, state.accounts, kind, toAccountId]
   );
   const categories = CATEGORIES_BY_KIND[kind];
   const activeCategoryObj = categories.find((c) => c.name === category) || categories[0];
