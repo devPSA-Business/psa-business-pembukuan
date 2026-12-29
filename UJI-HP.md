@@ -93,3 +93,29 @@ Sebelum membuka versi ini di data asli: cadangkan kedua HP ke luar HP.
 | Riwayat: koreksi pembayaran piutang berbarang | Tidak ada pilihan barang |
 | Peralatan > Tambah, pilih **Baru dibeli** | Saldo akun berkurang; Riwayat memuat "Beli Peralatan" |
 | Peralatan > Tambah, pilih **Sudah dimiliki** | Saldo tidak berubah |
+
+## Perbaikan Catat dan kunci bulan
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Catat uang masuk Penjualan ke Tunai, lalu kategori lain ke QRIS. Kembali ke Penjualan | Akun kembali ke Tunai; tombol menyebut "Simpan Rp … ke …" |
+| Pilih akun sendiri, lalu ganti kategori | Akun pilihan tidak berubah |
+| Penjualan tanpa Sub-kategori, tekan Simpan | Layar bergeser ke Sub-kategori |
+| Laporan: kunci bulan lalu. Arsipkan piutang dari bulan itu, lalu ubah saldo awal | Keduanya ditolak dengan pesan |
+
+## Koreksi utang/piutang
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Tagihan > **Koreksi** pada piutang yang sudah dicicil, isi total di bawah yang dibayar | Ditolak dengan pesan |
+| Ubah nama dan total yang sah, Simpan | Sisa tagihan berubah; Riwayat lama tidak berubah |
+| 2 HP: HP A koreksi, lalu HP B (belum terima file) catat cicilan; gabungkan | Koreksi HP A tetap ada dan cicilan HP B masuk |
+
+## Koreksi transaksi (akun dan batas nominal)
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Riwayat > **Koreksi** pada catatan Tunai, ganti Kategori ke kategori yang biasanya memakai QRIS, Simpan | Akun tetap Tunai |
+| Koreksi yang sama, tekan pilihan di **Sering dipakai** | Akun tetap seperti semula |
+| Koreksi catatan lama di atas Rp50 juta, ubah Catatan saja (bila ada) | Tersimpan |
+| Ubah nominal catatan itu ke angka lain yang masih di atas Rp50 juta | Ditolak dengan pesan |

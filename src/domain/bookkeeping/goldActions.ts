@@ -4,6 +4,7 @@ import { resolveGold } from './gold';
 import { isValidCalendarDate } from './migrations';
 import { entryDateRangeError } from './validators';
 import type { ActionFeedback } from './reducer';
+import { MAX_TRANSACTION_AMOUNT } from './constants';
 
 export interface GoldBuyInput {
   date: string;
@@ -68,6 +69,10 @@ function buy(state: BookkeepingState, input: GoldBuyInput, nowIso: string, devic
       return { error: 'Berat harus lebih dari 0, atau kosongkan.' };
     }
   }
+  const totalCost = input.items.reduce((sum, item) => sum + item.cost, 0);
+  if (!Number.isSafeInteger(totalCost) || totalCost > MAX_TRANSACTION_AMOUNT) {
+    return { error: `Total pembelian emas maksimal Rp ${MAX_TRANSACTION_AMOUNT.toLocaleString('id-ID')} dalam satu transaksi.` };
+  }
   const created: GoldItem[] = input.items.map((item) => ({
     id: generateId('gold'),
     date: input.date,
@@ -90,6 +95,9 @@ function sell(state: BookkeepingState, input: GoldSellInput, nowIso: string, dev
   if (dateError) return { error: dateError };
   if (!hasAccount(state, input.accountId)) return { error: 'Pilih kas penerima uang.' };
   if (!isRupiah(input.amount)) return { error: 'Uang diterima harus rupiah bulat lebih dari 0.' };
+  if (input.amount > MAX_TRANSACTION_AMOUNT) {
+    return { error: `Nominal penjualan emas maksimal Rp ${MAX_TRANSACTION_AMOUNT.toLocaleString('id-ID')} dalam satu transaksi.` };
+  }
   if (input.itemIds.length === 0 || new Set(input.itemIds).size !== input.itemIds.length) {
     return { error: 'Pilih barang yang dijual.' };
   }
@@ -151,7 +159,7 @@ export function applyGoldAction(
       const dateError = checkDate(state, item.date);
       if (dateError) return fail(state, dateError);
       const goldItems = state.goldItems.map((i) =>
-        i.id === item.id ? { ...i, voided: true, voidedAt: nowIso, updatedAt: nowIso } : i
+        i.id === item.id ? { ...i, voided: true, voidedAt: nowIso, updatedAt: nowIso, deviceId } : i
       );
       return done({ ...state, goldItems }, 'Pembelian emas dibatalkan.');
     }
@@ -161,7 +169,7 @@ export function applyGoldAction(
       const dateError = checkDate(state, sale.date);
       if (dateError) return fail(state, dateError);
       const goldSales = state.goldSales.map((s) =>
-        s.id === sale.id ? { ...s, voided: true, voidedAt: nowIso, updatedAt: nowIso } : s
+        s.id === sale.id ? { ...s, voided: true, voidedAt: nowIso, updatedAt: nowIso, deviceId } : s
       );
       return done({ ...state, goldSales }, 'Penjualan emas dibatalkan.');
     }

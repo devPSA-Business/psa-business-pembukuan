@@ -84,6 +84,8 @@ export interface DebtItem {
   unitCost?: number; // modal satuan saat barang diserahkan
   status?: DebtStatus;
   cancelledAt?: string;
+  /** Waktu koreksi terakhir; saat gabung data, isian dari koreksi terbaru yang dipakai. */
+  correctedAt?: string;
   cancelReason?: string;
   updatedAt?: string;
   deletedAt?: string;

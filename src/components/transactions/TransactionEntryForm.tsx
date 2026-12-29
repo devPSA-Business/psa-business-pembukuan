@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { ReactNode, useState } from 'react';
 import { AlertCircle, ChevronDown, ChevronUp, Search, X } from 'lucide-react';
 import { KIND_DESCRIPTIONS, KIND_LABELS } from '../../data/categories';
@@ -122,6 +123,22 @@ export function TransactionEntryForm({
       </div>
     );
   };
+
+  const accountName = (id: string) => form.accounts.find((a) => a.id === id)?.name ?? '';
+  const typedAmount = parseNumericInput(form.amountInput);
+  const saveLabel =
+    typedAmount <= 0
+      ? 'Simpan'
+      : form.kind === 'transfer'
+        ? `Simpan ${formatRp(typedAmount)}: ${accountName(form.accountId)} → ${accountName(form.toAccountId)}`
+        : `Simpan ${formatRp(typedAmount)} ${form.kind === 'masuk' || form.kind === 'modal' ? 'ke' : 'dari'} ${accountName(form.accountId)}`;
+
+  // Saat gagal simpan, bawa layar ke isian yang kurang.
+  useEffect(() => {
+    if (!form.error) return;
+    const target = /sub-kategori/i.test(form.error) ? 'sub' : /nominal/i.test(form.error) ? 'amount' : '';
+    if (target) document.getElementById(`${idPrefix}-${target}`)?.scrollIntoView({ block: target === 'sub' ? 'start' : 'center' });
+  }, [form.error, idPrefix]);
 
   return (
     <form onSubmit={form.handleSubmit} className={compact ? 'space-y-5' : 'space-y-6'}>
@@ -272,50 +289,6 @@ export function TransactionEntryForm({
         </div>
       )}
 
-      {/* 4. Cari kategori */}
-      <div className="relative">
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5F6772]" />
-          <input
-            type="text"
-            aria-label="Cari kategori"
-            placeholder="Cari: rhodium, kotak, listrik…"
-            value={form.finderQuery}
-            onChange={(e) => form.setFinderQuery(e.target.value)}
-            className="w-full rounded-lg border border-line-strong bg-[#FAF9F6] py-2.5 pl-9 pr-12 text-sm text-ink placeholder:text-[#6B7280] focus:bg-white"
-          />
-          {form.finderQuery && (
-            <button
-              type="button"
-              onClick={() => form.setFinderQuery('')}
-              aria-label="Hapus pencarian"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-[#5F6772] hover:text-ink"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          )}
-        </div>
-
-        {form.finderHits.length > 0 && (
-          <ul className="mt-1.5 divide-y divide-surface-muted overflow-hidden rounded-lg border border-line bg-white shadow-sm">
-            {form.finderHits.map((hit) => (
-              <li key={`${hit.kind}-${hit.category}-${hit.subcategory}`}>
-                <button
-                  type="button"
-                  onClick={() => form.handleQuickJump(hit)}
-                  className="flex w-full items-center justify-between gap-3 px-3.5 py-3 text-left text-sm transition-colors hover:bg-[#EDF5F3]"
-                >
-                  <span className="font-semibold text-ink">{hit.subcategory}</span>
-                  <span className="shrink-0 text-xs text-ink-muted">
-                    {KIND_LABELS[hit.kind]} · {hit.category}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-
       {/* 5. Kategori & sub-kategori: pilihan ringkas */}
       <div>
         <p className="text-xs font-semibold text-ink">Kategori</p>
@@ -340,7 +313,7 @@ export function TransactionEntryForm({
           })}
         </div>
 
-        <p className="mt-3 text-xs font-semibold text-ink">
+        <p id={`${idPrefix}-sub`} className="mt-3 scroll-mt-24 text-xs font-semibold text-ink">
           Sub-kategori
           {!form.subcategory && !editTx && (
             <span className="font-medium text-warning-ink"> (pilih salah satu)</span>
@@ -387,6 +360,50 @@ export function TransactionEntryForm({
               </button>
           )}
         </p>
+      </div>
+
+      {/* 4. Cari kategori */}
+      <div className="relative">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5F6772]" />
+          <input
+            type="text"
+            aria-label="Cari kategori"
+            placeholder="Cari: rhodium, kotak, listrik…"
+            value={form.finderQuery}
+            onChange={(e) => form.setFinderQuery(e.target.value)}
+            className="w-full rounded-lg border border-line-strong bg-[#FAF9F6] py-2.5 pl-9 pr-12 text-sm text-ink placeholder:text-[#6B7280] focus:bg-white"
+          />
+          {form.finderQuery && (
+            <button
+              type="button"
+              onClick={() => form.setFinderQuery('')}
+              aria-label="Hapus pencarian"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-[#5F6772] hover:text-ink"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+
+        {form.finderHits.length > 0 && (
+          <ul className="mt-1.5 divide-y divide-surface-muted overflow-hidden rounded-lg border border-line bg-white shadow-sm">
+            {form.finderHits.map((hit) => (
+              <li key={`${hit.kind}-${hit.category}-${hit.subcategory}`}>
+                <button
+                  type="button"
+                  onClick={() => form.handleQuickJump(hit)}
+                  className="flex w-full items-center justify-between gap-3 px-3.5 py-3 text-left text-sm transition-colors hover:bg-[#EDF5F3]"
+                >
+                  <span className="font-semibold text-ink">{hit.subcategory}</span>
+                  <span className="shrink-0 text-xs text-ink-muted">
+                    {KIND_LABELS[hit.kind]} · {hit.category}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       {/* Barang: sebelum akun agar terlihat tanpa menggulir jauh. */}
@@ -615,7 +632,7 @@ export function TransactionEntryForm({
             {form.error}
           </p>
         )}
-        <p className="mb-2 line-clamp-2 text-xs text-ink-muted">
+        <p className={`mb-2 line-clamp-2 text-xs text-ink-muted ${form.error ? 'hidden' : ''}`}>
           Tersimpan di:{' '}
           <strong className="font-semibold text-ink">
             {KIND_LABELS[form.kind]} → {form.activeCategoryObj.name}
@@ -635,9 +652,9 @@ export function TransactionEntryForm({
           <button
             type="submit"
             disabled={form.monthLocked}
-            className="w-full whitespace-nowrap rounded-xl bg-accent px-5 py-3 text-base font-semibold text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+            className="w-full rounded-xl bg-accent px-3 py-3 text-base font-semibold text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {editTx ? 'Simpan Koreksi' : 'Simpan'}
+            {editTx ? 'Simpan Koreksi' : saveLabel}
           </button>
         </div>
       </div>

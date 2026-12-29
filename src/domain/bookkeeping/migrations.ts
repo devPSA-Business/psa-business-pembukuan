@@ -33,6 +33,9 @@ const monthKeySchema = z.string().refine(isValidMonthKey, {
 
 const finiteNonNegative = z.number().finite().min(0);
 const finitePositive = z.number().finite().positive();
+const safeRupiahNonNegative = z.number().int().nonnegative().refine(Number.isSafeInteger);
+const safeRupiahPositive = z.number().int().positive().refine(Number.isSafeInteger);
+const safeRupiahInteger = z.number().int().refine(Number.isSafeInteger);
 
 const optionalIso = z.string().min(1).optional();
 
@@ -40,7 +43,7 @@ export const accountSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
   type: z.enum(['tunai', 'bank', 'ewallet']),
-  openingBalance: finiteNonNegative,
+  openingBalance: safeRupiahNonNegative,
   note: z.string().optional(),
   updatedAt: optionalIso,
   deviceId: optionalIso,
@@ -53,7 +56,7 @@ export const transactionSchema = z
     kind: z.enum(['masuk', 'keluar', 'transfer', 'modal', 'prive']),
     category: z.string().min(1),
     subcategory: z.string().optional(),
-    amount: finitePositive,
+    amount: safeRupiahPositive,
     accountId: z.string().min(1),
     toAccountId: z.string().optional(),
     counterparty: z.string().optional(),
@@ -62,7 +65,7 @@ export const transactionSchema = z
     debtId: z.string().optional(),
     inventoryItemId: z.string().optional(),
     quantity: finitePositive.optional(),
-    unitCost: finiteNonNegative.optional(),
+    unitCost: safeRupiahNonNegative.optional(),
     isReturn: z.boolean().optional(),
   affectsCost: z.boolean().optional(),
     voided: z.boolean().optional(),
@@ -93,7 +96,7 @@ export const transactionSchema = z
 export const debtPaymentSchema = z.object({
   id: z.string().min(1),
   date: dateSchema,
-  amount: finitePositive,
+  amount: safeRupiahPositive,
   accountId: z.string().min(1),
   transactionId: z.string().optional(),
   note: z.string().optional(),
@@ -108,7 +111,7 @@ export const debtItemSchema = z.object({
   direction: z.enum(['piutang', 'hutang']),
   counterparty: z.string().min(1),
   title: z.string().min(1),
-  totalAmount: finitePositive,
+  totalAmount: safeRupiahPositive,
   dueDate: dateSchema,
   createdDate: dateSchema,
   reference: z.string().optional(),
@@ -116,9 +119,10 @@ export const debtItemSchema = z.object({
   payments: z.array(debtPaymentSchema),
   inventoryItemId: z.string().optional(),
   quantity: finitePositive.optional(),
-  unitCost: finiteNonNegative.optional(),
+  unitCost: safeRupiahNonNegative.optional(),
   status: z.enum(['aktif', 'dibatalkan', 'diarsipkan']).optional(),
   cancelledAt: z.string().optional(),
+  correctedAt: optionalIso,
   cancelReason: z.string().optional(),
   updatedAt: optionalIso,
   deletedAt: optionalIso,
@@ -134,10 +138,10 @@ export const inventoryItemSchema = z.object({
   openingStock: finiteNonNegative.optional(),
   unit: z.string().min(1),
   minStock: finiteNonNegative,
-  costPrice: finiteNonNegative,
-  baseCost: finiteNonNegative.optional(),
+  costPrice: safeRupiahNonNegative,
+  baseCost: safeRupiahNonNegative.optional(),
   costSetAt: optionalIso,
-  sellPrice: finiteNonNegative.optional(),
+  sellPrice: safeRupiahNonNegative.optional(),
   lastMovedDate: dateSchema,
   note: z.string().optional(),
   updatedAt: optionalIso,
@@ -174,7 +178,7 @@ export const fixedAssetSchema = z.object({
   name: z.string().min(1),
   category: z.string().min(1),
   purchaseDate: dateSchema,
-  purchasePrice: finiteNonNegative,
+  purchasePrice: safeRupiahNonNegative,
   condition: z.enum(['Baik', 'Perlu Servis', 'Tidak Aktif']),
   note: z.string().optional(),
   updatedAt: optionalIso,
@@ -186,9 +190,9 @@ export const reconciliationLogSchema = z.object({
   id: z.string().min(1),
   date: dateSchema,
   accountId: z.string().min(1),
-  recordedBalance: z.number().finite(),
-  actualBalance: finiteNonNegative,
-  difference: z.number().finite(),
+  recordedBalance: safeRupiahInteger,
+  actualBalance: safeRupiahNonNegative,
+  difference: safeRupiahInteger,
   reason: z.string(),
   adjustmentTxId: z.string().optional(),
   deviceId: optionalIso,
@@ -215,7 +219,7 @@ export const contactSchema = z.object({
   deviceId: optionalIso,
 });
 
-const rupiah = z.number().int().positive();
+const rupiah = safeRupiahPositive;
 
 export const goldItemSchema = z.object({
   id: z.string().min(1),

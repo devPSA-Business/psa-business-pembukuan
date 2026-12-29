@@ -51,7 +51,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       // Error global bertahan sampai ditutup manual agar tidak terlewat.
       if (tone === 'error') return;
       // Sukses dipersingkat agar tidak lama menutupi angka; peringatan tetap sempat dibaca.
-      const duration = action ? 6000 : tone === 'success' ? 2500 : 3800;
+      const duration = action ? 10000 : tone === 'success' ? 2500 : 3800;
       const timer = window.setTimeout(() => {
         timersRef.current.delete(id);
         setToasts((prev) => prev.filter((t) => t.id !== id));

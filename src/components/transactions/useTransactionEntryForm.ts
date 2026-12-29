@@ -17,6 +17,7 @@ import {
   parseNumericInput,
   toDateInputValue,
 } from '../../utils/format';
+import { defaultAccountFor } from '../../utils/defaultAccount';
 import { suggestAmount } from '../../utils/suggestAmount';
 import { validateTransactionInput } from '../../domain/bookkeeping/validators';
 import { EntryDraft, readEntryDraft, writeEntryDraft } from '../../utils/entryDraft';
@@ -64,22 +65,26 @@ export function useTransactionEntryForm({
   const [category, setCategory] = useState(initial?.category ?? CATEGORIES_BY_KIND.masuk[0].name);
   const [subcategory, setSubcategory] = useState(initial?.subcategory ?? defaultSubcategory('masuk', CATEGORIES_BY_KIND.masuk[0].name));
   const [amountInput, setAmountInput] = useState(initial?.amountInput ?? '');
-  // Akun awal = akun yang terakhir dipakai (jika masih ada), supaya tidak perlu memilih ulang.
-  const lastUsedAccountId = useMemo(() => {
-    const last = [...state.transactions]
-      .filter((t) => !t.voided)
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
-    return last && state.accounts.some((a) => a.id === last.accountId) ? last.accountId : '';
-  }, [state.transactions, state.accounts]);
-  // Ref agar efek preset tidak berjalan ulang hanya karena ada transaksi baru.
-  const lastUsedRef = useRef(lastUsedAccountId);
-  lastUsedRef.current = lastUsedAccountId;
+  // Akun mengikuti jenis + kategori, kecuali pengguna sudah memilihnya sendiri.
+  // Saat koreksi, akun tercatat tidak pernah diganti otomatis.
+  const stateRef = useRef(state);
+  stateRef.current = state;
+  const accountPickedRef = useRef(Boolean(initial?.accountId));
   const [accountId, setAccountId] = useState(
-    initial?.accountId || lastUsedAccountId || state.accounts[0]?.id || ''
+    () => initial?.accountId || defaultAccountFor(state, kind, category)
   );
+  const followAccount = useCallback((nextKind: TransactionKind, nextCategory: string) => {
+    if (!editTx && !accountPickedRef.current) {
+      setAccountId(defaultAccountFor(stateRef.current, nextKind, nextCategory));
+    }
+  }, [editTx]);
+  const pickAccount = (id: string) => {
+    accountPickedRef.current = true;
+    setAccountId(id);
+  };
   const [toAccountId, setToAccountId] = useState(
     initial?.toAccountId ||
-      state.accounts.find((a) => a.id !== (lastUsedAccountId || state.accounts[0]?.id))?.id ||
+      state.accounts.find((a) => a.id !== accountId)?.id ||
       ''
   );
   const [date, setDate] = useState(initial?.date ?? toDateInputValue());
@@ -133,7 +138,9 @@ export function useTransactionEntryForm({
     setPresetNotice('');
     setError('');
     if (requiresSubcategoryChoice(kind, category)) setSubcategory('');
-  }, [kind, category]);
+    accountPickedRef.current = false;
+    followAccount(kind, category);
+  }, [kind, category, followAccount]);
 
   /** Kosongkan atas permintaan pengguna, dengan kesempatan mengembalikan isian. */
   const clearFormWithUndo = () => {
@@ -154,7 +161,7 @@ export function useTransactionEntryForm({
         setSubcategory(snapshot.subcategory);
         amountTypedRef.current = snapshot.amountTyped ?? false;
         setAmountInput(snapshot.amountInput);
-        setAccountId(snapshot.accountId);
+        pickAccount(snapshot.accountId);
         setToAccountId(snapshot.toAccountId);
         setCounterparty(snapshot.counterparty);
         setReference(snapshot.reference);
@@ -210,7 +217,8 @@ export function useTransactionEntryForm({
       (preset.subcategory && matchedCat.subcategories.includes(preset.subcategory)
         ? preset.subcategory
         : defaultSubcategory(nextKind, matchedCat.name)) || '';
-    const firstAcc = preset.accountId || lastUsedRef.current || state.accounts[0]?.id || '';
+    accountPickedRef.current = Boolean(preset.accountId);
+    const firstAcc = preset.accountId || defaultAccountFor(stateRef.current, nextKind, matchedCat.name);
     setKind(nextKind);
     setCategory(matchedCat.name);
     setSubcategory(matchedSub);
@@ -288,7 +296,8 @@ export function useTransactionEntryForm({
     (fav: FavoriteEntry) => {
       setCategory(fav.category);
       setSubcategory(fav.subcategory);
-      if (state.accounts.some((a) => a.id === fav.accountId)) {
+      accountPickedRef.current = false;
+      if (!editTx && state.accounts.some((a) => a.id === fav.accountId)) {
         setAccountId(fav.accountId);
         if (kind === 'transfer' && toAccountId === fav.accountId) {
           setToAccountId(state.accounts.find((a) => a.id !== fav.accountId)?.id || '');
@@ -298,7 +307,7 @@ export function useTransactionEntryForm({
       setQuantityInput('1');
       setError('');
     },
-    [state.accounts, kind, toAccountId]
+    [editTx, state.accounts, kind, toAccountId]
   );
   const categories = CATEGORIES_BY_KIND[kind];
   const activeCategoryObj = categories.find((c) => c.name === category) || categories[0];
@@ -332,6 +341,7 @@ export function useTransactionEntryForm({
       setKind(nextKind);
       const nextCat = CATEGORIES_BY_KIND[nextKind][0];
       setCategory(nextCat.name);
+      followAccount(nextKind, nextCat.name);
       setSubcategory(defaultSubcategory(nextKind, nextCat.name));
       if (nextKind === 'transfer' && (!toAccountId || toAccountId === accountId)) {
         setToAccountId(state.accounts.find((a) => a.id !== accountId)?.id || '');
@@ -346,12 +356,13 @@ export function useTransactionEntryForm({
   const handleCategoryPick = useCallback(
     (catName: string) => {
       setCategory(catName);
+      followAccount(kind, catName);
       setSubcategory(defaultSubcategory(kind, catName));
       setInventoryItemId('');
       setQuantityInput('1');
       setError('');
     },
-    [kind]
+    [kind, followAccount]
   );
 
   const unitPriceOf = (item: InventoryItem) =>
@@ -406,6 +417,7 @@ export function useTransactionEntryForm({
       }
       setKind(hit.kind);
       setCategory(hit.category);
+      followAccount(hit.kind, hit.category);
       setSubcategory(hit.subcategory);
       if (hit.kind === 'transfer' && (!toAccountId || toAccountId === accountId)) {
         setToAccountId(state.accounts.find((a) => a.id !== accountId)?.id || '');
@@ -560,7 +572,7 @@ export function useTransactionEntryForm({
     amountInput,
     setAmountInput: typeAmount,
     accountId,
-    setAccountId,
+    setAccountId: pickAccount,
     toAccountId,
     setToAccountId,
     date,

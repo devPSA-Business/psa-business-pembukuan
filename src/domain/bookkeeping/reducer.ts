@@ -1,3 +1,4 @@
+import { isMonthLocked } from './validators';
 import {
   Account,
   BookkeepingState,
@@ -32,6 +33,8 @@ import {
   validateAccount,
   validateContact,
   validateDebtInput,
+  validateDebtCorrection,
+  DebtCorrection,
   validateDebtPayment,
   validateFixedAsset,
   validateInventoryItem,
@@ -51,6 +54,9 @@ function isStockIncreaseCategory(tx: Pick<Transaction, 'kind' | 'category' | 'is
     tx.category === 'Kemasan, Kotak & Display'
   );
 }
+
+const LOCKED_DEBT = 'Tagihan ini dari bulan yang sudah dikunci. Buka kunci di menu Laporan terlebih dahulu.';
+const LOCKED_OPENING = 'Saldo awal tidak bisa diubah karena ada bulan terkunci. Buka kunci di menu Laporan terlebih dahulu.';
 
 export function getStockDeltaForTransaction(
   tx: Pick<Transaction, 'kind' | 'category' | 'isReturn' | 'inventoryItemId' | 'quantity'>
@@ -166,6 +172,7 @@ export type BookkeepingAction =
   | { type: 'transaction/void'; id: string; reason: string }
   | { type: 'debt/add'; input: AddDebtInput }
   | { type: 'debt/recordPayment'; input: RecordDebtPaymentInput }
+  | { type: 'debt/correct'; id: string; input: DebtCorrection }
   | { type: 'debt/cancel'; id: string; reason?: string }
   | { type: 'debt/delete'; id: string }
   | { type: 'inventory/add'; item: Omit<InventoryItem, 'id'> }
@@ -711,6 +718,29 @@ export function applyBookkeepingAction(
       };
     }
 
+    case 'debt/correct': {
+      const check = validateDebtCorrection(action.id, action.input, state);
+      if (!check.ok) {
+        return { state, feedback: { ok: false, tone: 'error', message: check.error } };
+      }
+      const { counterparty, title, totalAmount, dueDate, reference, note } = action.input;
+      const patch = {
+        counterparty: counterparty.trim(),
+        title: title.trim(),
+        totalAmount,
+        dueDate,
+        reference: reference?.trim() || undefined,
+        note: note?.trim() || undefined,
+        correctedAt: nowIso,
+        updatedAt: nowIso,
+        deviceId,
+      };
+      return {
+        state: { ...state, debts: state.debts.map((d) => (d.id === action.id ? { ...d, ...patch } : d)) },
+        feedback: { ok: true, tone: 'success', message: `Tagihan ${patch.counterparty} berhasil dikoreksi.` },
+      };
+    }
+
     case 'debt/cancel': {
       const debt = state.debts.find((d) => d.id === action.id);
       if (!debt) {
@@ -718,6 +748,9 @@ export function applyBookkeepingAction(
       }
       if (debt.status === 'dibatalkan') {
         return { state, feedback: { ok: false, tone: 'warning', message: 'Tagihan ini sudah dibatalkan.' } };
+      }
+      if (isMonthLocked(state, debt.createdDate)) {
+        return { state, feedback: { ok: false, tone: 'error', message: LOCKED_DEBT } };
       }
       const goodsStayOut = Boolean(debt.inventoryItemId) && debt.payments.some((p) => !p.voided);
       return {
@@ -750,6 +783,9 @@ export function applyBookkeepingAction(
       const debt = state.debts.find((d) => d.id === action.id);
       if (!debt || debt.deletedAt) {
         return { state, feedback: { ok: false, tone: 'error', message: 'Catatan utang/piutang tidak ditemukan.' } };
+      }
+      if (isMonthLocked(state, debt.createdDate)) {
+        return { state, feedback: { ok: false, tone: 'error', message: LOCKED_DEBT } };
       }
       if (hasLinkedTransactionsForDebt(action.id, state)) {
         return {
@@ -1006,6 +1042,12 @@ export function applyBookkeepingAction(
       if (!check.ok) {
         return { state, feedback: { ok: false, tone: 'error', message: check.error } };
       }
+      if (
+        (action.account.openingBalance ?? 0) !== 0 &&
+        state.closedMonths.some(isMonthClosedEntry)
+      ) {
+        return { state, feedback: { ok: false, tone: 'error', message: LOCKED_OPENING } };
+      }
       const newAccount: Account = {
         ...action.account,
         id: generateId('acc'),
@@ -1023,6 +1065,13 @@ export function applyBookkeepingAction(
       const check = validateAccount(action.patch, false);
       if (!check.ok) {
         return { state, feedback: { ok: false, tone: 'error', message: check.error } };
+      }
+      if (
+        action.patch.openingBalance !== undefined &&
+        action.patch.openingBalance !== state.accounts.find((a) => a.id === action.id)?.openingBalance &&
+        state.closedMonths.some(isMonthClosedEntry)
+      ) {
+        return { state, feedback: { ok: false, tone: 'error', message: LOCKED_OPENING } };
       }
       return {
         state: {
