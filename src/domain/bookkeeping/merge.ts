@@ -657,6 +657,12 @@ export function mergeBackups(
       ...headerRes.winner,
       payments: mergedPayments,
     };
+    // Cicilan juga memperbarui updatedAt, jadi isian hasil koreksi ditentukan oleh correctedAt.
+    const corrected = parseMs(inc.correctedAt ?? '') > parseMs(cur.correctedAt ?? '') ? inc : cur;
+    if (corrected.correctedAt) {
+      const { counterparty, title, totalAmount, dueDate, reference, note, correctedAt } = corrected;
+      Object.assign(mergedDebt, { counterparty, title, totalAmount, dueDate, reference, note, correctedAt });
+    }
     // Pembatalan selalu menang (sama seperti void): cicilan di HP lain tidak boleh mengaktifkannya lagi.
     const curCancelled = cur.status === 'dibatalkan';
     const incCancelled = inc.status === 'dibatalkan';
@@ -678,7 +684,7 @@ export function mergeBackups(
       }
     }
     debtMap.set(inc.id, mergedDebt);
-    if (headerRes.changed) summary.updatedDebts++;
+    if (headerRes.changed || mergedDebt.correctedAt !== cur.correctedAt) summary.updatedDebts++;
   }
 
   // 9. Cross-normalization: tx.voided <-> debt.payments[].voided, RULE B resurrection, orphan & overpayment checks

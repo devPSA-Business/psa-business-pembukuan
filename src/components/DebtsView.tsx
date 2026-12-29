@@ -12,12 +12,13 @@ import {
 } from '../utils/format';
 import { ConfirmDialog } from './ConfirmDialog';
 import { DebtFormModal } from './debts/DebtFormModal';
+import { DebtCorrectionModal } from './debts/DebtCorrectionModal';
 import { DebtPaymentModal } from './debts/DebtPaymentModal';
 
 type DebtTab = 'piutang' | 'hutang' | 'lunas' | 'arsip';
 
 export function DebtsView({ embedded = false }: { embedded?: boolean }) {
-  const { debts, accounts, transactions, addDebt, recordDebtPayment, cancelDebt, deleteDebt } =
+  const { debts, accounts, transactions, addDebt, recordDebtPayment, correctDebt, cancelDebt, deleteDebt } =
     useDebts();
 
   const [tab, setTab] = useState<DebtTab>('piutang');
@@ -25,6 +26,7 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
   const [showAdd, setShowAdd] = useState(false);
   const [addDirection, setAddDirection] = useState<DebtDirection>('piutang');
   const [payTarget, setPayTarget] = useState<DebtItem | null>(null);
+  const [editTarget, setEditTarget] = useState<DebtItem | null>(null);
   const [actionTarget, setActionTarget] = useState<{ debt: DebtItem; mode: 'archive' | 'delete' } | null>(
     null
   );
@@ -301,6 +303,15 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
                       {!isArchived && (
                         <button
                           type="button"
+                          onClick={() => setEditTarget(debt)}
+                          className="rounded-lg border border-line-strong px-3 py-2 text-xs font-medium text-ink hover:bg-canvas"
+                        >
+                          Koreksi
+                        </button>
+                      )}
+                      {!isArchived && (
+                        <button
+                          type="button"
                           onClick={() =>
                             setActionTarget({ debt, mode: linked ? 'archive' : 'delete' })
                           }
@@ -360,6 +371,14 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
         onClose={() => setShowAdd(false)}
         onSubmit={(input) => addDebt(input, { silentError: true })}
       />
+
+      {editTarget && (
+        <DebtCorrectionModal
+          debt={editTarget}
+          onClose={() => setEditTarget(null)}
+          onSubmit={(input) => correctDebt(editTarget.id, input)}
+        />
+      )}
 
       <DebtPaymentModal
         target={payTarget}

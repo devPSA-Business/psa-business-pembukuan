@@ -102,3 +102,11 @@ Sebelum membuka versi ini di data asli: cadangkan kedua HP ke luar HP.
 | Pilih akun sendiri, lalu ganti kategori | Akun pilihan tidak berubah |
 | Penjualan tanpa Sub-kategori, tekan Simpan | Layar bergeser ke Sub-kategori |
 | Laporan: kunci bulan lalu. Arsipkan piutang dari bulan itu, lalu ubah saldo awal | Keduanya ditolak dengan pesan |
+
+## Koreksi utang/piutang
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Tagihan > **Koreksi** pada piutang yang sudah dicicil, isi total di bawah yang dibayar | Ditolak dengan pesan |
+| Ubah nama dan total yang sah, Simpan | Sisa tagihan berubah; Riwayat lama tidak berubah |
+| 2 HP: HP A koreksi, lalu HP B (belum terima file) catat cicilan; gabungkan | Koreksi HP A tetap ada dan cicilan HP B masuk |

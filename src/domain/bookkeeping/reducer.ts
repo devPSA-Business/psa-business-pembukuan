@@ -33,6 +33,8 @@ import {
   validateAccount,
   validateContact,
   validateDebtInput,
+  validateDebtCorrection,
+  DebtCorrection,
   validateDebtPayment,
   validateFixedAsset,
   validateInventoryItem,
@@ -170,6 +172,7 @@ export type BookkeepingAction =
   | { type: 'transaction/void'; id: string; reason: string }
   | { type: 'debt/add'; input: AddDebtInput }
   | { type: 'debt/recordPayment'; input: RecordDebtPaymentInput }
+  | { type: 'debt/correct'; id: string; input: DebtCorrection }
   | { type: 'debt/cancel'; id: string; reason?: string }
   | { type: 'debt/delete'; id: string }
   | { type: 'inventory/add'; item: Omit<InventoryItem, 'id'> }
@@ -712,6 +715,29 @@ export function applyBookkeepingAction(
             ? `${debt.title} telah lunas dan otomatis tercatat di Riwayat.`
             : `Cicilan ${formatRp(input.amount)} berhasil dicatat dan saldo kas otomatis diperbarui.`,
         },
+      };
+    }
+
+    case 'debt/correct': {
+      const check = validateDebtCorrection(action.id, action.input, state);
+      if (!check.ok) {
+        return { state, feedback: { ok: false, tone: 'error', message: check.error } };
+      }
+      const { counterparty, title, totalAmount, dueDate, reference, note } = action.input;
+      const patch = {
+        counterparty: counterparty.trim(),
+        title: title.trim(),
+        totalAmount,
+        dueDate,
+        reference: reference?.trim() || undefined,
+        note: note?.trim() || undefined,
+        correctedAt: nowIso,
+        updatedAt: nowIso,
+        deviceId,
+      };
+      return {
+        state: { ...state, debts: state.debts.map((d) => (d.id === action.id ? { ...d, ...patch } : d)) },
+        feedback: { ok: true, tone: 'success', message: `Tagihan ${patch.counterparty} berhasil dikoreksi.` },
       };
     }
 

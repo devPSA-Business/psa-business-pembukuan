@@ -29,7 +29,7 @@ import {
 } from '../utils/analytics';
 import { BookkeepingAction, applyBookkeepingAction } from '../domain/bookkeeping/reducer';
 import {
-  AddDebtInput,
+  AddDebtInput, DebtCorrection,
   ReconcileAccountInput,
   RecordDebtPaymentInput,
 } from '../domain/bookkeeping/validators';
@@ -103,6 +103,7 @@ interface BookkeepingContextValue {
   // Debts & Receivables
   addDebt: (input: AddDebtInput, options?: { silentError?: boolean }) => { ok: boolean; error?: string };
   recordDebtPayment: (input: RecordDebtPaymentInput, options?: { silentError?: boolean }) => { ok: boolean; error?: string };
+  correctDebt: (id: string, input: DebtCorrection) => { ok: boolean; error?: string };
   cancelDebt: (id: string, reason?: string) => boolean;
   deleteDebt: (id: string) => boolean;
 
@@ -340,6 +341,11 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
 
   const recordDebtPayment = useCallback(
     (input: RecordDebtPaymentInput, options?: { silentError?: boolean }) => dispatch({ type: 'debt/recordPayment', input }, options),
+    [dispatch]
+  );
+
+  const correctDebt = useCallback(
+    (id: string, input: DebtCorrection) => dispatch({ type: 'debt/correct', id, input }, { silentError: true }),
     [dispatch]
   );
 
@@ -741,6 +747,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
       voidTransaction,
       addDebt,
       recordDebtPayment,
+      correctDebt,
       cancelDebt,
       deleteDebt,
       addInventoryItem,
@@ -788,6 +795,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
       voidTransaction,
       addDebt,
       recordDebtPayment,
+      correctDebt,
       cancelDebt,
       deleteDebt,
       addInventoryItem,
@@ -847,7 +855,7 @@ export function useTransactions() {
 }
 
 export function useDebts() {
-  const { state, addDebt, recordDebtPayment, cancelDebt, deleteDebt, isMonthClosed } = useBookkeeping();
+  const { state, addDebt, recordDebtPayment, correctDebt, cancelDebt, deleteDebt, isMonthClosed } = useBookkeeping();
   return {
     debts: state.debts,
     accounts: state.accounts,
@@ -855,6 +863,7 @@ export function useDebts() {
     isMonthClosed,
     addDebt,
     recordDebtPayment,
+    correctDebt,
     cancelDebt,
     deleteDebt,
   };

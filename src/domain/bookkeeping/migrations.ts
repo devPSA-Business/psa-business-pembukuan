@@ -122,6 +122,7 @@ export const debtItemSchema = z.object({
   unitCost: safeRupiahNonNegative.optional(),
   status: z.enum(['aktif', 'dibatalkan', 'diarsipkan']).optional(),
   cancelledAt: z.string().optional(),
+  correctedAt: optionalIso,
   cancelReason: z.string().optional(),
   updatedAt: optionalIso,
   deletedAt: optionalIso,

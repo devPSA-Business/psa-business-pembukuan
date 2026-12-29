@@ -1,6 +1,6 @@
 import {
   Account,
-  BookkeepingState,
+  DebtItem, BookkeepingState,
   Contact,
   DebtDirection,
   FixedAsset,
@@ -212,6 +212,28 @@ export function validateDebtInput(input: AddDebtInput, state: BookkeepingState):
       }
     }
   }
+  return { ok: true };
+}
+
+export type DebtCorrection = Pick<DebtItem, 'counterparty' | 'title' | 'totalAmount' | 'dueDate' | 'reference' | 'note'>;
+
+export function validateDebtCorrection(id: string, input: DebtCorrection, state: BookkeepingState): ValidationResult {
+  const debt = state.debts.find((d) => d.id === id);
+  if (!debt || debt.deletedAt) return { ok: false, error: 'Catatan utang/piutang tidak ditemukan.' };
+  if (!isDebtActive(debt)) return { ok: false, error: 'Tagihan yang diarsipkan tidak bisa dikoreksi.' };
+  if (isMonthLocked(state, debt.createdDate)) {
+    return { ok: false, error: 'Tagihan ini dari bulan yang sudah dikunci. Buka kunci di menu Laporan terlebih dahulu.' };
+  }
+  if (!input.counterparty.trim()) return { ok: false, error: 'Nama pelanggan/supplier wajib diisi.' };
+  if (!input.title.trim()) return { ok: false, error: 'Keterangan barang atau jasa wajib diisi.' };
+  if (!isSafeRupiah(input.totalAmount) || input.totalAmount <= 0) {
+    return { ok: false, error: 'Total tagihan harus berupa rupiah bulat lebih dari Rp 0.' };
+  }
+  const paid = getDebtPaidAmount(debt.payments);
+  if (input.totalAmount < paid) {
+    return { ok: false, error: `Total tidak boleh di bawah yang sudah dibayar (Rp ${paid.toLocaleString('id-ID')}).` };
+  }
+  if (!isValidCalendarDate(input.dueDate)) return { ok: false, error: 'Tanggal jatuh tempo tidak valid.' };
   return { ok: true };
 }
 
