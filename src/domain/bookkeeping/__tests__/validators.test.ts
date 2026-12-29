@@ -136,3 +136,31 @@ describe('validasi nominal rupiah aman', () => {
     expect(parseAndMigrateBookkeepingData(createBackupEnvelope(unsafe)).ok).toBe(false);
   });
 });
+
+describe('batas nominal saat mengoreksi catatan lama', () => {
+  const lama = () => {
+    const state = createEmptyState();
+    state.transactions = [{
+      id: 'tx_lama', date: '2026-01-05', kind: 'masuk', category: 'Penjualan Retail Perhiasan',
+      amount: 60_000_000, accountId: state.accounts[0].id, createdAt: '2026-01-05T00:00:00.000Z',
+    }];
+    return state;
+  };
+  const koreksi = (amount: number) => {
+    const state = lama();
+    const { id: _id, createdAt: _createdAt, ...input } = state.transactions[0];
+    return validateTransactionInput({ ...input, amount, note: 'diperbaiki' }, state, { editingId: 'tx_lama' });
+  };
+
+  it('nominal lama di atas batas boleh dipertahankan', () => {
+    expect(koreksi(60_000_000).ok).toBe(true);
+  });
+  it('nominal yang diubah tetap dibatasi', () => {
+    expect(koreksi(70_000_000).ok).toBe(false);
+  });
+  it('catatan baru di atas batas tetap ditolak', () => {
+    const state = lama();
+    const { id: _id, createdAt: _createdAt, ...input } = state.transactions[0];
+    expect(validateTransactionInput(input, state).ok).toBe(false);
+  });
+});

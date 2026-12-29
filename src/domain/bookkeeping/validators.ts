@@ -46,7 +46,9 @@ export function validateTransactionInput(
   if (!isSafeRupiah(input.amount) || input.amount <= 0) {
     return { ok: false, error: 'Masukkan nominal transaksi berupa rupiah bulat lebih dari Rp 0.' };
   }
-  if (input.amount > MAX_TRANSACTION_AMOUNT) {
+  // Batas hanya untuk catatan baru atau nominal yang diubah, agar catatan lama tetap bisa dikoreksi.
+  const keepsAmount = state.transactions.some((t) => t.id === options?.editingId && t.amount === input.amount);
+  if (input.amount > MAX_TRANSACTION_AMOUNT && !keepsAmount) {
     return { ok: false, error: `Nominal satu transaksi maksimal Rp ${MAX_TRANSACTION_AMOUNT.toLocaleString('id-ID')}.` };
   }
   if (!state.accounts.some((a) => a.id === input.accountId)) {
