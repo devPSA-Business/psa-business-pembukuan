@@ -1,6 +1,6 @@
 # Pemetaan Referensi UI/UX — PSA Business Suite
 
-Status: baseline pemetaan sebelum implementasi UI/UX ke PSA Business Pembukuan.
+Status: pemetaan referensi dan catatan implementasi UI/UX untuk PSA Business Pembukuan.
 
 ## Sumber
 
