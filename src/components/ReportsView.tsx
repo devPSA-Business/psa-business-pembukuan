@@ -232,7 +232,7 @@ export function ReportsView({ tab, onTabChange }: ReportsViewProps) {
               <div className="mt-3 flex items-center justify-between rounded-lg bg-[#F6F6F3] px-4 py-3.5">
                 <div>
                   <span className="block text-sm font-semibold text-[#14171A]">
-                    {summary.netProfit >= 0 ? 'Selisih Kas Usaha (Lebih)' : 'Selisih Kas Usaha (Kurang)'}
+                    {summary.cashSurplus >= 0 ? 'Selisih Kas Usaha (Lebih)' : 'Selisih Kas Usaha (Kurang)'}
                   </span>
                   <span className="text-xs text-[#5F6772]">
                     Berbasis kas keluar-masuk (lihat estimasi HPP di bawah)
@@ -240,10 +240,10 @@ export function ReportsView({ tab, onTabChange }: ReportsViewProps) {
                 </div>
                 <span
                   className={`num-tabular text-xl font-semibold ${
-                    summary.netProfit >= 0 ? 'text-[#0F5C4D]' : 'text-[#B42318]'
+                    summary.cashSurplus >= 0 ? 'text-[#0F5C4D]' : 'text-[#B42318]'
                   }`}
                 >
-                  {formatRp(summary.netProfit)}
+                  {formatRp(summary.cashSurplus)}
                 </span>
               </div>
 
