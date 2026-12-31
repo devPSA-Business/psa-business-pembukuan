@@ -33,6 +33,8 @@ describe('Urungkan setelah simpan', () => {
     });
     const sub = [...host.querySelectorAll('button')].find((b) => b.textContent?.includes('Penjualan Retail Perhiasan'))!;
     act(() => sub.click());
+    const jenis = [...host.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Cincin')!;
+    act(() => jenis.click());
     act(() => host.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
 
     const saved = toasts.find((t) => t.action?.label === 'Urungkan')!;
