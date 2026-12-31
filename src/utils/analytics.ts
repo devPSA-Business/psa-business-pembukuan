@@ -642,7 +642,12 @@ export function getDayCash(state: BookkeepingState, day: string) {
 /** Buku berisi catatan asli (transaksi atau emas) dan cadangan terakhir sudah lewat 3 hari atau belum ada. */
 export function needsBackupReminder(state: BookkeepingState, lastBackupDay: string | null): boolean {
   if (state.usingSampleData) return false;
-  if (state.transactions.length === 0 && state.goldItems.length === 0) return false;
+  if (
+    state.transactions.length === 0 &&
+    state.goldItems.length === 0 &&
+    state.inventory.length === 0 &&
+    state.fixedAssets.length === 0
+  ) return false;
   return !lastBackupDay || daysFromToday(lastBackupDay) <= -3;
 }
 
