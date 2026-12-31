@@ -147,7 +147,7 @@ export function ReportsView({ tab, onTabChange }: ReportsViewProps) {
 
           </div>
           <p className="px-1 text-xs leading-relaxed text-[#5A6169]">
-            Tabel CSV berisi data transaksi bulan ini dan dapat dibuka di aplikasi spreadsheet. Format ini bukan file Excel .xlsx.
+            Tabel CSV berisi transaksi untuk periode yang sedang dipilih dan dapat dibuka di aplikasi spreadsheet. Format ini bukan file Excel .xlsx.
           </p>
 
           <ConfirmDialog
