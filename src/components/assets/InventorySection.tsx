@@ -127,7 +127,6 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
       minStock: Math.max(0, Number(minStock) || 0),
       costPrice: parseNumericInput(cost),
       sellPrice: parseNumericInput(sell) || undefined,
-      lastMovedDate: toDateInputValue(),
       note: note.trim() || undefined,
     };
     const ok = editItem
@@ -137,7 +136,7 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
             ? basePayload
             : { ...basePayload, stock: stockValue }
         )
-      : addInventoryItem({ ...basePayload, stock: Math.max(0, stockValue) });
+      : addInventoryItem({ ...basePayload, stock: Math.max(0, stockValue), lastMovedDate: toDateInputValue() });
     if (ok) setShowModal(false);
   };
 
