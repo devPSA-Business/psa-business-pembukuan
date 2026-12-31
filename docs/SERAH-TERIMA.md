@@ -323,3 +323,36 @@ Semua perubahan tersebut hanya berupa dokumentasi. Tidak ada file aplikasi, tipe
 3. Pisahkan origin preview dan produksi sebelum migrasi skema 7; pekerjaan ini masih terblokir kebutuhan hosting/akun.
 4. Setelah prasyarat terpenuhi, mulai konsolidasi klasifikasi dan rumus sebagai perubahan kode terpisah dengan tes regresi.
 5. Jangan mulai migrasi skema 7 sebelum verifikasi perangkat dan cadangan kedua HP selesai.
+
+## 10. Implementasi lanjutan hasil audit (31 Desember 2026)
+
+Pemilik mengonfirmasi kedua HP telah diperbarui dan cadangan data sudah dibuat di luar HP. Catatan: hash `723acf7` yang sempat disebut dalam pertanyaan adalah SHA commit dasar `main`, bukan bukti mandiri versi yang tampil di Pengaturan; versi aplikasi di kedua HP tetap perlu dibaca langsung bila diperlukan untuk audit rilis.
+
+### 10.1 Perbaikan yang sudah diterapkan
+
+| Commit | Perubahan | Bukti |
+|---|---|---|
+| `6e2bf6f` | Perubahan saldo awal akun meminta konfirmasi eksplisit. Dialog menampilkan nilai lama/baru dan dampak terhadap saldo serta riwayat cocok saldo. | CI `Periksa` lulus (lint, tes, build). |
+| `10ba415` | Tes reproduksi pengingat cadangan ketika buku hanya berisi stok atau hanya peralatan. | Tes gagal sebelum perbaikan, sebagaimana diharapkan. |
+| `3efe762` | Pengingat cadangan kini mempertimbangkan transaksi, emas, stok, dan peralatan. Buku yang benar-benar kosong tetap tidak memicu pengingat. | CI `Periksa` lulus (lint, seluruh tes, build). |
+
+Tidak ada perubahan skema, migrasi, rumus akuntansi, atau kebijakan stok. Semua perubahan berada di `preview`.
+
+### 10.2 Temuan yang sudah ada sebelum rangkaian ini
+
+Pemeriksaan ulang kode menunjukkan beberapa temuan audit sebelumnya telah ditangani di branch:
+- feedback kegagalan saat mengoreksi transaksi yang memengaruhi stok;
+- z-index toast/modal dan penataan toast HP;
+- pesan kesalahan persisten pada layar pemulihan;
+- draf penyesuaian stok per barang;
+- field catatan pada akun, stok, dan peralatan.
+
+Ini diverifikasi melalui pembacaan kode; pengujian fisik HP untuk seluruh alur tersebut belum dilakukan ulang.
+
+### 10.3 Status berikutnya
+
+- PR #21 tetap terbuka menuju `main`; pemilik tetap menjadi satu-satunya pihak yang menggabungkan.
+- Branch `preview` berisi 14 commit di depan dan 0 di belakang `main` pada pemeriksaan terakhir.
+- Tidak ada perubahan pada `main`.
+- Pekerjaan audit berikutnya: audit akses alur Cadangan & Gabung, pelokalan pesan konflik merge, label pembatalan transaksi, lalu refaktor klasifikasi/rumus secara terpisah dengan tes regresi.
+- Pemisahan origin preview dari produksi tetap menjadi prasyarat sebelum migrasi skema 7.
