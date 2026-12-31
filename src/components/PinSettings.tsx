@@ -112,7 +112,7 @@ export function PinSettings() {
       <p className="mt-1.5 text-xs leading-relaxed text-[#5A6169]">
         PIN mencegah orang lain membuka pembukuan di HP ini. Aplikasi terkunci otomatis bila ditinggalkan di latar belakang lebih dari 1 menit. Ini kunci sederhana, <strong>bukan enkripsi</strong>:
         data tetap tersimpan biasa di perangkat. Jika PIN lupa, satu-satunya jalan adalah menghapus data
-        perangkat lalu memulihkan dari file cadangan, jadi pastikan cadangan Anda terbaru.
+        perangkat lalu memulihkan dari file cadangan, jadi pastikan cadangan Anda terbaru. Wajib pasang juga kunci layar di HP.
       </p>
 
       {mode === 'idle' && (
