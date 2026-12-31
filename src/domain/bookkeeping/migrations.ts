@@ -221,6 +221,21 @@ export const contactSchema = z.object({
 
 const rupiah = safeRupiahPositive;
 
+export const serviceOrderSchema = z.object({
+  id: z.string().min(1),
+  customerName: z.string().min(1),
+  phone: z.string().optional(),
+  type: z.enum(['sepuh', 'patri', 'reparasi', 'custom']),
+  item: z.string().min(1),
+  dueDate: dateSchema.optional(),
+  estimatedCost: safeRupiahNonNegative.optional(),
+  status: z.enum(['diterima', 'dikerjakan', 'selesai', 'diambil']),
+  createdDate: dateSchema,
+  cancelledAt: optionalIso,
+  updatedAt: optionalIso,
+  deviceId: optionalIso,
+});
+
 export const goldItemSchema = z.object({
   id: z.string().min(1),
   date: dateSchema,
@@ -256,6 +271,7 @@ export const goldSaleSchema = z.object({
 export const bookkeepingStateSchema = z.object({
   goldItems: z.array(goldItemSchema).default([]),
   goldSales: z.array(goldSaleSchema).default([]),
+  serviceOrders: z.array(serviceOrderSchema).default([]),
   businessName: z.string().min(1).default('PSA-Business'),
   accounts: z.array(accountSchema),
   transactions: z.array(transactionSchema),
@@ -302,6 +318,9 @@ function validateReferentialIntegrity(state: BookkeepingState): string | null {
 
   const dupCnt = hasDuplicates((state.contacts || []).map((c) => c.id));
   if (dupCnt) return `Ditemukan duplikasi ID kontak: "${dupCnt}".`;
+
+  const dupOrder = hasDuplicates((state.serviceOrders || []).map((o) => o.id));
+  if (dupOrder) return `Ditemukan duplikasi ID pesanan: "${dupOrder}".`;
 
   const dupMonth = hasDuplicates(state.closedMonths.map((m) => m.monthKey));
   if (dupMonth) return `Ditemukan duplikasi kunci bulan tutup buku: "${dupMonth}".`;
@@ -549,6 +568,9 @@ export function parseAndMigrateBookkeepingData(raw: unknown): ParseMigrationResu
     // v5 -> v6: hanya kolom opsional baru; angka lama tidak diubah.
     if (detectedVersion < 6) {
       warnings.push('Data diperbarui otomatis ke format v6 (modal rata-rata & penjualan bon).');
+    }
+    if (detectedVersion < 7) {
+      warnings.push('Data diperbarui otomatis ke format v7 (status pesanan jasa).');
     }
   }
 

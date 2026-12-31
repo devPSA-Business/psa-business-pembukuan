@@ -74,6 +74,8 @@ export interface MergePreviewSummary {
   updatedInventory: number;
   newAssets: number;
   updatedAssets: number;
+  newOrders: number;
+  updatedOrders: number;
   newContacts: number;
   updatedContacts: number;
   newAccounts: number;
@@ -196,6 +198,7 @@ function detectClockSkew(incoming: BookkeepingState, nowIso: string): string | n
     inspect(c.updatedAt);
     inspect(c.deletedAt);
   }
+  for (const o of incoming.serviceOrders || []) inspect(o.updatedAt);
   for (const r of incoming.reconciliations) inspect(r.createdAt);
   for (const m of incoming.closedMonths) inspect(m.updatedAt);
 
@@ -398,6 +401,7 @@ function isBlankBook(state: BookkeepingState): boolean {
     state.contacts,
     state.goldItems,
     state.goldSales,
+    state.serviceOrders || [],
   ].every((list) => list.length === 0);
 }
 
@@ -432,6 +436,8 @@ export function mergeBackups(
     updatedInventory: 0,
     newAssets: 0,
     updatedAssets: 0,
+    newOrders: 0,
+    updatedOrders: 0,
     newContacts: 0,
     updatedContacts: 0,
     newAccounts: 0,
@@ -546,6 +552,23 @@ export function mergeBackups(
   }
   const mergedContacts = byIdAsc(Array.from(contactMap.values()));
   warnDuplicateMasterNames(mergedContacts, 'kontak', newContactIds, warnings);
+
+  // Pesanan jasa (union by id, LWW)
+  const orderMap = new Map((localInput.serviceOrders || []).map((o) => [o.id, { ...o }]));
+  for (const inc of incomingInput.serviceOrders || []) {
+    const cur = orderMap.get(inc.id);
+    if (!cur) {
+      orderMap.set(inc.id, { ...inc });
+      summary.newOrders++;
+      continue;
+    }
+    const res = pickLww(cur, inc, warnings, `pesanan "${cur.customerName}"`);
+    if (res.changed) {
+      orderMap.set(inc.id, { ...res.winner });
+      summary.updatedOrders++;
+    }
+  }
+  const mergedOrders = byIdAsc(Array.from(orderMap.values()));
 
   // 4. Fixed Assets (union by id, LWW metadata + tombstone)
   const assetMap = new Map<string, FixedAsset>();
@@ -1057,6 +1080,7 @@ export function mergeBackups(
     reconciliations: mergedReconciliations,
     closedMonths: mergedClosedMonths,
     contacts: mergedContacts,
+    ...(localInput.serviceOrders || incomingInput.serviceOrders ? { serviceOrders: mergedOrders } : {}),
     usingSampleData: false,
   };
 

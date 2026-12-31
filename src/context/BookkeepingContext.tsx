@@ -1,3 +1,5 @@
+import type { NewOrder } from '../domain/bookkeeping/orders';
+import type { OrderStatus } from '../types/bookkeeping';
 import { monthCsvPeriod, CsvPeriod } from '../utils/csv';
 import { buildTransactionsCsv } from '../utils/transactionsCsv';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
@@ -136,6 +138,9 @@ interface BookkeepingContextValue {
   toggleMonthClosure: (monthKey: string, note?: string) => void;
 
   // Contacts (Pelanggan & Supplier)
+  addOrder: (order: NewOrder) => boolean;
+  setOrderStatus: (id: string, status: OrderStatus) => boolean;
+  cancelOrder: (id: string) => boolean;
   addContact: (contact: Omit<Contact, 'id'>) => boolean;
   updateContact: (id: string, patch: Partial<Omit<Contact, 'id'>>) => boolean;
   deleteContact: (id: string) => void;
@@ -478,6 +483,13 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
     [dispatch]
   );
 
+  const addOrder = useCallback((order: NewOrder) => dispatch({ type: 'order/add', order }).ok, [dispatch]);
+  const setOrderStatus = useCallback(
+    (id: string, status: OrderStatus) => dispatch({ type: 'order/status', id, status }).ok,
+    [dispatch]
+  );
+  const cancelOrder = useCallback((id: string) => dispatch({ type: 'order/cancel', id }).ok, [dispatch]);
+
   const addContact = useCallback(
     (contact: Omit<Contact, 'id'>) => dispatch({ type: 'contact/add', contact }).ok,
     [dispatch]
@@ -773,6 +785,9 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
       updateAccount,
       reconcileAccount,
       toggleMonthClosure,
+      addOrder,
+      setOrderStatus,
+      cancelOrder,
       addContact,
       updateContact,
       deleteContact,
@@ -822,6 +837,9 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
       updateAccount,
       reconcileAccount,
       toggleMonthClosure,
+      addOrder,
+      setOrderStatus,
+      cancelOrder,
       addContact,
       updateContact,
       deleteContact,

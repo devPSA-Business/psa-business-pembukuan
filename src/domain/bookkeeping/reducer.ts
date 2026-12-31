@@ -1,3 +1,5 @@
+import { applyOrderAction, NewOrder } from './orders';
+import type { OrderStatus } from '../../types/bookkeeping';
 import { isMonthLocked } from './validators';
 import { isStockIncreaseTransaction } from '../accounting/classify';
 import {
@@ -157,6 +159,9 @@ const STOCK_LOCKED_MESSAGE =
   'Bulan ini sudah dikunci, jadi jumlah stok tidak bisa diubah. Buka kunci di menu Laporan terlebih dahulu.';
 
 export type BookkeepingAction =
+  | { type: 'order/add'; order: NewOrder }
+  | { type: 'order/status'; id: string; status: OrderStatus }
+  | { type: 'order/cancel'; id: string }
   | GoldAction
   | { type: 'state/replace'; state: BookkeepingState }
   | { type: 'business/rename'; name: string }
@@ -228,6 +233,11 @@ export function applyBookkeepingAction(
   const deviceId = getLocalDeviceId();
 
   switch (action.type) {
+    case 'order/add':
+    case 'order/status':
+    case 'order/cancel':
+      return applyOrderAction(state, action, nowIso, deviceId);
+
     case 'gold/buy':
     case 'gold/sell':
     case 'gold/buyAndSell':

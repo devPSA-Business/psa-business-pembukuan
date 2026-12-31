@@ -208,7 +208,27 @@ export interface GoldSale {
   deviceId?: string;
 }
 
+export type OrderType = 'sepuh' | 'patri' | 'reparasi' | 'custom';
+export type OrderStatus = 'diterima' | 'dikerjakan' | 'selesai' | 'diambil';
+
+/** Pesanan jasa: hanya melacak pekerjaan, tidak memengaruhi kas. */
+export interface ServiceOrder {
+  id: string;
+  customerName: string;
+  phone?: string;
+  type: OrderType;
+  item: string;
+  dueDate?: string; // YYYY-MM-DD
+  estimatedCost?: number;
+  status: OrderStatus;
+  createdDate: string;
+  cancelledAt?: string;
+  updatedAt?: string;
+  deviceId?: string;
+}
+
 export interface BookkeepingState {
+  serviceOrders?: ServiceOrder[];
   goldItems: GoldItem[];
   goldSales: GoldSale[];
   businessName: string;
@@ -224,7 +244,7 @@ export interface BookkeepingState {
   usingSampleData: boolean;
 }
 
-export const CURRENT_SCHEMA_VERSION = 6;
+export const CURRENT_SCHEMA_VERSION = 7;
 
 export interface PersistedBookkeepingData {
   schemaVersion: number;

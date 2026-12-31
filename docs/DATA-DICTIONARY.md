@@ -123,3 +123,7 @@ Saat menambah atau mengubah field:
 - `stock` adalah cache; mutasi stok harus ditelusuri.
 - `voided` dan `deletedAt` tidak setara: pembatalan transaksi dan penghapusan logis master memiliki arti berbeda.
 - `updatedAt`/ `deviceId` membantu merge, tetapi tidak otomatis menyelesaikan konflik jam perangkat.
+
+## Pesanan jasa (skema v7)
+
+`serviceOrders`: pelanggan, no. HP, jenis (sepuh/patri/reparasi/custom), barang, janji selesai, perkiraan biaya, status (diterima, dikerjakan, selesai, diambil), `cancelledAt`. Tidak memengaruhi kas atau laporan. Gabung cadangan: ID sama, `updatedAt` terbaru menang.

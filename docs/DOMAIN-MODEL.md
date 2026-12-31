@@ -86,3 +86,7 @@ Dokumen ini mendeskripsikan tipe yang ditemukan pada skema 6. Ini bukan izin unt
 - mengubah pengakuan pendapatan atau HPP.
 
 Perubahan tersebut memerlukan keputusan, migrasi bila struktur berubah, serta tes kompatibilitas data lama.
+
+## Pesanan jasa (skema v7)
+
+`serviceOrders`: pelanggan, no. HP, jenis (sepuh/patri/reparasi/custom), barang, janji selesai, perkiraan biaya, status (diterima, dikerjakan, selesai, diambil), `cancelledAt`. Tidak memengaruhi kas atau laporan. Gabung cadangan: ID sama, `updatedAt` terbaru menang.

@@ -7,6 +7,7 @@ import { formatRp, toDateInputValue } from '../utils/format';
 import { findCatalogItems } from '../utils/catalog';
 import { QUICK_PRESETS } from '../data/quickPresets';
 import { HubTile } from './HubTile';
+import { ServiceOrders } from './ServiceOrders';
 import { RecentActivityList } from './RecentActivityList';
 import { TodayCashLine } from './TodayCashLine';
 
@@ -41,6 +42,8 @@ export function WorkView({ onNavigate, onStartRecord }: WorkViewProps) {
       <section className="rounded-xl border border-line bg-surface p-4">
         <TodayCashLine today={today} />
       </section>
+
+      <ServiceOrders />
 
       <section aria-labelledby="cek-barang-title" className="rounded-xl border border-line bg-surface p-4 sm:p-6">
         <div className="flex items-center justify-between gap-3">

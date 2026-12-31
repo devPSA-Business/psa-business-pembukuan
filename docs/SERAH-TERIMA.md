@@ -492,3 +492,7 @@ Kondisi saat mulai: PR #24 terbuka; `main` `743d118` (PR #25) belum ada di `prev
 - Stok: tombol "Hanya yang menipis".
 - Tanpa perubahan data, skema, atau rumus.
 - Diuji: lint, tes, build; peramban 360 px (struk lewat salin teks). Belum diuji: lembar bagikan di HP asli.
+
+## Pesanan jasa (branch feat/pesanan-jasa)
+
+Skema naik v6 -> v7. Disetujui pemilik 1 Jan 2027. Belum diuji di HP; tampilan 360 px belum diperiksa. Cadangkan kedua HP sebelum rilis.

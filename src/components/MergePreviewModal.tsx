@@ -38,11 +38,12 @@ export function MergePreviewModal({
       : 'tidak diketahui';
 
   const masterNew =
-    summary.newInventory + summary.newAssets + summary.newContacts + summary.newAccounts;
+    summary.newInventory + summary.newAssets + summary.newContacts + summary.newOrders + summary.newAccounts;
   const masterUpdated =
     summary.updatedInventory +
     summary.updatedAssets +
     summary.updatedContacts +
+    summary.updatedOrders +
     summary.updatedAccounts +
     summary.updatedDebts +
     summary.updatedTransactions +
