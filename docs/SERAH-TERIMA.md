@@ -15,7 +15,7 @@ Label keyakinan: **[Tinggi]** diverifikasi lewat tes atau kode pada tanggal di a
    git log --oneline origin/preview..origin/main   # harus kosong; bila tidak, sinkronkan dulu
    ```
    Cek juga PR terbuka, **komentar review di PR**, dan hasil Actions.
-3. `npm ci && npm run lint && npm test && npm run build` harus lulus sebelum mengubah apa pun. Acuan: 33 berkas tes, 189 tes.
+3. `npm ci && npm run lint && npm test && npm run build` harus lulus sebelum mengubah apa pun. Acuan: 34 berkas tes, 193 tes.
 4. Tanyakan keputusan yang memblokir (bagian 6), **satu per satu**. Yang sedang menunggu jawaban: **K3**.
 
 ## 1. Tujuan dan konteks
@@ -62,6 +62,8 @@ PR #1–#19: penyimpanan IndexedDB, pulih/gabung atomik, pratinjau dan CI, Buyba
 | A3 | Buku Kosong dan Data Contoh bisa diurungkan | `a3ad903` | Tes + browser. Satu tingkat (disengaja) |
 | A3 susulan | Data contoh yang sudah diubah disimpan salinannya sebelum diganti | `7f28bcf` | Tes, termasuk muat ulang dan ganti bulan |
 | Simpan | Catatan baru ditahan selama buku sedang diganti | `ae9551f` | Browser dengan penyimpanan diperlambat. Tanpa tes otomatis |
+| Urungkan | Data contoh yang diubah, serta buku kosong, tidak lagi menimpa salinan data asli (`planUndo`) | lihat log | Tes + browser 360 px. Jalur Pulihkan dari file **belum diuji** di browser |
+| Operasional | Anjuran kunci layar di Pengaturan PIN; kebiasaan bagikan cadangan di `UJI-HP.md` | lihat log | Lint/build |
 | A6 | Jenis/kategori pembayaran tagihan terkunci dan tidak ditawarkan di layar | `e80ccce`, `655c131` | Tes + browser 360 px |
 | A8 | CSV: kolom `Kelompok`; `HPP Total` bertanda, menghitung piutang berbarang | `1555b60` | Tes + unduh di browser |
 | A9 | Kontak: masuk/keluar dan piutang/utang terpisah; refund mengurangi masuk | `ed610a9` | Tes + browser 360 px. "Masuk" bisa minus bila hanya ada refund |
@@ -123,8 +125,7 @@ Urut prioritas. Butir Tahap 1–3 masih ada di kode per 31 Des 2026 **[Tinggi]**
 
 ### Operasional
 
-- Panduan "kunci layar HP wajib" belum ada di aplikasi. (Teks "PIN bukan enkripsi" dan pengingat cadangan lewat 3 hari sudah ada **[Sedang]**.)
-- Anjuran membagikan cadangan tiap tutup toko belum tertulis sebagai kebiasaan.
+- (Teks "PIN bukan enkripsi" dan pengingat cadangan lewat 3 hari sudah ada **[Sedang]**.)
 - Jadikan cek "Periksa" syarat wajib PR di pengaturan GitHub **[Rendah]**.
 
 ### Tahap 4 — perapian, perilaku tidak boleh berubah
@@ -169,7 +170,7 @@ Urut prioritas. Butir Tahap 1–3 masih ada di kode per 31 Des 2026 **[Tinggi]**
 |---|---|---|
 | Penyesuaian Kas = nota `REKONSILIASI` **dan** (pihak `Penyesuaian Cek Saldo` **atau** catatan berawalan `Koreksi saldo nyata:`) | Menutup cacat tanpa migrasi | Penyesuaian lama yang kedua teks sistemnya sudah diubah akan terhitung sebagai usaha |
 | "Buku boleh dibuang" = isinya persis kosong atau persis data contoh (tanggal diabaikan) | Perbandingan ID saja melewatkan hasil edit | Perubahan sekecil apa pun membuat salinan baru |
-| Salinan Urungkan hanya satu tingkat | Disengaja | Mengubah data contoh lalu menggantinya **menimpa salinan data asli**. Pulihkan data asli dulu |
+| Salinan Urungkan hanya satu tingkat | Disengaja | Data contoh yang diubah tidak bisa diganti selama salinan data asli ada; kembalikan data asli dulu |
 | Saat buku diganti, simpanan baru ditolak (bukan diantrekan) | Paling sederhana dan aman | Pengguna menekan Simpan sekali lagi |
 
 ### 5.2 Keputusan pemilik (belum dijawab; jangan menebak)
