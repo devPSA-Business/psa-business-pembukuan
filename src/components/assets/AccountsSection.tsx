@@ -98,7 +98,7 @@ export function AccountsSection({ addTrigger, onReconcile }: AccountsSectionProp
                 <button
                   type="button"
                   onClick={() => openEdit(acc)}
-                  aria-label={`Edit akun ${acc.name}`}
+                  aria-label={`Edit kas atau rekening ${acc.name}`}
                   className="rounded-lg border border-line-strong p-2 text-ink-muted hover:bg-canvas"
                 >
                   <Pencil className="h-4 w-4" />
@@ -110,7 +110,7 @@ export function AccountsSection({ addTrigger, onReconcile }: AccountsSectionProp
       </div>
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-ink-muted">Akun tidak bisa dihapus agar jejak riwayat tetap utuh.</p>
+        <p className="text-xs text-ink-muted">Kas dan rekening tidak bisa dihapus agar riwayat transaksi tetap utuh.</p>
         <button type="button" onClick={onReconcile} className="min-h-11 rounded-lg border border-line-strong bg-surface px-4 text-sm font-semibold text-accent">
           Cocokkan Kas
         </button>
@@ -126,7 +126,7 @@ export function AccountsSection({ addTrigger, onReconcile }: AccountsSectionProp
           <div ref={modalRef} tabIndex={-1} className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-xl border border-line bg-surface shadow-2xl outline-none">
             <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-surface px-6 py-4">
               <h3 id="account-form-title" className="text-base font-semibold text-ink">
-                {editAcc ? 'Edit Akun' : 'Tambah Akun'}
+                {editAcc ? 'Edit Kas / Rekening' : 'Tambah Kas / Rekening'}
               </h3>
               <button
                 type="button"
@@ -139,7 +139,7 @@ export function AccountsSection({ addTrigger, onReconcile }: AccountsSectionProp
             </div>
             <form onSubmit={handleSave} className="space-y-4 px-6 py-5">
               <div>
-                <label htmlFor="account-form-1" className="block text-sm font-medium text-ink">Nama Akun</label>
+                <label htmlFor="account-form-1" className="block text-sm font-medium text-ink">Nama Kas / Rekening</label>
                 <input id="account-form-1"
                   type="text"
                   required
@@ -207,10 +207,10 @@ export function AccountsSection({ addTrigger, onReconcile }: AccountsSectionProp
       )}
       <ConfirmDialog
         open={confirmOpeningBalance}
-        title="Ubah saldo awal akun?"
+        title="Ubah saldo awal kas / rekening?"
         description={
           editAcc
-            ? `Saldo awal akan berubah dari ${formatRp(editAcc.openingBalance)} menjadi ${formatRp(parseNumericInput(openBal))}. Perubahan ini ikut menggeser saldo saat ini dan dapat membuat riwayat cocok saldo sebelumnya tampak berbeda. Lanjutkan hanya jika angka saldo awal memang perlu dikoreksi.`
+            ? `Saldo awal kas/rekening akan berubah dari ${formatRp(editAcc.openingBalance)} menjadi ${formatRp(parseNumericInput(openBal))}. Perubahan ini ikut menggeser saldo saat ini dan dapat membuat riwayat pencocokan kas sebelumnya tampak berbeda. Lanjutkan hanya jika angka saldo awal memang perlu dikoreksi.`
             : ''
         }
         confirmLabel="Ya, Ubah Saldo Awal"

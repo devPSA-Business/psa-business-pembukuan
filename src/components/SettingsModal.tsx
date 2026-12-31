@@ -190,7 +190,7 @@ export function SettingsModal({ open, onClose, onOpenStock }: SettingsModalProps
                 }`}
               >
                 <Download className="h-4 w-4" />
-                Simpan ke File (JSON)
+                File Cadangan (JSON)
               </button>
               <button
                 type="button"
@@ -206,9 +206,12 @@ export function SettingsModal({ open, onClose, onOpenStock }: SettingsModalProps
                 className="inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg border border-[#D3D0C5] bg-white px-4 py-2.5 text-sm font-medium text-[#14171A] hover:bg-[#F6F6F3]"
               >
                 <Download className="h-4 w-4" />
-                Ekspor CSV (Semua)
+                File Tabel Excel (CSV)
               </button>
             </div>
+            <p className="mt-2 text-xs leading-relaxed text-ink-muted">
+              JSON adalah file cadangan untuk pemulihan atau penggabungan. CSV berisi tabel transaksi untuk dibuka di aplikasi spreadsheet, bukan file .xlsx.
+            </p>
             <p className="mt-3 text-xs leading-relaxed text-ink-muted">
               Sinkronisasi 2 HP: gunakan <strong>Gabungkan Cadangan</strong> agar catatan dari kedua
               pemilik digabung aman tanpa saling menimpa.

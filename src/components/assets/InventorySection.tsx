@@ -288,7 +288,7 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
                               {draft && (
                                 <div className="w-48 space-y-1.5 rounded-lg border border-[#D9E6E2] bg-[#FAF9F6] p-2 text-left">
                                   <select
-                                    aria-label="Alasan perubahan stok"
+                                    aria-label="Jenis perubahan stok"
                                     value={draft.reason}
                                     onChange={(e) =>
                                       putDraft({
@@ -303,7 +303,7 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
                                   </select>
                                   <input
                                     type="text"
-                                    placeholder="Catatan singkat (opsional)"
+                                    placeholder="Alasan koreksi stok (opsional)"
                                     value={draft.note}
                                     onChange={(e) =>
                                       putDraft({ ...draft, note: e.target.value })
@@ -496,7 +496,10 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
                 </div>
               </div>
               <label className="block text-sm font-medium text-ink">
-                Catatan (opsional)
+                Catatan barang (opsional)
+                <span className="mt-0.5 block text-xs font-normal text-ink-muted">
+                  Keterangan umum tentang barang, bukan alasan perubahan jumlah stok.
+                </span>
                 <input
                   type="text"
                   value={note}
