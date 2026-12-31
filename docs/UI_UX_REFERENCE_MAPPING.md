@@ -52,6 +52,8 @@ Status: baseline pemetaan sebelum implementasi UI/UX ke PSA Business Pembukuan.
 ## Status implementasi navigasi
 
 - Sidebar desktop dan halaman Menu kini memakai pemisahan yang konsisten: Aktivitas Harian, Front Line / Area Kerja, Back Office, dan Eksekutif. Pengaturan tetap menjadi area tersendiri.
+- Istilah yang tampil pada halaman Hutang & Piutang diseragamkan memakai ejaan “Hutang”; halaman Kas & Rekening menggunakan istilah tersebut untuk pengguna, sementara nama variabel/domain internal tetap dipertahankan.
+- Form kas/rekening menggunakan label yang mudah dipahami dan peringatan saldo awal sebelum perubahan; CSV pada Laporan menjelaskan periode yang sedang dipilih.
 - Catat Transaksi dipertahankan sebagai aksi utama yang menonjol, bukan disembunyikan di dalam kelompok menu.
 - Pada HP, navigasi bawah tetap ringkas; halaman Menu mengelompokkan tujuan Back Office, Eksekutif, dan Pengaturan.
 
