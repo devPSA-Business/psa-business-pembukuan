@@ -244,12 +244,28 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, isFirstRun, recovery]);
 
+  // Selama buku diganti, perubahan baru ditolak agar tidak tertimpa isi pengganti.
+  const replacingRef = useRef(false);
+  const commitReplacement = useCallback(async (...args: Parameters<typeof commitBookReplacement>) => {
+    replacingRef.current = true;
+    try {
+      await commitBookReplacement(...args);
+    } finally {
+      replacingRef.current = false;
+    }
+  }, []);
+
   const dispatch = useCallback(
     (action: BookkeepingAction, options?: { silentError?: boolean }): { ok: boolean; error?: string; createdId?: string } => {
       // Jangan pernah menyatakan "tersimpan" bila penyimpanan sedang dihentikan.
       if (externalChangeRef.current) {
         if (!options?.silentError) notify(STALE_MESSAGE, 'error');
         return { ok: false, error: STALE_MESSAGE };
+      }
+      if (replacingRef.current) {
+        const error = 'Buku sedang diganti. Tunggu sebentar, lalu simpan lagi.';
+        if (!options?.silentError) notify(error, 'error');
+        return { ok: false, error };
       }
       const result = applyBookkeepingAction(stateRef.current, action);
       if (result.feedback.ok) {
@@ -570,7 +586,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
         return { ok: false, error };
       }
       try {
-        await commitBookReplacement(next, { undoFrom, clearUndo: !undoFrom });
+        await commitReplacement(next, { undoFrom, clearUndo: !undoFrom });
       } catch {
         const error =
           'Penyimpanan perangkat gagal. Buku sebelumnya tidak diubah; coba lagi atau unduh cadangan JSON.';
@@ -589,7 +605,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
       notify('Cadangan berhasil dipulihkan.');
       return { ok: true };
     },
-    [applyCommittedState, clearErrors, isFirstRun, notify]
+    [applyCommittedState, clearErrors, isFirstRun, notify, commitReplacement]
   );
 
   const mergeBackup = useCallback(
@@ -597,7 +613,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
       if (externalChangeRef.current) return { ok: false, error: STALE_MESSAGE };
       const undoFrom = !isFirstRun && !recoveryRef.current ? stateRef.current : null;
       try {
-        await commitBookReplacement(merged, { undoFrom, clearUndo: !undoFrom });
+        await commitReplacement(merged, { undoFrom, clearUndo: !undoFrom });
       } catch {
         const error =
           'Penyimpanan perangkat gagal. Buku sebelumnya tidak diubah; coba lagi atau unduh cadangan JSON.';
@@ -614,7 +630,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
       notify('Data berhasil digabungkan. Salinan sebelum gabung disimpan otomatis untuk Urungkan.');
       return { ok: true };
     },
-    [applyCommittedState, isFirstRun, notify]
+    [applyCommittedState, isFirstRun, notify, commitReplacement]
   );
 
   const undoRestore = useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
@@ -625,7 +641,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
       return { ok: false, error: 'Salinan sebelum pemulihan tidak tersedia.' };
     }
     try {
-      await commitBookReplacement(previous.state, { clearUndo: true });
+      await commitReplacement(previous.state, { clearUndo: true });
     } catch {
       const error = 'Gagal mengembalikan data. Salinan Urungkan tetap tersimpan; silakan coba lagi.';
       notify(error, 'error');
@@ -636,7 +652,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
     setStorageWarning(null);
     notify('Data sebelum pemulihan sudah dikembalikan.');
     return { ok: true };
-  }, [applyCommittedState, notify]);
+  }, [applyCommittedState, notify, commitReplacement]);
 
   const startEmptyFromRecovery = useCallback(
     async (rawDownloaded: boolean): Promise<{ ok: boolean; error?: string }> => {
@@ -646,7 +662,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
       }
       const empty = createEmptyState();
       try {
-        await commitBookReplacement(empty, { clearUndo: true });
+        await commitReplacement(empty, { clearUndo: true });
       } catch {
         return {
           ok: false,
@@ -662,7 +678,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
       notify('Buku kosong siap digunakan.');
       return { ok: true };
     },
-    [applyCommittedState, clearErrors, notify]
+    [applyCommittedState, clearErrors, notify, commitReplacement]
   );
 
   /** Ganti seluruh buku (contoh/kosong) dengan salinan Urungkan bila ada catatan sendiri. */
@@ -672,7 +688,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
       if (recoveryRef.current) return;
       const undoFrom = isDisposableBook(stateRef.current) ? null : stateRef.current;
       try {
-        await commitBookReplacement(next, { undoFrom });
+        await commitReplacement(next, { undoFrom });
       } catch {
         notify('Penyimpanan perangkat gagal. Buku tidak diubah; coba lagi.', 'error');
         return;
@@ -683,7 +699,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
       setStorageWarning(null);
       notify(message);
     },
-    [applyCommittedState, notify]
+    [applyCommittedState, notify, commitReplacement]
   );
 
   const loadSampleData = useCallback(() => {
