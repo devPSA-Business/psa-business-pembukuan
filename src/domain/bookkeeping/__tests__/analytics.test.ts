@@ -9,6 +9,7 @@ import {
   getTotalCash,
   getTotalPayables,
   getTotalReceivables,
+  needsBackupReminder,
 } from '../../../utils/analytics';
 
 function makeBaseState(): BookkeepingState {
@@ -258,5 +259,34 @@ describe('analytics core calculations', () => {
     expect(summary.grossProfitLinked).toBe(250_000);
     expect(summary.grossMarginPct).toBe(50);
     expect(summary.unlinkedRetailCount).toBe(1); // t1 is unlinked
+  });
+});
+
+describe('backup reminder coverage', () => {
+  it('reminds when the book contains inventory even without transactions or gold', () => {
+    const state = makeBaseState();
+    state.transactions = [];
+    state.goldItems = [];
+    state.inventory = [{ ...state.inventory[0], stock: 0 }];
+    state.fixedAssets = [];
+    expect(needsBackupReminder(state, null)).toBe(true);
+  });
+
+  it('reminds when the book contains fixed assets even without transactions or gold', () => {
+    const state = makeBaseState();
+    state.transactions = [];
+    state.goldItems = [];
+    state.inventory = [];
+    state.fixedAssets = [state.fixedAssets[0]];
+    expect(needsBackupReminder(state, null)).toBe(true);
+  });
+
+  it('does not remind for a genuinely empty book', () => {
+    const state = makeBaseState();
+    state.transactions = [];
+    state.goldItems = [];
+    state.inventory = [];
+    state.fixedAssets = [];
+    expect(needsBackupReminder(state, null)).toBe(false);
   });
 });
