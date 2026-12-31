@@ -334,6 +334,10 @@ export function validateFixedAsset(
   if (input.purchaseDate !== undefined && !isValidCalendarDate(input.purchaseDate)) {
     return { ok: false, error: 'Tanggal beli peralatan tidak valid.' };
   }
+  if (input.purchaseDate !== undefined) {
+    const dateRange = entryDateRangeError(input.purchaseDate);
+    if (dateRange) return { ok: false, error: dateRange };
+  }
   if (input.purchasePrice !== undefined && (!isSafeRupiah(input.purchasePrice) || input.purchasePrice < 0)) {
     return { ok: false, error: 'Nilai perolehan harus rupiah bulat dan tidak boleh negatif.' };
   }
