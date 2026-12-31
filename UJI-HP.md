@@ -129,7 +129,6 @@ Jalankan di pratinjau. Buku pratinjau akan diganti.
 | Jual 1 barang dari stok, lalu catat retur penuh barang itu di bulan yang sama. Buka Laporan | Penjualan tertaut stok Rp 0 dan modalnya Rp 0 |
 | Pengaturan > **Mulai Buku Kosong**, lalu **Kembalikan data sebelumnya** | Data lama kembali utuh |
 | Mulai Buku Kosong, lalu Muat Data Contoh, lalu **Kembalikan data sebelumnya** | Yang kembali tetap data lama sebelum dikosongkan |
-| Riwayat > **Koreksi** pembayaran tagihan, ganti kategori, Simpan | Ditolak dengan pesan |
 | Stok: edit harga jual barang berstatus "Lambat" | Status "Lambat" tetap ada |
 
 ## Kontak, CSV, pengingat, dan offline
@@ -140,3 +139,11 @@ Jalankan di pratinjau. Buku pratinjau akan diganti.
 | Riwayat > **CSV**, buka di aplikasi spreadsheet | Ada kolom **Kelompok**; HPP pada retur bernilai minus |
 | Bulan lalu hanya berisi Beli Emas dan belum dikunci | Beranda mengingatkan "Laporan bulan lalu belum dikunci" |
 | Buka pratinjau tanpa internet | Tidak berlaku: pratinjau tidak bekerja offline. Uji di versi asli setelah rilis |
+
+## Tindak lanjut review PR #20
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Muat Data Contoh, koreksi nominal satu catatan, **Mulai Buku Kosong**, lalu **Kembalikan data sebelumnya** | Koreksi tadi masih ada |
+| Catat uang masuk dengan Nomor nota `REKONSILIASI` | Terhitung di Uang Masuk, bukan Penyesuaian Kas |
+| Riwayat > **Koreksi** pembayaran tagihan | Kategori hanya tertulis, tidak bisa dipilih |

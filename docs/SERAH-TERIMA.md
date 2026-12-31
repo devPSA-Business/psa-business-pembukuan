@@ -15,7 +15,7 @@ Label keyakinan: **[Tinggi]** diverifikasi lewat tes atau kode pada tanggal di a
    git log --oneline origin/preview..origin/main   # harus kosong; bila tidak, sinkronkan dulu
    ```
    Cek juga PR terbuka dan hasil Actions.
-3. `npm ci && npm run lint && npm test && npm run build` harus lulus sebelum mengubah apa pun. Acuan: 31 berkas tes, 185 tes.
+3. `npm ci && npm run lint && npm test && npm run build` harus lulus sebelum mengubah apa pun. Acuan: 33 berkas tes, 189 tes.
 4. Tanyakan keputusan yang memblokir (bagian 6), **satu per satu**. Pertanyaan yang sedang menunggu jawaban: **K3**.
 
 ## 1. Konteks
@@ -90,13 +90,20 @@ PR #1–#19: penyimpanan IndexedDB, pulih/gabung atomik, pratinjau dan CI, Buyba
 | ID | Isi | Commit | Bukti dan sisa |
 |---|---|---|---|
 | A1 (sebagian) | Retur tidak bergantung urutan catatan | `aba5538` | Tes `auditFixes`. Batas bawah 0 menunggu K3 |
-| A6 | Jenis/kategori pembayaran tagihan terkunci | `e80ccce` | Tes. Pilihan kategori masih tampil di layar, baru ditolak saat simpan. Pesan belum diuji |
+| A6 | Jenis/kategori pembayaran tagihan terkunci; pilihan kategori disembunyikan saat koreksi | `e80ccce` dan commit sesudahnya | Tes + browser 360 px |
 | A3 | Buku Kosong dan Data Contoh bisa diurungkan | `a3ad903` | Tes + browser. Hanya satu tingkat (disengaja). Buku berisi data contoh saja dianggap boleh dibuang |
 | A10 | Edit barang tidak menyetel ulang tanggal gerak | `bb94002` | Lint/build. **Belum diuji** |
 | A11 | Pengingat tutup bulan menghitung emas; diperbarui saat tanggal berganti | `6d25551` | Tes. Pergantian tanggal **belum diuji** |
 | A9 | Kontak: masuk/keluar dan piutang/utang terpisah; refund mengurangi masuk | `ed610a9` | Tes + browser 360 px. "Masuk" bisa minus bila hanya ada refund |
 | A8 | CSV: kolom `Kelompok`; `HPP Total` bertanda, menghitung piutang berbarang | `1555b60` | Tes + unduh di browser |
 | Offline | Versi cache dari isi berkas; `cache: 'reload'`; `ignoreVary` | `48967da`, `e5544e8` | Browser offline lokal. GitHub Pages/HP **belum diuji** |
+
+Tindak lanjut review otomatis PR #20:
+
+- Data contoh yang sudah diubah kini disimpan salinannya sebelum diganti (tes).
+- Catatan baru ditahan selama buku sedang diganti (browser, penyimpanan diperlambat buatan).
+- **A2 (sebagian, tanpa migrasi):** Penyesuaian Kas kini butuh nomor nota `REKONSILIASI` **dan** teks sistem (pihak atau catatan). Catatan sistem yang kedua teksnya sudah dikoreksi pengguna akan terhitung sebagai usaha.
+- Temuan "satu commit per perbaikan" tidak terbukti: commit sudah terpisah.
 
 **Belum ada yang diuji di HP asli.** Halaman `/preview/` yang terbit juga belum dibuka oleh AI.
 
@@ -116,11 +123,10 @@ Diverifikasi masih ada di kode per 31 Des 2026 **[Tinggi]**, kecuali disebut lai
 
 - **A1 sisa (butuh K3).** Bila "bulan retur": hapus `Math.max(0, …)` pada `cogsTotal`/`linkedSalesIncome` di `getMonthlySummary`; periksa angka minus dan persentase margin di `ReportsView.tsx` (margin kini `null` bila penjualan ≤ 0); tes retur bulan berikutnya = -100rb/-60rb; tambah tes CSV = layar.
 - **A5 — pembayaran bertanggal sebelum tagihan (butuh persetujuan).** `DebtFormModal.tsx` selalu mengisi `createdDate` = hari ini, jadi urutannya: (1) tambah isian "Tanggal tagihan" (bawaan hari ini; `validateDebtInput` sudah memeriksa rentang dan kunci bulan); (2) di `validateDebtPayment` tolak `date < debt.createdDate`; (3) periksa koreksi tanggal pembayaran lewat `transaction/update`. Jangan pasang aturan di `migrations.ts`. Pesan galat menyebut langkah perbaikan.
-- **A6 sisa (kecil, tanpa keputusan).** Sembunyikan atau nonaktifkan pilihan kategori saat mengoreksi pembayaran tagihan.
 
 **Tahap 2 — satu migrasi, skema 6 → 7**
 
-- **A2 — nomor nota `REKONSILIASI` menghilangkan penjualan.** `isCashAdjustment` membaca teks `reference`. Tambah field sistem (mis. `source: 'cek_saldo'`), isi di aksi `reconciliation/record`. Migrasi menandai catatan lama yang `reference === 'REKONSILIASI'` dan `counterparty === 'Penyesuaian Cek Saldo'`, atau id-nya ada di `reconciliations[].adjustmentTxId`. Laporan, CSV, dan kontak sudah memakai `isCashAdjustment`, jadi cukup ubah fungsi itu (ubah juga tipe parameternya). `HistoryView` ikut. Beri tahu pemilik: catatan ketikan pengguna akan terhitung lagi sebagai pendapatan.
+- **A2 sisa (opsional, ikut migrasi A4).** Field sistem `source: 'cek_saldo'` agar klasifikasi tidak bergantung teks sama sekali. Tandai catatan lama yang lolos `isCashAdjustment` atau id-nya ada di `reconciliations[].adjustmentTxId`.
 - **A4 — jasa lewat Tagihan/DP masuk "lain-lain" (butuh K2).** `DebtItem` menyimpan jenis (`jasa`/`barang`/`pesanan`); formulir menanyakannya; `getMonthlySummary` memakainya. Tagihan lama tanpa jenis tetap "lain-lain"; jangan menebak dari judul.
 - Berkas terdampak: `types`, `migrations.ts`, `merge.ts`, `backupPreview.ts`, data contoh, `analytics.ts`, `transactionsCsv.ts`, Beranda, Laporan, tes migrasi dan gabung.
 - Rilis: cadangkan kedua HP ke luar HP, perbarui keduanya di hari yang sama.

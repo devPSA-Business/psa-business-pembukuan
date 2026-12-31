@@ -25,7 +25,7 @@ Acuan wajib sebelum mengubah angka, data, atau laporan. Status: **Berlaku** (ada
 5. Bulan terkunci menolak perubahan uang. (Stok: Cacat A7.)
 6. Perubahan struktur data wajib menaikkan skema, punya migrasi, dan tes.
 7. Kunci penyimpanan lewat `storageKey()`; teks CSV lewat `csvText()`.
-8. Klasifikasi laporan tidak boleh bergantung pada teks isian pengguna. (Cacat A2.)
+8. Klasifikasi laporan tidak boleh bergantung pada teks isian pengguna. (A2 sebagian: Penyesuaian Kas masih dikenali lewat nomor nota ditambah teks sistem.)
 
 ## 4. Aturan kejadian
 | Kejadian | Aturan | Status |
