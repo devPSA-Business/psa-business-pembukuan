@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { Account, DebtDirection, InventoryItem } from '../../types/bookkeeping';
-import { addDays, formatInputDigits, parseNumericInput, toDateInputValue } from '../../utils/format';
+import { addDays, formatInputDigits, formatRp, parseNumericInput, toDateInputValue } from '../../utils/format';
 import { AddDebtInput } from '../../domain/bookkeeping/validators';
 import { suggestAmount } from '../../utils/suggestAmount';
 import { useModalA11y } from '../../hooks/useModalA11y';
