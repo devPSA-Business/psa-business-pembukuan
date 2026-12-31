@@ -66,6 +66,11 @@ export function MenuView({ onNavigate, onOpenSettings }: MenuViewProps) {
           description: 'Catat pembelian emas dari konsumen',
           onClick: () => onNavigate('emas'),
         },
+      ],
+    },
+    {
+      title: 'Back Office',
+      items: [
         {
           id: 'tagihan',
           label: 'Hutang & Piutang',
@@ -81,18 +86,6 @@ export function MenuView({ onNavigate, onOpenSettings }: MenuViewProps) {
           description: 'Kelola kontak dan riwayat transaksi',
           onClick: () => onNavigate('kontak'),
         },
-      ],
-    },
-    {
-      title: 'Keuangan & Laporan',
-      items: [
-        {
-          id: 'laporan',
-          label: 'Laporan',
-          icon: FileBarChart2,
-          description: 'Tinjau hasil usaha, rekonsiliasi, dan tutup buku',
-          onClick: () => onNavigate('laporan'),
-        },
         {
           id: 'kas',
           label: 'Kas & Rekening',
@@ -106,6 +99,18 @@ export function MenuView({ onNavigate, onOpenSettings }: MenuViewProps) {
           icon: Wrench,
           description: 'Catat alat kerja dan nilai perolehannya',
           onClick: () => onNavigate('peralatan'),
+        },
+      ],
+    },
+    {
+      title: 'Eksekutif',
+      items: [
+        {
+          id: 'laporan',
+          label: 'Laporan',
+          icon: FileBarChart2,
+          description: 'Tinjau hasil usaha, rekonsiliasi, dan tutup buku',
+          onClick: () => onNavigate('laporan'),
         },
       ],
     },
