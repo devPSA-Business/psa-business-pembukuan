@@ -1,6 +1,7 @@
 import { BookkeepingState } from '../types/bookkeeping';
 import { getGoldLedger } from '../domain/bookkeeping/gold';
-import { getGoodsDebts, getTxCogs, isCashAdjustment } from './analytics';
+import { isCashAdjustment } from '../domain/accounting/classify';
+import { getGoodsDebts, getTxCogs } from './analytics';
 import { CsvPeriod, csvText, inCsvPeriod } from './csv';
 
 /** Isi CSV transaksi (tanpa BOM). "HPP Total" bertanda: retur negatif. */
