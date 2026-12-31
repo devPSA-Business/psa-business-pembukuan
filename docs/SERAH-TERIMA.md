@@ -1,6 +1,6 @@
 # Serah Terima dan Rencana Kerja PSA-Business
 
-Diperbarui: 31 Desember 2026, sekitar 15.20 WIB, **setelah PR #20 dirilis**. Untuk asisten AI atau pengembang berikutnya.
+Diperbarui: 31 Desember 2026, setelah penambahan paket dokumentasi fondasi. Untuk asisten AI atau pengembang berikutnya.
 
 | Acuan | Keadaan saat ditulis |
 |---|---|
@@ -15,7 +15,7 @@ Label keyakinan: **[Tinggi]** diverifikasi lewat tes atau dijalankan; **[Sedang]
 
 ## 0. Mulai di sini
 
-1. Baca `AGENTS.md` → `docs/ATURAN-BISNIS.md` → dokumen ini. Baca `DESIGN.md` bila menyentuh layar, `UJI-HP.md` sebelum menyatakan selesai.
+1. Baca `AGENTS.md` → `docs/README.md` → dokumen domain/akuntansi/arsitektur/data yang relevan → dokumen ini. Baca `DESIGN.md` bila menyentuh layar, `UJI-HP.md` sebelum menyatakan selesai.
 2. Cek keadaan nyata; dokumen ini bisa usang:
    ```bash
    git fetch origin
@@ -269,3 +269,57 @@ Lint, tes, build lulus; diuji di 360 px; angka layar = CSV; cadangan lama bisa d
 ## 8. Perintah pembuka untuk AI berikutnya
 
 > Lanjutkan proyek PSA-Business (https://github.com/devPSA-Business/psa-business-pembukuan). Baca `AGENTS.md`, `docs/ATURAN-BISNIS.md`, dan `docs/SERAH-TERIMA.md` di branch `preview`, lalu cocokkan dengan kondisi repo, PR terbuka, dan komentar review. Mulai dari bagian 3.1 (tanyakan hasil uji HP). Kerjakan hanya di `preview`, jangan push ke `main`. Sesuaikan rencana bila keliru atau berisiko. Jawab dalam Bahasa Indonesia, padat.
+
+
+## 9. Pembaruan fondasi dokumentasi (31 Desember 2026)
+
+Atas persetujuan pemilik, paket dokumentasi fondasi ditambahkan pada branch `preview`. Tujuannya menyatukan konteks kerja agen AI tanpa mengubah perilaku aplikasi atau struktur data.
+
+### 9.1 Dokumen yang ditambahkan
+
+| Dokumen | Tujuan |
+|---|---|
+| `docs/README.md` | Urutan baca, otoritas sumber, status informasi |
+| `docs/DOMAIN-MODEL.md` | Entitas, hubungan, dan invarian skema 6 |
+| `docs/ACCOUNTING-POLICY.md` | Definisi angka, pengakuan, dan pertanyaan bisnis terbuka |
+| `docs/ARCHITECTURE.md` | Arsitektur aktual dan arah refaktor bertahap |
+| `docs/DATA-DICTIONARY.md` | Field, satuan, format, dan kompatibilitas |
+| `docs/TEST-STRATEGY.md` | Strategi unit, integrasi, merge, UI, dan gerbang rilis |
+| `docs/DECISIONS/README.md` | Register ADR dan template; belum mengklaim ADR rinci telah disetujui |
+
+### 9.2 Dokumen yang diselaraskan
+
+- `AGENTS.md`: urutan baca wajib, batas perubahan, pemisahan fakta/kebijakan/usulan, dan kewajiban pembaruan dokumentasi.
+- `docs/ATURAN-BISNIS.md`: tautan dokumen pendamping dan status informasi yang lebih jelas.
+- `docs/SERAH-TERIMA.md`: urutan baca dan catatan pelaksanaan ini.
+
+### 9.3 Commit pada branch preview
+
+- `0725878` — indeks dokumentasi.
+- `49c2234` — model domain.
+- `065836c` — kebijakan angka dan pengakuan.
+- `b9b4551` — arsitektur.
+- `5cf4658` — kamus data.
+- `8aa12af` — strategi pengujian.
+- `8375da7` — register keputusan.
+- `9433eef` — kontrak kerja agen AI.
+- `b0c2dc8` — penyelarasan aturan bisnis.
+
+Semua perubahan tersebut hanya berupa dokumentasi. Tidak ada file aplikasi, tipe data, migrasi, atau aturan runtime yang diubah dalam rangkaian ini.
+
+### 9.4 Status verifikasi
+
+- [x] Dokumen dibuat di branch `preview`.
+- [x] Tipe entitas dan skema yang dirujuk dicocokkan dengan `src/types/bookkeeping.ts` dan `migrations.ts` skema 6.
+- [x] Aturan bisnis yang sudah tertulis dipertahankan; hal yang belum diputuskan ditandai terbuka.
+- [ ] Lint, seluruh tes, dan build setelah rangkaian perubahan ini: **Perlu verifikasi CI**.
+- [ ] Review otomatis PR setelah commit terakhir: **Perlu verifikasi**.
+- [ ] Pengujian perangkat nyata dan validasi pemilik: **Belum dilakukan**.
+
+### 9.5 Batas kerja berikutnya
+
+1. Tinjau isi dokumentasi dan hasil CI PR ini.
+2. Pemilik menyelesaikan verifikasi pasca-rilis pada kedua HP sesuai bagian 3.1.
+3. Pisahkan origin preview dan produksi sebelum migrasi skema 7; pekerjaan ini masih terblokir kebutuhan hosting/akun.
+4. Setelah prasyarat terpenuhi, mulai konsolidasi klasifikasi dan rumus sebagai perubahan kode terpisah dengan tes regresi.
+5. Jangan mulai migrasi skema 7 sebelum verifikasi perangkat dan cadangan kedua HP selesai.
