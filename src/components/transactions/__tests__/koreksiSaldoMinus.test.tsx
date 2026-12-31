@@ -54,10 +54,18 @@ describe('form Koreksi: peringatan saldo minus', () => {
     type(amount, '10000');
     expect(host.textContent).toContain('Saldo akan minus');
 
-    type(amount, '0');
+    type(amount, '100000');
+    expect(host.textContent).not.toContain('Saldo akan minus');
+
+    const click = (label: string) => {
+      const button = [...host.querySelectorAll('button')].find((b) => b.textContent?.includes(label))!;
+      act(() => button.click());
+    };
+    // Galat Sub-kategori tetap tersimpan saat akun diganti; peringatan tidak boleh tertutup.
+    click('Penjualan Retail Perhiasan');
     act(() => host.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
     expect(host.querySelector('[role="alert"]')).not.toBeNull();
-    type(amount, '10000');
+    click('BCA');
     expect(host.querySelector('[role="alert"]')).not.toBeNull();
     expect(host.textContent).toContain('Saldo akan minus');
 
