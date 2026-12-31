@@ -76,9 +76,9 @@ const NAV: Record<RealTab, NavItem> = {
   },
   tagihan: {
     id: 'tagihan',
-    label: 'Tagihan',
+    label: 'Hutang & Piutang',
     icon: Receipt,
-    subtitle: 'Piutang pelanggan dan utang ke pemasok',
+    subtitle: 'Uang pelanggan yang belum dibayar dan kewajiban ke pemasok',
   },
   kontak: {
     id: 'kontak',
@@ -122,9 +122,9 @@ const NAV: Record<RealTab, NavItem> = {
 const INSIDE_MORE: RealTab[] = ['tagihan', 'laporan', 'kontak', 'kas', 'peralatan', 'emas', 'lainnya'];
 
 const SIDEBAR_GROUPS: { title: string; ids: RealTab[] }[] = [
-  { title: 'Harian', ids: ['beranda', 'riwayat'] },
-  { title: 'Toko', ids: ['stok', 'emas', 'tagihan', 'kontak'] },
-  { title: 'Keuangan', ids: ['laporan', 'kas', 'peralatan'] },
+  { title: 'Aktivitas Harian', ids: ['beranda', 'riwayat'] },
+  { title: 'Operasional Toko', ids: ['stok', 'emas', 'tagihan', 'kontak'] },
+  { title: 'Keuangan & Laporan', ids: ['laporan', 'kas', 'peralatan'] },
 ];
 
 const MOBILE_NAV: RealTab[] = ['beranda', 'riwayat', 'catat', 'stok', 'lainnya'];
