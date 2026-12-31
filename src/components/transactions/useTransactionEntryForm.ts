@@ -56,7 +56,7 @@ export function useTransactionEntryForm({
   active = true,
   keepDraft = false,
 }: UseTransactionEntryFormOptions) {
-  const { state, derived, addTransaction, updateTransaction, voidTransaction, isMonthClosed, notify } =
+  const { state, derived, addTransaction, updateTransaction, undoTransaction, isMonthClosed, notify } =
     useBookkeeping();
 
   const [initial] = useState(() => (keepDraft ? readEntryDraft() : null));
@@ -548,7 +548,7 @@ export function useTransactionEntryForm({
       savedId
         ? {
             label: 'Urungkan',
-            onClick: () => voidTransaction(savedId, 'Diurungkan setelah simpan'),
+            onClick: () => undoTransaction(savedId),
           }
         : undefined
     );
