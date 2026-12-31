@@ -13,6 +13,8 @@ Diperbarui: 31 Desember 2026, setelah penambahan paket dokumentasi fondasi. Untu
 
 Label keyakinan: **[Tinggi]** diverifikasi lewat tes atau dijalankan; **[Sedang]** dibaca dari kode atau diuji sebagian; **[Rendah]** perlu verifikasi.
 
+> **Kondisi terbaru ada di bagian 11.** Tabel di atas dan bagian 3 ditulis sebelum PR #21 dan #22 digabung.
+
 ## 0. Mulai di sini
 
 1. Baca `AGENTS.md` → `docs/README.md` → dokumen domain/akuntansi/arsitektur/data yang relevan → dokumen ini. Baca `DESIGN.md` bila menyentuh layar, `UJI-HP.md` sebelum menyatakan selesai.
@@ -156,7 +158,7 @@ Prasyarat "PR #20 dirilis" sudah terpenuhi. Mulai setelah 3.1 tidak menemukan ma
 
 ### 3.6 Kapan saja
 
-- Periksa apakah ada peringatan saat saldo akan minus (K4). Belum diperiksa.
+- K4 (diperiksa, lihat bagian 12): peringatan saldo akan minus sudah ada pada formulir Catat, pembayaran utang, DP utang, beli emas, dan beli peralatan. Pembatalan (void) yang membuat saldo minus belum diperiksa.
 - Jadikan cek "Periksa" syarat wajib PR di pengaturan GitHub (pemilik) **[Rendah]**.
 - Tambah tes komponen atau skrip browser tetap untuk alur ganti buku.
 
@@ -213,7 +215,7 @@ Prasyarat "PR #20 dirilis" sudah terpenuhi. Mulai setelah 3.1 tidak menemukan ma
 | Tanggal tagihan | Isian ditambahkan; pembayaran sebelum tanggal itu ditolak | Selesai |
 | K1 | Tetap berbasis kas; selisih kas tidak disebut laba | Berlaku |
 | K2 | DP diakui saat diterima | Berlaku; dipakai pada A4 |
-| K4 | Saldo boleh minus, dengan peringatan | Peringatan belum diperiksa |
+| K4 | Saldo boleh minus, dengan peringatan | Ada di alur pencatatan (bagian 12) |
 | K5 | Batas Rp 50 juta dipertahankan | Berlaku |
 | K6 | Kunci bulan mencakup jumlah stok | Selesai |
 | K7 | Bahan sepuh belum dihitung modal jasa; margin hanya untuk barang tertaut stok | Berlaku |
@@ -416,3 +418,28 @@ Commit:
 **CI final:** run [Periksa #222](https://github.com/devPSA-Business/psa-business-pembukuan/actions/runs/52938141780) lulus: `npm ci`, `npm run lint`, seluruh 214 tes pada 37 berkas, dan `npm run build`.
 
 **Belum dilakukan:** pengujian alur pada HP fisik oleh pemilik, termasuk penggabungan dua perangkat. Isolasi origin pratinjau juga belum tersedia; gunakan hanya data percobaan dan jangan pulihkan cadangan produksi di `/preview/`. Migrasi skema 7 tetap ditahan.
+
+
+## 11. Lanjutan 31 Desember 2026: cocok kas di dua HP
+
+Kondisi saat mulai: `main` `1a4c782` dan `preview` `51edcb7` berisi sama; tidak ada PR terbuka; pemilik sebelumnya menyatakan kedua HP sudah diperbarui dan dicadangkan (10).
+
+- **Cacat:** dua HP yang sama-sama Cocokkan Kas pada satu akun lalu digabung menghitung koreksi dua kali (contoh tes: fisik 90.000, saldo jadi 80.000). Kini muncul peringatan `double_adjustment`. Angka dan aturan gabung **tidak** diubah; pemilik memutuskan penyesuaian mana yang dibatalkan.
+- Skema tetap 6. Belum diuji di HP asli.
+- Pemisahan alamat pratinjau: ada jalan tanpa biaya, lihat `PRATINJAU-TERPISAH.md` (belum dijalankan). Skema 7 tetap ditahan sampai itu selesai dan diverifikasi.
+
+
+## 12. Skenario acuan otomatis (31 Desember 2026, malam)
+
+- `src/domain/bookkeeping/__tests__/skenarioAcuan.test.ts`: jual tunai, piutang barang dengan DP dan cicilan, retur lintas bulan, transfer, beli-jual emas, batal, Cocokkan Kas. Memeriksa angka layar, CSV = layar, saldo yang dihitung ulang dari CSV, stok, pulih cadangan, dan gabung dua kali. Tidak ada kode aplikasi yang diubah.
+- Angka harapan dihitung tangan menurut aturan yang berlaku; **belum disetujui pemilik** sebagai acuan.
+- Tidak mencakup: konflik dua HP, bulan terkunci, tampilan layar.
+- Diperiksa pada kode: batas Rp 50 juta juga berlaku untuk beli peralatan (lewat validator transaksi).
+- Skema 7 (A4, A2) tetap ditahan sampai alamat pratinjau dipisah dan uji HP dilaporkan.
+
+### 12.1 Pemeriksaan sebelum merge PR #23
+
+- Cacat (juga ada di `main`): catatan yang tidak diubah memunculkan peringatan "Waktu ubah identik" setelah cadangan dipulihkan, karena urutan field berbeda. Diperbaiki di `merge.ts`; angka dan aturan gabung tidak berubah.
+- Peramban otomatis 360 px, build pratinjau, dua sesi sebagai dua HP: Cocokkan Kas di keduanya, gabung (peringatan dua kali muncul), gabung ulang (tidak menggandakan), batalkan satu penyesuaian (saldo kembali 90.000). Tidak ada galat konsol; tidak melebar.
+- Build versi asli lokal: terbuka tanpa jaringan.
+- Belum: HP asli, alamat GitHub Pages.

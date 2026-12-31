@@ -45,6 +45,7 @@ export type MergeWarningCode =
   | 'debt_cancel_conflict'
   | 'closed_month_tx'
   | 'reconciliation_affected'
+  | 'double_adjustment'
   | 'semantic_duplicate'
   | 'dangling_ref'
   | 'integrity_error'
@@ -111,6 +112,15 @@ function normalizeText(value: string | undefined): string {
   return (value || '').trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
+/** Teks pembanding yang tidak terpengaruh urutan field. */
+function canonical(value: unknown): string {
+  return JSON.stringify(value, (_key, v: unknown) =>
+    v && typeof v === 'object' && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b)))
+      : v
+  );
+}
+
 function byIdAsc<T extends { id: string }>(items: T[]): T[] {
   return [...items].sort((a, b) => a.id.localeCompare(b.id));
 }
@@ -132,7 +142,7 @@ function pickLww<T extends { id: string; updatedAt?: string; createdAt?: string;
   }
 
   // Tie-breaker deterministik: utamakan lokal; laporkan bila isi berbeda.
-  const same = JSON.stringify(local) === JSON.stringify(incoming);
+  const same = canonical(local) === canonical(incoming);
   if (!same) {
     warnings.push({
       code: 'tie_conflict',
@@ -859,6 +869,30 @@ export function mergeBackups(
   const mergedReconciliations = byIdAsc(Array.from(recMap.values())).sort(
     (a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id)
   );
+
+  // Dua HP menyesuaikan akun yang sama tanpa saling tahu: koreksinya bisa terhitung dua kali.
+  const adjustedOnlyIn = (own: ReconciliationLog[], other: ReconciliationLog[]) => {
+    const otherIds = new Set(other.map((r) => r.id));
+    return new Set(
+      own
+        .filter((r) => {
+          const tx = txById.get(r.adjustmentTxId ?? '');
+          return !otherIds.has(r.id) && tx !== undefined && !tx.voided;
+        })
+        .map((r) => r.accountId)
+    );
+  };
+  const localAdjusted = adjustedOnlyIn(localInput.reconciliations, incomingInput.reconciliations);
+  for (const accId of adjustedOnlyIn(incomingInput.reconciliations, localInput.reconciliations)) {
+    if (!localAdjusted.has(accId)) continue;
+    warnings.push({
+      code: 'double_adjustment',
+      severity: 'warning',
+      title: `Penyesuaian kas "${accountMap.get(accId)?.name || 'akun'}" mungkin terhitung dua kali`,
+      detail:
+        'Kedua HP sama-sama melakukan Cocokkan Kas sebelum digabung. Setelah digabung, hitung uang fisik; bila saldo tidak cocok, batalkan salah satu Penyesuaian Kas di Riwayat.',
+    });
+  }
 
   // 11. ClosedMonths (union by monthKey, LWW with status 'closed' | 'open')
   const monthMap = new Map<string, MonthClosure>();

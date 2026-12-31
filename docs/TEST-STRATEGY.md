@@ -30,6 +30,8 @@ Wajib untuk rumus dan aturan bisnis:
 
 Setiap aturan penting memiliki kasus normal, batas, negatif/ditolak, dan pembatalan.
 
+Angka acuan lintas layar, CSV, saldo, dan stok ada di `src/domain/bookkeeping/__tests__/skenarioAcuan.test.ts`. Perubahan angka di sana berarti perubahan aturan: minta persetujuan pemilik dulu.
+
 ### B. Tes integrasi data
 
 Wajib saat menyentuh penyimpanan, migrasi, backup, atau merge:
