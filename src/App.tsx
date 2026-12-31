@@ -114,7 +114,7 @@ const NAV: Record<RealTab, NavItem> = {
     id: 'lainnya',
     label: 'Menu',
     icon: LayoutGrid,
-    subtitle: 'Tagihan, Beli Emas, laporan, kontak, kas, peralatan, dan pengaturan',
+    subtitle: 'Pusat pengelolaan, laporan, dan pengaturan usaha',
   },
 };
 
@@ -123,8 +123,9 @@ const INSIDE_MORE: RealTab[] = ['tagihan', 'laporan', 'kontak', 'kas', 'peralata
 
 const SIDEBAR_GROUPS: { title: string; ids: RealTab[] }[] = [
   { title: 'Aktivitas Harian', ids: ['beranda', 'riwayat'] },
-  { title: 'Operasional Toko', ids: ['stok', 'emas', 'tagihan', 'kontak'] },
-  { title: 'Keuangan & Laporan', ids: ['laporan', 'kas', 'peralatan'] },
+  { title: 'Front Line / Area Kerja', ids: ['stok', 'emas'] },
+  { title: 'Back Office', ids: ['tagihan', 'kontak', 'kas', 'peralatan'] },
+  { title: 'Eksekutif', ids: ['laporan'] },
 ];
 
 const MOBILE_NAV: RealTab[] = ['beranda', 'riwayat', 'catat', 'stok', 'lainnya'];
