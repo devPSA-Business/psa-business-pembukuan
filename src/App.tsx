@@ -479,7 +479,7 @@ function AppShell() {
                 onClick={exportBackupJSON}
                 className="btn-inline shrink-0 whitespace-nowrap font-semibold underline underline-offset-4 hover:text-[#7F1D1D]"
               >
-                Unduh Cadangan JSON
+                Unduh File Cadangan (JSON)
               </button>
             </div>
           )}
