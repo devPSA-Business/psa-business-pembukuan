@@ -10,6 +10,7 @@ interface DebtFormModalProps {
   open: boolean;
   initialDirection: DebtDirection;
   accounts: Account[];
+  balances: Record<string, number>;
   items: InventoryItem[];
   contactSuggestions: string[];
   onClose: () => void;
@@ -20,6 +21,7 @@ export function DebtFormModal({
   open,
   initialDirection,
   accounts,
+  balances,
   items,
   contactSuggestions,
   onClose,
@@ -317,6 +319,11 @@ export function DebtFormModal({
                   </option>
                 ))}
               </select>
+              {direction === 'hutang' && parseNumericInput(dpInput) > (balances[dpAccountId] ?? 0) && (
+                <p className="mt-2 rounded-lg border border-warning-line bg-warning-soft px-3 py-2 text-xs font-medium text-warning-ink">
+                  Perhatian: DP ini akan membuat saldo akun menjadi minus sekitar {formatRp(parseNumericInput(dpInput) - (balances[dpAccountId] ?? 0))}. Anda tetap dapat melanjutkan bila sesuai kondisi kas sebenarnya.
+                </p>
+              )}
             </div>
             )}
           </div>
