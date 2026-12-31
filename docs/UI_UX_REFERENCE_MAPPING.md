@@ -57,6 +57,20 @@ Status: pemetaan referensi dan catatan implementasi UI/UX untuk PSA Business Pem
 - Catat Transaksi dipertahankan sebagai aksi utama yang menonjol, bukan disembunyikan di dalam kelompok menu.
 - Pada HP, navigasi bawah tetap ringkas; halaman Menu mengelompokkan tujuan Back Office, Eksekutif, dan Pengaturan.
 
+## Tahap 2: struktur halaman (menunggu uji dan persetujuan pemilik)
+
+| Referensi | Di PSA-Business |
+| --- | --- |
+| PSA Ruang Kerja (ubin aksi, cek katalog, transaksi terakhir) | Halaman **Area Kerja** |
+| PSA Kantor (ringkasan, ubin menu) | Halaman **Kantor** |
+| Navigasi bawah per area | Beranda · Area Kerja · Catat · Kantor · Laporan |
+| Menu geser ☰ | Isi sama dengan sidebar desktop |
+| Aktivitas Sistem Terkini / Audit Log | **Tidak dibuat** (permintaan pemilik) |
+
+Belum dibuat karena butuh data baru (naik versi skema, ditahan sampai alamat pratinjau dipisah):
+pesanan reparasi/custom berstatus, keranjang kasir, barcode/struk, shift dan serah terima,
+karyawan, kas kecil, papan pesan.
+
 ## Tahapan implementasi yang disarankan
 
 1. Kerangka aplikasi: navigasi desktop/HP, hierarki halaman, header, dan identitas visual.
