@@ -33,8 +33,8 @@ Dokumen pendamping:
 5. Bulan terkunci menolak perubahan uang dan jumlah stok. Nama dan harga barang tetap bisa diubah.
 6. Perubahan struktur data wajib menaikkan skema, punya migrasi, dan tes.
 7. Saldo akun boleh menjadi minus sesuai kondisi nyata; alur yang berpotensi membuatnya minus harus memberi peringatan yang jelas, bukan diam-diam mengubah atau menolak pencatatan.
-7. Kunci penyimpanan lewat `storageKey()`; teks CSV lewat `csvText()`.
-8. Klasifikasi laporan tidak boleh bergantung pada teks isian pengguna. (A2 sebagian: Penyesuaian Kas masih dikenali lewat nomor nota ditambah teks sistem.)
+8. Kunci penyimpanan lewat `storageKey()`; teks CSV lewat `csvText()`.
+9. Klasifikasi laporan tidak boleh bergantung pada teks isian pengguna. (A2 sebagian: Penyesuaian Kas masih dikenali lewat nomor nota ditambah teks sistem.)
 
 ## 4. Aturan kejadian
 | Kejadian | Aturan | Status |
