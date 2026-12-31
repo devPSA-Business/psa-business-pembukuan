@@ -185,3 +185,10 @@ Jalankan di pratinjau. Buku pratinjau akan diganti.
 | Catat transaksi dan mulai ketik nama pihak yang hanya ada di tagihan atau pembelian emas | Nama tersebut muncul pada saran kontak |
 
 Catatan: Cocokkan Kas tidak memerlukan peringatan minus tambahan untuk penyesuaian kurang. Formulir menolak saldo nyata negatif; transaksi penyesuaian menetapkan saldo akun ke saldo nyata yang dimasukkan (nol atau lebih). Tetap periksa hasil saldo sesudah menyimpan.
+
+## Peringatan saldo minus saat membatalkan
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Buku Kosong (saldo 0). Catat uang masuk 100.000, lalu uang keluar 80.000 (Tunai). Riwayat > **Batalkan** uang masuk | Tampil "Saldo akan minus: … −Rp 80.000"; tombol batal tetap bisa ditekan |
+| Beli Emas lalu jual, habiskan uang hasil jualnya, lalu **Batalkan** penjualan | Peringatan saldo minus tampil di dialog |

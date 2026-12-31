@@ -443,3 +443,13 @@ Kondisi saat mulai: `main` `1a4c782` dan `preview` `51edcb7` berisi sama; tidak 
 - Peramban otomatis 360 px, build pratinjau, dua sesi sebagai dua HP: Cocokkan Kas di keduanya, gabung (peringatan dua kali muncul), gabung ulang (tidak menggandakan), batalkan satu penyesuaian (saldo kembali 90.000). Tidak ada galat konsol; tidak melebar.
 - Build versi asli lokal: terbuka tanpa jaringan.
 - Belum: HP asli, alamat GitHub Pages.
+
+
+## 13. Peringatan saldo minus saat pembatalan (31 Desember 2026)
+
+Kondisi saat mulai: `main` `e1fde71` (PR #23 sudah digabung), `preview` diselaraskan, tidak ada PR terbuka.
+
+- Pembatalan transaksi (Riwayat) dan penjualan emas kini memperingatkan bila saldo akun menjadi atau makin minus. Tidak menghalangi (K4). Tidak ada perubahan skema atau rumus.
+- Berkas: `domain/bookkeeping/negativeBalance.ts`, tes `batalSaldoMinus.test.ts`.
+- Belum diperiksa: **Koreksi** transaksi yang membuat saldo minus. Belum diuji di HP asli.
+- Tetap tertunda: verifikasi HP, pemisahan alamat pratinjau, skema 7.
