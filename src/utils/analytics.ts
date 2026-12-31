@@ -11,6 +11,8 @@ import {
   toDateInputValue,
 } from './format';
 import { getGoldCashDeltas, getGoldLedger, getGoldMonthlyResult, getHeldGoldValue, GoldLedgerRow, resolveGold } from '../domain/bookkeeping/gold';
+import { isCashAdjustment, isReturnTransaction, isRetailCategory, isServiceCategory, isStockPurchaseCategory } from '../domain/accounting/classify';
+export { isCashAdjustment, isReturnTransaction as isReturnTx } from '../domain/accounting/classify';
 
 export function getActiveTransactions(transactions: Transaction[]): Transaction[] {
   return transactions.filter((t) => !t.voided);
@@ -42,22 +44,7 @@ export function getAllAccountBalances(state: BookkeepingState): Record<string, n
 }
 
 export function getAccountBalance(state: BookkeepingState, accountId: string): number {
-  const account = state.accounts.find((a) => a.id === accountId);
-  if (!account) return 0;
-
-  let balance = account.openingBalance;
-  for (const tx of state.transactions) {
-    if (tx.voided) continue;
-    if (tx.kind === 'masuk' || tx.kind === 'modal') {
-      if (tx.accountId === accountId) balance += tx.amount;
-    } else if (tx.kind === 'keluar' || tx.kind === 'prive') {
-      if (tx.accountId === accountId) balance -= tx.amount;
-    } else if (tx.kind === 'transfer') {
-      if (tx.accountId === accountId) balance -= tx.amount;
-      if (tx.toAccountId === accountId) balance += tx.amount;
-    }
-  }
-  return balance + (getGoldCashDeltas(state).get(accountId) ?? 0);
+  return getAllAccountBalances(state)[accountId] ?? 0;
 }
 
 export function getTotalCash(state: BookkeepingState): number {
@@ -137,18 +124,6 @@ export interface MonthlySummary {
   incomeByCategory: { category: string; amount: number }[];
 }
 
-/** Koreksi dari Cek Saldo: mengubah saldo, tetapi bukan pendapatan atau biaya usaha. */
-export function isCashAdjustment(tx: { reference?: string; counterparty?: string; note?: string }): boolean {
-  // Nomor nota bisa diketik pengguna, jadi harus disertai salah satu teks yang diisi sistem.
-  return (
-    tx.reference === 'REKONSILIASI' &&
-    (tx.counterparty === 'Penyesuaian Cek Saldo' || !!tx.note?.startsWith('Koreksi saldo nyata:'))
-  );
-}
-
-export const isReturnTx = (tx: Pick<Transaction, 'kind' | 'isReturn' | 'category'>) =>
-  tx.kind === 'keluar' && (!!tx.isReturn || tx.category === 'Retur & Refund Pelanggan');
-
 export const getGoodsDebts = (debts: DebtItem[]) =>
   new Map(debts.filter((d) => d.inventoryItemId && d.quantity).map((d) => [d.id, d]));
 
@@ -156,7 +131,7 @@ export const getGoodsDebts = (debts: DebtItem[]) =>
 export function getTxCogs(tx: Transaction, goodsDebts: Map<string, DebtItem>): number | undefined {
   if (isCashAdjustment(tx)) return undefined;
   const linked = tx.inventoryItemId && tx.quantity && tx.unitCost !== undefined ? tx.unitCost * tx.quantity : undefined;
-  if (isReturnTx(tx)) return linked === undefined ? undefined : -linked;
+  if (isReturnTransaction(tx)) return linked === undefined ? undefined : -linked;
   if (tx.kind !== 'masuk') return undefined;
   const goods = tx.debtId ? goodsDebts.get(tx.debtId) : undefined;
   if (!goods) return linked;
@@ -204,9 +179,9 @@ export function getMonthlySummary(state: BookkeepingState, monthKey: string): Mo
       if (tx.debtId && goodsDebts.has(tx.debtId)) {
         retailIncome += tx.amount;
         linkedSalesIncome += tx.amount;
-      } else if (tx.category.toLowerCase().includes('jasa')) {
+      } else if (isServiceCategory(tx.category)) {
         serviceIncome += tx.amount;
-      } else if (tx.category.toLowerCase().includes('penjualan')) {
+      } else if (isRetailCategory(tx.category)) {
         retailIncome += tx.amount;
         if (!tx.inventoryItemId || !tx.quantity) {
           unlinkedRetailCount++;
@@ -226,13 +201,7 @@ export function getMonthlySummary(state: BookkeepingState, monthKey: string): Mo
           returnedCogs += tx.unitCost * tx.quantity;
           returnedSales += tx.amount;
         }
-      } else if (
-        tx.category === 'Belanja Stok Barang' ||
-        tx.category === 'Bahan Perawatan & Kemasan' ||
-        tx.category === 'Beli Barang Dagangan (Stok)' ||
-        tx.category === 'Bahan Perawatan & Sepuh' ||
-        tx.category === 'Kemasan, Kotak & Display'
-      ) {
+      } else if (isStockPurchaseCategory(tx.category)) {
         stockPurchaseExpense += tx.amount;
       } else {
         operatingExpense += tx.amount;
