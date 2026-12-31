@@ -5,6 +5,7 @@ import { ACCOUNT_TYPE_LABELS } from '../../data/categories';
 import { Account, AccountType } from '../../types/bookkeeping';
 import { formatInputDigits, formatRp, parseNumericInput } from '../../utils/format';
 import { useModalA11y } from '../../hooks/useModalA11y';
+import { ConfirmDialog } from '../ConfirmDialog';
 
 interface AccountsSectionProps {
   addTrigger: number;
@@ -20,6 +21,7 @@ export function AccountsSection({ addTrigger, onReconcile }: AccountsSectionProp
   const [type, setType] = useState<AccountType>('bank');
   const [openBal, setOpenBal] = useState('');
   const [note, setNote] = useState('');
+  const [confirmOpeningBalance, setConfirmOpeningBalance] = useState(false);
 
   const openAdd = () => {
     setEditAcc(null);
@@ -43,8 +45,7 @@ export function AccountsSection({ addTrigger, onReconcile }: AccountsSectionProp
     setShowModal(true);
   };
 
-  const handleSave = (e: React.FormEvent) => {
-    e.preventDefault();
+  const saveAccount = () => {
     if (!name.trim()) return;
     const payload = {
       name: name.trim(),
@@ -53,7 +54,20 @@ export function AccountsSection({ addTrigger, onReconcile }: AccountsSectionProp
       note: note.trim() || undefined,
     };
     const ok = editAcc ? updateAccount(editAcc.id, payload) : addAccount(payload);
-    if (ok) setShowModal(false);
+    if (ok) {
+      setConfirmOpeningBalance(false);
+      setShowModal(false);
+    }
+  };
+
+  const handleSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    if (editAcc && parseNumericInput(openBal) !== editAcc.openingBalance) {
+      setConfirmOpeningBalance(true);
+      return;
+    }
+    saveAccount();
   };
   const modalRef = useModalA11y(showModal, () => setShowModal(false));
 
@@ -191,6 +205,18 @@ export function AccountsSection({ addTrigger, onReconcile }: AccountsSectionProp
           </div>
         </div>
       )}
+      <ConfirmDialog
+        open={confirmOpeningBalance}
+        title="Ubah saldo awal akun?"
+        description={
+          editAcc
+            ? `Saldo awal akan berubah dari ${formatRp(editAcc.openingBalance)} menjadi ${formatRp(parseNumericInput(openBal))}. Perubahan ini ikut menggeser saldo saat ini dan dapat membuat riwayat cocok saldo sebelumnya tampak berbeda. Lanjutkan hanya jika angka saldo awal memang perlu dikoreksi.`
+            : ''
+        }
+        confirmLabel="Ya, Ubah Saldo Awal"
+        onConfirm={saveAccount}
+        onCancel={() => setConfirmOpeningBalance(false)}
+      />
     </>
   );
 }
