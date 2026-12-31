@@ -141,8 +141,10 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
   };
 
   const [search, setSearch] = useState('');
+  const [lowOnly, setLowOnly] = useState(false);
   const visibleInventory = inventory
     .filter(isActiveRecord)
+    .filter((item) => !lowOnly || item.stock <= item.minStock)
     .filter((item) => (groupFilter === 'semua' ? true : item.group === groupFilter))
     .filter((item) => `${item.name} ${item.sku ?? ''}`.toLowerCase().includes(search.trim().toLowerCase()));
   const modalRef = useModalA11y(showModal, () => setShowModal(false));
@@ -175,6 +177,17 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
         ))}
       </div>
 
+      <button
+        type="button"
+        onClick={() => setLowOnly((v) => !v)}
+        aria-pressed={lowOnly}
+        className={`rounded-lg border px-3 py-2 text-xs font-medium ${
+          lowOnly ? 'border-warning-line bg-warning-soft text-warning-ink' : 'border-line-strong bg-surface text-ink-muted'
+        }`}
+      >
+        Hanya yang menipis
+      </button>
+
       <div className="relative">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
         <input
@@ -200,7 +213,7 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
       <div className="overflow-hidden rounded-xl border border-line bg-white">
         {visibleInventory.length === 0 ? (
           <div className="px-6 py-12 text-center">
-            <p className="text-sm font-medium text-ink">{search.trim() ? 'Barang tidak ditemukan' : 'Belum ada data stok di kelompok ini'}</p>
+            <p className="text-sm font-medium text-ink">{search.trim() ? 'Barang tidak ditemukan' : lowOnly ? 'Tidak ada barang menipis' : 'Belum ada data stok di kelompok ini'}</p>
             <p className="mt-1 text-xs text-ink-muted">
               Tambahkan barang paling penting dulu secara bertahap.
             </p>
