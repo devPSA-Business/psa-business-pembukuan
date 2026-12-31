@@ -68,7 +68,7 @@ export function TransactionEntryForm({
     Boolean(form.linkedInventoryItem) &&
     Number.isFinite(quantityValue) &&
     quantityValue > 0 &&
-    quantityValue > (form.linkedInventoryItem?.stock ?? 0);
+    quantityValue > form.availableStock;
 
   const accountPicker = (
     value: string,
@@ -483,7 +483,7 @@ export function TransactionEntryForm({
                   role="alert"
                 >
                   <p>
-                    Stok tidak cukup: tersisa {form.linkedInventoryItem!.stock}{' '}
+                    Stok tidak cukup: tersedia {form.availableStock}{' '}
                     {form.linkedInventoryItem!.unit}, diminta {quantityValue} {form.linkedInventoryItem!.unit}.
                     Transaksi tidak dapat disimpan sebelum jumlah stok mencukupi.
                   </p>

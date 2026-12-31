@@ -21,6 +21,7 @@ import { defaultAccountFor } from '../../utils/defaultAccount';
 import { suggestAmount } from '../../utils/suggestAmount';
 import { validateTransactionInput } from '../../domain/bookkeeping/validators';
 import { negativeBalanceWarning } from '../../domain/bookkeeping/negativeBalance';
+import { getStockDeltaForTransaction } from '../../domain/bookkeeping/reducer';
 import { EntryDraft, readEntryDraft, writeEntryDraft } from '../../utils/entryDraft';
 import { getContactSuggestions } from '../../utils/contacts';
 
@@ -328,6 +329,12 @@ export function useTransactionEntryForm({
     [state.inventory, inventoryItemId]
   );
 
+  // Saat koreksi, dampak catatan lama dibalik dulu (sama dengan reducer) sebelum stok dibandingkan.
+  const availableStock = linkedInventoryItem
+    ? linkedInventoryItem.stock -
+      (editTx && editTx.inventoryItemId === linkedInventoryItem.id ? getStockDeltaForTransaction(editTx) : 0)
+    : 0;
+
   const contactSuggestions = useMemo(
     () => getContactSuggestions(state),
     [state.contacts, state.transactions, state.debts, state.goldItems]
@@ -601,6 +608,7 @@ export function useTransactionEntryForm({
     quantityInput,
     setQuantityInput: handleQuantityChange,
     linkedInventoryItem,
+    availableStock,
     linkedUnitPrice: linkedInventoryItem ? unitPriceOf(linkedInventoryItem) : 0,
     contactSuggestions,
     error,
