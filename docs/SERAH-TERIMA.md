@@ -462,3 +462,4 @@ Kondisi saat mulai: `main` `e1fde71` (PR #23 sudah digabung), `preview` diselara
 - Temuan review: peringatan tidak lagi disembunyikan oleh galat validasi lama.
 - Belum diuji di HP asli.
 
+- Risiko diterima sementara (temuan review): tombol `Urungkan` di notifikasi simpan membatalkan tanpa peringatan saldo minus. Hanya terjadi bila ada catatan keluar lain yang disimpan dalam 10 detik sebelum Urungkan ditekan; datanya tetap benar dan saldo minus terlihat. Perbaikan perlu pemeriksaan di konteks aplikasi, dijadwalkan sesudah PR #24.
