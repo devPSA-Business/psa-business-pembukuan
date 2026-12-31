@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
 import {execSync} from 'node:child_process';
 import {defineConfig, type Plugin} from 'vite';
 
@@ -39,14 +40,23 @@ function offlineServiceWorker(): Plugin {
         .filter((name) => !/(cyrillic|greek|vietnamese)/.test(name) && !name.endsWith('.woff'))
         .map((name) => `./${name}`);
       const precache = Array.from(new Set([...extraFiles, ...built])).sort();
-      const version = createHash('sha256').update(precache.join('|')).digest('hex').slice(0, 10);
+      // Isi berkas bernama tetap ikut dihitung; berkas lain sudah ber-hash pada namanya.
+      const hash = createHash('sha256').update(precache.join('|'));
+      for (const file of ['index.html', ...extraFiles.slice(2).map((name) => `public/${name.slice(2)}`)]) {
+        hash.update(readFileSync(path.join(rootDir, file)));
+      }
+      const version = hash.digest('hex').slice(0, 10);
       const source = `// Dibuat otomatis oleh vite.config.ts. Jangan ubah manual.
 const CACHE = 'psa-business-${version}';
 const PRECACHE = ${JSON.stringify(precache)};
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(PRECACHE)).then(() => self.skipWaiting())
+    // 'reload' melewati cache HTTP agar versi baru tidak menyimpan berkas lama.
+    caches
+      .open(CACHE)
+      .then((cache) => cache.addAll(PRECACHE.map((url) => new Request(url, { cache: 'reload' }))))
+      .then(() => self.skipWaiting())
   );
 });
 
