@@ -199,3 +199,10 @@ Catatan: Cocokkan Kas tidak memerlukan peringatan minus tambahan untuk penyesuai
 |---|---|
 | Buku Kosong (saldo 0). Catat uang masuk 100.000, lalu uang keluar 80.000 (Tunai). Riwayat > **Batalkan** uang masuk | Tampil "Saldo akan minus: … −Rp 80.000"; tombol batal tetap bisa ditekan |
 | Beli Emas lalu jual, habiskan uang hasil jualnya, lalu **Batalkan** penjualan | Peringatan saldo minus tampil di dialog |
+
+## Urungkan dan stok saat Koreksi
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Buku Kosong. Catat uang masuk 100.000. Dalam 10 detik notifikasinya jangan ditutup: catat uang keluar 100.000, lalu ketuk **Urungkan** pada notifikasi uang masuk | Muncul "Saldo sekarang minus: …" (bila notifikasi pertama sudah hilang, ulangi lebih cepat) |
+| Stok 2 buah, jual 2. Riwayat > **Koreksi**, ubah jumlah ke 1 | Tidak ada pesan "Stok tidak cukup"; tersimpan; stok jadi 1 |

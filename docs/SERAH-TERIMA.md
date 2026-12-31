@@ -13,7 +13,7 @@ Diperbarui: 31 Desember 2026, setelah penambahan paket dokumentasi fondasi. Untu
 
 Label keyakinan: **[Tinggi]** diverifikasi lewat tes atau dijalankan; **[Sedang]** dibaca dari kode atau diuji sebagian; **[Rendah]** perlu verifikasi.
 
-> **Kondisi terbaru ada di bagian 11.** Tabel di atas dan bagian 3 ditulis sebelum PR #21 dan #22 digabung.
+> **Kondisi terbaru ada di bagian 14.** Tabel di atas dan bagian 3 ditulis sebelum PR #21 dan #22 digabung.
 
 ## 0. Mulai di sini
 
@@ -463,3 +463,15 @@ Kondisi saat mulai: `main` `e1fde71` (PR #23 sudah digabung), `preview` diselara
 - Belum diuji di HP asli.
 
 - Risiko diterima sementara (temuan review): tombol `Urungkan` di notifikasi simpan membatalkan tanpa peringatan saldo minus. Hanya terjadi bila ada catatan keluar lain yang disimpan dalam 10 detik sebelum Urungkan ditekan; datanya tetap benar dan saldo minus terlihat. Perbaikan perlu pemeriksaan di konteks aplikasi, dijadwalkan sesudah PR #24.
+
+## 14. Sinkronisasi PR #25, Urungkan, dan stok saat Koreksi (1 Januari 2027)
+
+Kondisi saat mulai: PR #24 terbuka; `main` `743d118` (PR #25) belum ada di `preview`; satu tes `urungkanSaldoMinus` sengaja gagal.
+
+- `main` digabung ke `preview` tanpa konflik.
+- `Urungkan` pada notifikasi simpan kini memperingatkan saldo minus (menutup risiko di 13.1). Hanya peringatan.
+- Koreksi penjualan: pesan "Stok tidak cukup" kini menghitung stok yang sudah dipotong catatan itu (temuan review PR #25). Tes `koreksiStok.test.tsx` gagal sebelum perbaikan.
+- Lokal: lint, 231 tes, build lulus. Layar 360 px dan HP asli **belum diuji** untuk dua perbaikan ini dan hasil gabungan PR #25.
+
+**Perlu keputusan pemilik:** PR #25 memakai label "Hutang & Piutang" (dicatat di `UI_UX_REFERENCE_MAPPING.md`), bertentangan dengan `AGENTS.md`/`DESIGN.md` yang menetapkan "Tagihan" dan "Utang". Belum diubah. `UJI-HP.md` masih memakai "Tagihan".
+
