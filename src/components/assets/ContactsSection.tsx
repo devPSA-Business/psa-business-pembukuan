@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Pencil, Search, Trash2, X } from 'lucide-react';
 import { useContacts } from '../../context/BookkeepingContext';
 import { Contact, ContactType } from '../../types/bookkeeping';
-import { formatRp, getDebtPaidAmount, isActiveRecord, isDebtActive } from '../../utils/format';
+import { formatRp, isActiveRecord } from '../../utils/format';
+import { contactKey, getContactStats } from '../../utils/contactStats';
 import { whatsappLink } from '../../utils/contacts';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { useModalA11y } from '../../hooks/useModalA11y';
@@ -63,37 +64,7 @@ export function ContactsSection({ addTrigger, onOpenDebts }: ContactsSectionProp
     if (ok) setShowModal(false);
   };
 
-  // Single-pass stats map keyed by lowercase contact name
-  const statsByName = useMemo(() => {
-    const map = new Map<string, { txCount: number; txTotal: number; debtRemaining: number }>();
-    const ensure = (raw: string) => {
-      const k = raw.trim().toLowerCase();
-      let entry = map.get(k);
-      if (!entry) {
-        entry = { txCount: 0, txTotal: 0, debtRemaining: 0 };
-        map.set(k, entry);
-      }
-      return entry;
-    };
-
-    for (const tx of transactions) {
-      if (tx.voided || !tx.counterparty) continue;
-      if (tx.kind !== 'masuk' && tx.kind !== 'keluar') continue;
-      const entry = ensure(tx.counterparty);
-      entry.txCount += 1;
-      entry.txTotal += tx.amount;
-    }
-
-    for (const d of debts) {
-      if (!isDebtActive(d)) continue;
-      const rem = Math.max(0, d.totalAmount - getDebtPaidAmount(d.payments));
-      if (rem <= 0) continue;
-      const entry = ensure(d.counterparty);
-      entry.debtRemaining += rem;
-    }
-
-    return map;
-  }, [transactions, debts]);
+  const statsByName = useMemo(() => getContactStats(transactions, debts), [transactions, debts]);
 
   const visibleContacts = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -170,7 +141,7 @@ export function ContactsSection({ addTrigger, onOpenDebts }: ContactsSectionProp
               </thead>
               <tbody className="divide-y divide-line">
                 {visibleContacts.map((contact) => {
-                  const st = statsByName.get(contact.name.trim().toLowerCase());
+                  const st = statsByName.get(contactKey(contact.name));
                   return (
                     <tr key={contact.id} className="hover:bg-[#FAF9F6]">
                       <td className="px-5 py-3.5 align-top">
@@ -197,9 +168,12 @@ export function ContactsSection({ addTrigger, onOpenDebts }: ContactsSectionProp
                       <td className="whitespace-nowrap px-4 py-3.5 text-right align-top text-xs">
                         {st && st.txCount > 0 ? (
                           <div>
-                            <p className="num-tabular font-semibold text-ink">
-                              {formatRp(st.txTotal)}
-                            </p>
+                            {st.moneyIn !== 0 && (
+                              <p className="num-tabular font-semibold text-ink">Masuk {formatRp(st.moneyIn)}</p>
+                            )}
+                            {st.moneyOut !== 0 && (
+                              <p className="num-tabular font-semibold text-ink">Keluar {formatRp(st.moneyOut)}</p>
+                            )}
                             <p className="text-[#5F6772]">{st.txCount} transaksi</p>
                           </div>
                         ) : (
@@ -207,9 +181,14 @@ export function ContactsSection({ addTrigger, onOpenDebts }: ContactsSectionProp
                         )}
                       </td>
                       <td className="num-tabular whitespace-nowrap px-4 py-3.5 text-right align-top text-xs font-semibold">
-                        {st && st.debtRemaining > 0 ? (
-                          <button type="button" onClick={onOpenDebts} aria-label={`Lihat tagihan ${contact.name}`} className={`font-semibold underline underline-offset-2 ${contact.type === 'pelanggan' ? 'text-positive' : 'text-negative'}`}>
-                            {formatRp(st.debtRemaining)}
+                        {st && (st.receivable > 0 || st.payable > 0) ? (
+                          <button type="button" onClick={onOpenDebts} aria-label={`Lihat tagihan ${contact.name}`} className="font-semibold underline underline-offset-2">
+                            {st.receivable > 0 && (
+                              <span className="block text-positive">Piutang {formatRp(st.receivable)}</span>
+                            )}
+                            {st.payable > 0 && (
+                              <span className="block text-negative">Utang {formatRp(st.payable)}</span>
+                            )}
                           </button>
                         ) : (
                           <span className="font-normal text-ink-muted">—</span>
