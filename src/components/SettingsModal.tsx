@@ -233,7 +233,7 @@ export function SettingsModal({ open, onClose, onOpenStock }: SettingsModalProps
                   onClick={() => setShowUndoConfirm(true)}
                   className="mt-2 block text-xs font-semibold text-accent underline underline-offset-2"
                 >
-                  Kembalikan data sebelum pemulihan
+                  Kembalikan data sebelumnya
                 </button>
               )}
             </div>
@@ -271,8 +271,8 @@ export function SettingsModal({ open, onClose, onOpenStock }: SettingsModalProps
 
       <ConfirmDialog
         open={showUndoConfirm}
-        title="Kembalikan data sebelum pemulihan?"
-        description="Catatan yang dibuat setelah pemulihan akan hilang. Cadangkan dulu jika ada yang penting."
+        title="Kembalikan data sebelumnya?"
+        description="Catatan yang dibuat setelah buku diganti akan hilang. Cadangkan dulu jika ada yang penting."
         confirmLabel="Ya, Kembalikan"
         destructive
         busy={undoing}
@@ -293,7 +293,7 @@ export function SettingsModal({ open, onClose, onOpenStock }: SettingsModalProps
       <ConfirmDialog
         open={showResetConfirm}
         title="Mulai Buku Kosong?"
-        description="Seluruh transaksi, utang, stok, dan peralatan akan dikosongkan. Unduh cadangan JSON dulu jika ada data penting."
+        description="Seluruh transaksi, utang, stok, dan peralatan akan dikosongkan. Data sekarang bisa dikembalikan lewat Pengaturan, tetapi tetap unduh cadangan JSON dulu."
         confirmLabel="Ya, Kosongkan"
         destructive
         onConfirm={() => {
@@ -307,7 +307,7 @@ export function SettingsModal({ open, onClose, onOpenStock }: SettingsModalProps
       <ConfirmDialog
         open={showSampleConfirm}
         title="Muat Ulang Data Contoh?"
-        description="Data saat ini akan diganti dengan contoh usaha retail dan jasa perawatan perhiasan."
+        description="Data saat ini diganti contoh usaha perhiasan. Data sekarang bisa dikembalikan lewat Pengaturan."
         confirmLabel="Muat Contoh"
         onConfirm={() => {
           loadSampleData();

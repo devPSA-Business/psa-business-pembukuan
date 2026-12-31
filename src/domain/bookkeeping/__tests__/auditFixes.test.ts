@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyBookkeepingAction, BookkeepingAction } from '../reducer';
-import { createEmptyState } from '../../../data/seedData';
+import { createEmptyState, createSampleState } from '../../../data/seedData';
 import { getMonthlySummary } from '../../../utils/analytics';
+import { isDisposableBook } from '../disposable';
 import { BookkeepingState } from '../../../types/bookkeeping';
 
 beforeEach(() => {
@@ -42,5 +43,18 @@ describe('A6: pembayaran tagihan', () => {
       expect(applyBookkeepingAction(s, { type: 'transaction/update', id, patch }).feedback.ok).toBe(false);
     }
     expect(run(s, { type: 'transaction/update', id, patch: { note: 'ok' } }).transactions[0].note).toBe('ok');
+  });
+});
+
+describe('A3: buku yang aman diganti tanpa salinan baru', () => {
+  it('buku kosong dan data contoh boleh; buku berisi catatan sendiri tidak', () => {
+    expect(isDisposableBook(createEmptyState())).toBe(true);
+    expect(isDisposableBook(createSampleState())).toBe(true);
+    const own = createEmptyState();
+    own.accounts[0].openingBalance = 1000;
+    expect(isDisposableBook(own)).toBe(false);
+    const mixed = createSampleState();
+    mixed.transactions.push({ ...mixed.transactions[0], id: 'tx_sendiri' });
+    expect(isDisposableBook(mixed)).toBe(false);
   });
 });

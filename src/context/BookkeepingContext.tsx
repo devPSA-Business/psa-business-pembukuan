@@ -49,6 +49,7 @@ import {
   readLastMergeDate,
   saveStateToStorage,
 } from '../domain/bookkeeping/storage';
+import { isDisposableBook } from '../domain/bookkeeping/disposable';
 import { readStrayCopy, watchBookStore } from '../domain/bookkeeping/bookStore';
 import { writeEntryDraft } from '../utils/entryDraft';
 import { ToastAction, useToast } from './ToastContext';
@@ -603,14 +604,6 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
     writeEntryDraft(null);
   }, []);
 
-  const replaceBook = useCallback(
-    (next: BookkeepingState) => {
-      writeEntryDraft(null);
-      dispatch({ type: 'state/replace', state: next });
-    },
-    [dispatch]
-  );
-
   const restoreBackup = useCallback(
     async (next: BookkeepingState): Promise<{ ok: boolean; error?: string }> => {
       if (externalChangeRef.current) return { ok: false, error: STALE_MESSAGE };
@@ -718,15 +711,34 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
     [applyCommittedState, clearErrors, notify]
   );
 
+  /** Ganti seluruh buku (contoh/kosong) dengan salinan Urungkan bila ada catatan sendiri. */
+  const replaceWithBackup = useCallback(
+    async (next: BookkeepingState, message: string) => {
+      if (externalChangeRef.current) return notify(STALE_MESSAGE, 'error');
+      if (recoveryRef.current) return;
+      const undoFrom = isDisposableBook(stateRef.current) ? null : stateRef.current;
+      try {
+        await commitBookReplacement(next, { undoFrom });
+      } catch {
+        notify('Penyimpanan perangkat gagal. Buku tidak diubah; coba lagi.', 'error');
+        return;
+      }
+      applyCommittedState(next);
+      setIsFirstRun(false);
+      setPreRestoreAt(readPreRestore()?.savedAt ?? null);
+      setStorageWarning(null);
+      notify(message);
+    },
+    [applyCommittedState, notify]
+  );
+
   const loadSampleData = useCallback(() => {
-    replaceBook(createSampleState());
-    notify('Data contoh retail & perawatan perhiasan berhasil dimuat.');
-  }, [replaceBook, notify]);
+    void replaceWithBackup(createSampleState(), 'Data contoh retail & perawatan perhiasan berhasil dimuat.');
+  }, [replaceWithBackup]);
 
   const resetToEmpty = useCallback(() => {
-    replaceBook(createEmptyState());
-    notify('Buku kas dikosongkan. Anda siap memulai pencatatan usaha yang baru.');
-  }, [replaceBook, notify]);
+    void replaceWithBackup(createEmptyState(), 'Buku kas dikosongkan. Anda siap memulai pencatatan usaha yang baru.');
+  }, [replaceWithBackup]);
 
   const value = useMemo<BookkeepingContextValue>(
     () => ({
