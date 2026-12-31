@@ -13,7 +13,7 @@ Diperbarui: 31 Desember 2026, setelah penambahan paket dokumentasi fondasi. Untu
 
 Label keyakinan: **[Tinggi]** diverifikasi lewat tes atau dijalankan; **[Sedang]** dibaca dari kode atau diuji sebagian; **[Rendah]** perlu verifikasi.
 
-> **Kondisi terbaru ada di bagian 11.** Tabel di atas dan bagian 3 ditulis sebelum PR #21 dan #22 digabung.
+> **Kondisi terbaru ada di bagian 14.** Tabel di atas dan bagian 3 ditulis sebelum PR #21 dan #22 digabung.
 
 ## 0. Mulai di sini
 
@@ -443,3 +443,35 @@ Kondisi saat mulai: `main` `1a4c782` dan `preview` `51edcb7` berisi sama; tidak 
 - Peramban otomatis 360 px, build pratinjau, dua sesi sebagai dua HP: Cocokkan Kas di keduanya, gabung (peringatan dua kali muncul), gabung ulang (tidak menggandakan), batalkan satu penyesuaian (saldo kembali 90.000). Tidak ada galat konsol; tidak melebar.
 - Build versi asli lokal: terbuka tanpa jaringan.
 - Belum: HP asli, alamat GitHub Pages.
+
+
+## 13. Peringatan saldo minus saat pembatalan (31 Desember 2026)
+
+Kondisi saat mulai: `main` `e1fde71` (PR #23 sudah digabung), `preview` diselaraskan, tidak ada PR terbuka.
+
+- Pembatalan transaksi (Riwayat) dan penjualan emas kini memperingatkan bila saldo akun menjadi atau makin minus. Tidak menghalangi (K4). Tidak ada perubahan skema atau rumus.
+- Berkas: `domain/bookkeeping/negativeBalance.ts`, tes `batalSaldoMinus.test.ts`.
+- Belum diperiksa: **Koreksi** transaksi yang membuat saldo minus. Belum diuji di HP asli.
+- Tetap tertunda: verifikasi HP, pemisahan alamat pratinjau, skema 7.
+
+### 13.1 Peringatan saldo minus saat koreksi (31 Desember 2026)
+
+- Cacat: form Koreksi hanya membandingkan nominal keluar dengan saldo. Uang masuk yang dikecilkan atau dipindah akun bisa membuat saldo minus tanpa peringatan (direproduksi di peramban 360 px).
+- Perbaikan: form Koreksi memakai `negativeBalanceWarning`. Hanya peringatan; tanpa perubahan rumus atau skema. Input baru tidak berubah.
+- Tes form `koreksiSaldoMinus.test.tsx` gagal pada kode sebelum perbaikan, lalu lulus. Menambah `jsdom` 31.1.0 (khusus pengembangan, tidak masuk aplikasi) agar form bisa dirender di tes.
+- Temuan review: peringatan tidak lagi disembunyikan oleh galat validasi lama.
+- Belum diuji di HP asli.
+
+- Risiko diterima sementara (temuan review): tombol `Urungkan` di notifikasi simpan membatalkan tanpa peringatan saldo minus. Hanya terjadi bila ada catatan keluar lain yang disimpan dalam 10 detik sebelum Urungkan ditekan; datanya tetap benar dan saldo minus terlihat. Perbaikan perlu pemeriksaan di konteks aplikasi, dijadwalkan sesudah PR #24.
+
+## 14. Sinkronisasi PR #25, Urungkan, dan stok saat Koreksi (1 Januari 2027)
+
+Kondisi saat mulai: PR #24 terbuka; `main` `743d118` (PR #25) belum ada di `preview`; satu tes `urungkanSaldoMinus` sengaja gagal.
+
+- `main` digabung ke `preview` tanpa konflik.
+- `Urungkan` pada notifikasi simpan kini memperingatkan saldo minus (menutup risiko di 13.1). Hanya peringatan.
+- Koreksi penjualan: pesan "Stok tidak cukup" kini menghitung stok yang sudah dipotong catatan itu (temuan review PR #25). Tes `koreksiStok.test.tsx` gagal sebelum perbaikan.
+- Lokal: lint, 231 tes, build lulus. Layar 360 px dan HP asli **belum diuji** untuk dua perbaikan ini dan hasil gabungan PR #25.
+
+**Perlu keputusan pemilik:** PR #25 memakai label "Hutang & Piutang" (dicatat di `UI_UX_REFERENCE_MAPPING.md`), bertentangan dengan `AGENTS.md`/`DESIGN.md` yang menetapkan "Tagihan" dan "Utang". Belum diubah. `UJI-HP.md` masih memakai "Tagihan".
+

@@ -4,6 +4,7 @@ import { resolveGold } from '../domain/bookkeeping/gold';
 import { formatDateID, formatRp, toDateInputValue } from '../utils/format';
 import { useKeyboardOpen } from '../hooks/useKeyboardOpen';
 import { ConfirmDialog } from './ConfirmDialog';
+import { negativeBalanceWarning } from '../domain/bookkeeping/negativeBalance';
 
 const box = 'rounded-2xl border border-line bg-surface p-4 space-y-3';
 const field = 'mt-1.5 w-full min-h-11 scroll-mb-48 rounded-lg border border-line-strong bg-surface px-3 text-base font-normal';
@@ -312,6 +313,7 @@ export function GoldView() {
         open={toVoid !== null}
         title={toVoid?.kind === 'gold/voidSale' ? 'Batalkan penjualan?' : 'Batalkan pembelian?'}
         description={toVoid?.description ?? ''}
+        warning={toVoid && negativeBalanceWarning(state, { type: toVoid.kind, id: toVoid.id })}
         confirmLabel="Ya, batalkan"
         cancelLabel="Tidak"
         destructive

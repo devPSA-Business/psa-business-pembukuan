@@ -68,7 +68,7 @@ export function TransactionEntryForm({
     Boolean(form.linkedInventoryItem) &&
     Number.isFinite(quantityValue) &&
     quantityValue > 0 &&
-    quantityValue > (form.linkedInventoryItem?.stock ?? 0);
+    quantityValue > form.availableStock;
 
   const accountPicker = (
     value: string,
@@ -483,7 +483,7 @@ export function TransactionEntryForm({
                   role="alert"
                 >
                   <p>
-                    Stok tidak cukup: tersisa {form.linkedInventoryItem!.stock}{' '}
+                    Stok tidak cukup: tersedia {form.availableStock}{' '}
                     {form.linkedInventoryItem!.unit}, diminta {quantityValue} {form.linkedInventoryItem!.unit}.
                     Transaksi tidak dapat disimpan sebelum jumlah stok mencukupi.
                   </p>
@@ -653,6 +653,11 @@ export function TransactionEntryForm({
             role="alert"
           >
             {form.error}
+          </p>
+        )}
+        {form.correctionWarning && !form.monthLocked && (
+          <p className="mb-2 rounded-lg border border-warning-line bg-warning-soft px-3 py-2 text-xs font-medium leading-relaxed text-warning-ink">
+            {form.correctionWarning} Tetap bisa disimpan bila sesuai kas sebenarnya.
           </p>
         )}
         <p className={`mb-2 line-clamp-2 text-xs text-ink-muted ${form.error ? 'hidden' : ''}`}>

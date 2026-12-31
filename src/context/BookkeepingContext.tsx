@@ -29,6 +29,7 @@ import {
   getTotalReceivables,
 } from '../utils/analytics';
 import { BookkeepingAction, applyBookkeepingAction } from '../domain/bookkeeping/reducer';
+import { negativeBalanceWarning } from '../domain/bookkeeping/negativeBalance';
 import {
   AddDebtInput, DebtCorrection,
   ReconcileAccountInput,
@@ -101,6 +102,8 @@ interface BookkeepingContextValue {
   addTransaction: (tx: Omit<Transaction, 'id' | 'createdAt'>, options?: { silentError?: boolean }) => { ok: boolean; error?: string; txId?: string };
   updateTransaction: (id: string, patch: Partial<Omit<Transaction, 'id' | 'createdAt'>>, options?: { silentError?: boolean }) => { ok: boolean; error?: string };
   voidTransaction: (id: string, reason: string) => boolean;
+  /** Batal dari notifikasi simpan: tanpa dialog, jadi peringatan saldo minus muncul sesudahnya. */
+  undoTransaction: (id: string) => void;
 
   // Debts & Receivables
   addDebt: (input: AddDebtInput, options?: { silentError?: boolean }) => { ok: boolean; error?: string };
@@ -362,6 +365,18 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
   const voidTransaction = useCallback(
     (id: string, reason: string) => dispatch({ type: 'transaction/void', id, reason }).ok,
     [dispatch]
+  );
+
+  const undoTransaction = useCallback(
+    (id: string) => {
+      const action: BookkeepingAction = { type: 'transaction/void', id, reason: 'Diurungkan setelah simpan' };
+      // Dihitung saat tombol ditekan, bukan saat notifikasi dibuat.
+      const warning = negativeBalanceWarning(stateRef.current, action);
+      if (dispatch(action).ok && warning) {
+        notify(warning.replace('Saldo akan minus', 'Saldo sekarang minus'), 'warning');
+      }
+    },
+    [dispatch, notify]
   );
 
   const addDebt = useCallback(
@@ -741,6 +756,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
       addTransaction,
       updateTransaction,
       voidTransaction,
+      undoTransaction,
       addDebt,
       recordDebtPayment,
       correctDebt,
@@ -789,6 +805,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
       addTransaction,
       updateTransaction,
       voidTransaction,
+      undoTransaction,
       addDebt,
       recordDebtPayment,
       correctDebt,

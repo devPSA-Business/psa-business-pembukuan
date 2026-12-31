@@ -127,6 +127,13 @@ Sebelum membuka versi ini di data asli: cadangkan kedua HP ke luar HP.
 | Koreksi catatan lama di atas Rp50 juta, ubah Catatan saja (bila ada) | Tersimpan |
 | Ubah nominal catatan itu ke angka lain yang masih di atas Rp50 juta | Ditolak dengan pesan |
 
+## Peringatan saldo minus saat koreksi
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Buku Kosong (saldo awal 0). Catat uang masuk Tunai 100.000, lalu uang keluar Tunai 80.000. Riwayat > **Koreksi** uang masuk, ubah nominal ke 10.000 | Muncul "Saldo akan minus: … −Rp 70.000"; tetap bisa disimpan |
+| Kembalikan nominal ke 100.000 | Peringatan hilang |
+
 ## Perbaikan audit (retur, reset, pembayaran tagihan, status stok)
 
 Jalankan di pratinjau. Buku pratinjau akan diganti.
@@ -185,3 +192,17 @@ Jalankan di pratinjau. Buku pratinjau akan diganti.
 | Catat transaksi dan mulai ketik nama pihak yang hanya ada di tagihan atau pembelian emas | Nama tersebut muncul pada saran kontak |
 
 Catatan: Cocokkan Kas tidak memerlukan peringatan minus tambahan untuk penyesuaian kurang. Formulir menolak saldo nyata negatif; transaksi penyesuaian menetapkan saldo akun ke saldo nyata yang dimasukkan (nol atau lebih). Tetap periksa hasil saldo sesudah menyimpan.
+
+## Peringatan saldo minus saat membatalkan
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Buku Kosong (saldo 0). Catat uang masuk 100.000, lalu uang keluar 80.000 (Tunai). Riwayat > **Batalkan** uang masuk | Tampil "Saldo akan minus: … −Rp 80.000"; tombol batal tetap bisa ditekan |
+| Beli Emas lalu jual, habiskan uang hasil jualnya, lalu **Batalkan** penjualan | Peringatan saldo minus tampil di dialog |
+
+## Urungkan dan stok saat Koreksi
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Buku Kosong. Catat uang masuk 100.000. Dalam 10 detik notifikasinya jangan ditutup: catat uang keluar 100.000, lalu ketuk **Urungkan** pada notifikasi uang masuk | Muncul "Saldo sekarang minus: …" (bila notifikasi pertama sudah hilang, ulangi lebih cepat) |
+| Stok 2 buah, jual 2. Riwayat > **Koreksi**, ubah jumlah ke 1 | Tidak ada pesan "Stok tidak cukup"; tersimpan; stok jadi 1 |
