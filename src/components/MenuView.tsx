@@ -1,9 +1,11 @@
+import type { ReactNode } from 'react';
 import {
-  ChevronRight,
   Coins,
   FileBarChart2,
   Lock,
+  Package,
   Receipt,
+  Scale,
   Settings,
   Users,
   Wallet,
@@ -11,12 +13,21 @@ import {
 } from 'lucide-react';
 import { useBookkeeping, useBookkeepingDerived } from '../context/BookkeepingContext';
 import { useLock } from '../context/LockContext';
-import { ViewTab } from '../types/bookkeeping';
-import { daysFromToday, formatDateID, formatTimeID, toDateInputValue } from '../utils/format';
-import { needsBackupReminder } from '../utils/analytics';
+import { AppSubTab, ViewTab } from '../types/bookkeeping';
+import {
+  daysFromToday,
+  formatDateID,
+  formatMonthID,
+  formatRp,
+  formatTimeID,
+  monthKeyOf,
+  toDateInputValue,
+} from '../utils/format';
+import { getMonthlySummary, needsBackupReminder } from '../utils/analytics';
+import { HubTile } from './HubTile';
 
 interface MenuViewProps {
-  onNavigate: (tab: ViewTab) => void;
+  onNavigate: (tab: ViewTab, subTab?: AppSubTab) => void;
   onOpenSettings: () => void;
 }
 
@@ -43,148 +54,64 @@ export function MenuView({ onNavigate, onOpenSettings }: MenuViewProps) {
   const needsBackup = needsBackupReminder(state, lastBackupDay);
   const cadanganStatus = backupStatusLine(lastBackupAt, needsBackup);
 
-  const groups: {
-    title: string;
-    items: {
-      id: string;
-      label: string;
-      icon: typeof Receipt;
-      badge?: number;
-      description?: string;
-      status?: string;
-      statusWarn?: boolean;
-      onClick: () => void;
-    }[];
-  }[] = [
-    {
-      title: 'Front Line / Area Kerja',
-      items: [
-        {
-          id: 'emas',
-          label: 'Beli Emas',
-          icon: Coins,
-          description: 'Catat pembelian emas dari konsumen',
-          onClick: () => onNavigate('emas'),
-        },
-      ],
-    },
-    {
-      title: 'Back Office',
-      items: [
-        {
-          id: 'tagihan',
-          label: 'Hutang & Piutang',
-          icon: Receipt,
-          description: 'Pantau pembayaran pelanggan dan kewajiban ke pemasok',
-          badge: derived.dueDebtsCount || undefined,
-          onClick: () => onNavigate('tagihan'),
-        },
-        {
-          id: 'kontak',
-          label: 'Pelanggan & Pemasok',
-          icon: Users,
-          description: 'Kelola kontak dan riwayat transaksi',
-          onClick: () => onNavigate('kontak'),
-        },
-        {
-          id: 'kas',
-          label: 'Kas & Rekening',
-          icon: Wallet,
-          description: 'Kelola uang tunai, bank, QRIS, dan e-wallet',
-          onClick: () => onNavigate('kas'),
-        },
-        {
-          id: 'peralatan',
-          label: 'Peralatan Usaha',
-          icon: Wrench,
-          description: 'Catat alat kerja dan nilai perolehannya',
-          onClick: () => onNavigate('peralatan'),
-        },
-      ],
-    },
-    {
-      title: 'Eksekutif',
-      items: [
-        {
-          id: 'laporan',
-          label: 'Laporan',
-          icon: FileBarChart2,
-          description: 'Tinjau hasil usaha, rekonsiliasi, dan tutup buku',
-          onClick: () => onNavigate('laporan'),
-        },
-      ],
-    },
-    {
-      title: 'Pengaturan & Keamanan',
-      items: [
-        {
-          id: 'pengaturan',
-          label: 'Pengaturan & Cadangan',
-          icon: Settings,
-          description: 'Simpan cadangan, gabungkan data, atau pulihkan buku',
-          status: cadanganStatus,
-          statusWarn: needsBackup,
-          onClick: onOpenSettings,
-        },
-        ...(pinEnabled
-          ? [
-              {
-                id: 'kunci',
-                label: 'Kunci Aplikasi Sekarang',
-                icon: Lock,
-                description: 'Lindungi data saat perangkat ditinggalkan',
-                onClick: lockNow,
-              },
-            ]
-          : []),
-      ],
-    },
-  ];
+  const thisMonth = monthKeyOf(toDateInputValue());
+  const summary = getMonthlySummary(state, thisMonth);
 
   return (
     <div className="space-y-6">
-      {groups.map((group) => (
-        <section key={group.title}>
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">{group.title}</h2>
-          <ul className="mt-2 divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
-            {group.items.map((item) => {
-              const Icon = item.icon;
-              return (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    onClick={item.onClick}
-                    className="flex w-full items-center gap-3.5 px-4 py-4 text-left transition-colors hover:bg-surface-muted"
-                  >
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">
-                      <Icon className="h-5 w-5" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-semibold text-ink">{item.label}</span>
-                      {item.description ? <span className="mt-0.5 block text-xs leading-snug text-ink-muted">{item.description}</span> : null}
-                      {item.status ? (
-                        <span
-                          className={`mt-0.5 block text-xs leading-snug ${
-                            item.statusWarn ? 'font-medium text-warning' : 'text-ink-muted'
-                          }`}
-                        >
-                          {item.status}
-                        </span>
-                      ) : null}
-                    </span>
-                    {item.badge ? (
-                      <span className="num-tabular rounded-full bg-[#FEF6E7] px-2 py-0.5 text-xs font-semibold text-[#92400E]">
-                        {item.badge}
-                      </span>
-                    ) : null}
-                    <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ))}
+      <section aria-label="Ringkasan" className="grid grid-cols-2 gap-2 sm:gap-3">
+        <div className="min-w-0 rounded-xl border border-line bg-surface p-3 sm:p-4">
+          <p className="text-xs font-medium text-ink-muted">Uang Siap Pakai</p>
+          <p className="num-tabular mt-1 break-words text-lg font-semibold text-ink sm:text-2xl">
+            {formatRp(derived.totalCash)}
+          </p>
+        </div>
+        <div className="min-w-0 rounded-xl border border-line bg-surface p-3 sm:p-4">
+          <p className="text-xs font-medium text-ink-muted">Selisih Kas {formatMonthID(thisMonth).split(' ')[0]}</p>
+          <p
+            className={`num-tabular mt-1 break-words text-lg font-semibold sm:text-2xl ${
+              summary.cashSurplus >= 0 ? 'text-accent' : 'text-negative'
+            }`}
+          >
+            {formatRp(summary.cashSurplus)}
+          </p>
+          <p className="mt-0.5 text-xs text-ink-muted">Tidak termasuk Beli/Jual Emas</p>
+        </div>
+      </section>
+
+      <HubSection title="Barang & Hubungan">
+        <HubTile label="Stok" icon={Package} badge={derived.lowStockCount} onClick={() => onNavigate('stok')} />
+        <HubTile label="Pelanggan & Pemasok" icon={Users} onClick={() => onNavigate('kontak')} />
+        <HubTile label="Peralatan Usaha" icon={Wrench} onClick={() => onNavigate('peralatan')} />
+      </HubSection>
+
+      <HubSection title="Keuangan">
+        <HubTile label="Kas & Rekening" icon={Wallet} onClick={() => onNavigate('kas')} />
+        <HubTile label="Hutang & Piutang" icon={Receipt} badge={derived.dueDebtsCount} onClick={() => onNavigate('tagihan')} />
+        <HubTile label="Beli Emas" icon={Coins} onClick={() => onNavigate('emas')} />
+        <HubTile label="Cocokkan Kas" icon={Scale} onClick={() => onNavigate('laporan', 'rekonsiliasi')} />
+        <HubTile label="Laporan & Tutup Buku" icon={FileBarChart2} onClick={() => onNavigate('laporan')} />
+      </HubSection>
+
+      <HubSection title="Pengaturan & Keamanan">
+        <HubTile
+          label="Pengaturan & Cadangan"
+          icon={Settings}
+          hint={cadanganStatus}
+          hintWarn={needsBackup}
+          onClick={onOpenSettings}
+        />
+        {pinEnabled && <HubTile label="Kunci Aplikasi" icon={Lock} onClick={lockNow} />}
+      </HubSection>
     </div>
+  );
+}
+
+function HubSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section>
+      <h2 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">{title}</h2>
+      <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-5">{children}</div>
+    </section>
   );
 }

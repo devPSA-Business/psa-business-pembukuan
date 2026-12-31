@@ -206,3 +206,8 @@ export function downloadFile(content: string, filename: string, mimeType: string
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
 }
+
+/** Contoh: "Jumat, 1 Januari 2027". */
+export function formatDayDateID(date: Date): string {
+  return date.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
