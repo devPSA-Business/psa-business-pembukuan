@@ -2,7 +2,7 @@
 
 Alamat: https://devpsa-business.github.io/psa-business-pembukuan/preview/
 
-Data pratinjau **terpisah** dari data asli. Tetap bagikan cadangan dari versi asli sebelum mulai.
+Data pratinjau memakai namespace kunci lokal berbeda, tetapi alamat pratinjau dan versi asli masih satu origin browser. Ini belum merupakan isolasi keamanan penuh. **Gunakan hanya data percobaan; jangan masukkan atau pulihkan cadangan produksi ke pratinjau.** Cadangan versi asli tetap perlu dibuat sebelum uji yang berisiko.
 
 Saldo dilihat di **Menu > Kas & Rekening > Laci Tunai**. Semua uang di bawah memakai **Tunai**.
 Kalau angka berbeda: berhenti, screenshot, tulis nomor langkahnya.
