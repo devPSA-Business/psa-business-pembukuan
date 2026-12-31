@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, ChevronDown, ChevronUp, Download, Plus, Share2 } from 'lucide-react';
+import { ArrowRight, ChevronDown, ChevronUp, Download, FileBarChart2, Package, Plus, Receipt, Share2, Users } from 'lucide-react';
 import { useBookkeeping, useBookkeepingDerived } from '../context/BookkeepingContext';
 import { AppSubTab, QuickEntryPreset, ViewTab } from '../types/bookkeeping';
 import {
@@ -195,6 +195,66 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
             className="min-h-11 rounded-lg border border-line-strong bg-surface px-3 text-sm font-medium text-ink hover:border-accent hover:text-accent"
           >
             + Belanja Stok
+          </button>
+        </div>
+      </section>
+
+      {/* Akses utama: pintasan operasional tanpa menggandakan alur pencatatan. */}
+      <section aria-labelledby="akses-utama-title">
+        <div className="mb-2 flex items-end justify-between gap-3">
+          <div>
+            <h2 id="akses-utama-title" className="text-base font-semibold text-ink">Akses utama</h2>
+            <p className="mt-0.5 text-xs text-ink-muted">Buka bagian usaha yang paling sering diperiksa</p>
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <button
+            type="button"
+            onClick={() => onNavigate('stok')}
+            className="min-w-0 rounded-xl border border-line bg-surface p-3 text-left transition-colors hover:border-accent hover:bg-surface-muted"
+          >
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent-soft text-accent">
+              <Package className="h-4 w-4" />
+            </span>
+            <span className="mt-2 block text-sm font-semibold text-ink">Stok</span>
+            <span className="mt-0.5 block text-xs leading-snug text-ink-muted">
+              {lowStockCount > 0 ? `${lowStockCount} barang menipis` : 'Persediaan barang usaha'}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('tagihan')}
+            className="min-w-0 rounded-xl border border-line bg-surface p-3 text-left transition-colors hover:border-accent hover:bg-surface-muted"
+          >
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent-soft text-accent">
+              <Receipt className="h-4 w-4" />
+            </span>
+            <span className="mt-2 block text-sm font-semibold text-ink">Hutang &amp; Piutang</span>
+            <span className="mt-0.5 block text-xs leading-snug text-ink-muted">
+              {derived.dueDebtsCount > 0 ? `${derived.dueDebtsCount} perlu diperiksa` : 'Pantau tagihan dan kewajiban'}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('kontak')}
+            className="min-w-0 rounded-xl border border-line bg-surface p-3 text-left transition-colors hover:border-accent hover:bg-surface-muted"
+          >
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent-soft text-accent">
+              <Users className="h-4 w-4" />
+            </span>
+            <span className="mt-2 block text-sm font-semibold text-ink">Kontak</span>
+            <span className="mt-0.5 block text-xs leading-snug text-ink-muted">Pelanggan &amp; pemasok</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('laporan')}
+            className="min-w-0 rounded-xl border border-line bg-surface p-3 text-left transition-colors hover:border-accent hover:bg-surface-muted"
+          >
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent-soft text-accent">
+              <FileBarChart2 className="h-4 w-4" />
+            </span>
+            <span className="mt-2 block text-sm font-semibold text-ink">Laporan</span>
+            <span className="mt-0.5 block text-xs leading-snug text-ink-muted">Ringkasan &amp; tutup buku</span>
           </button>
         </div>
       </section>

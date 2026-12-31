@@ -44,7 +44,7 @@ export function DebtCorrectionModal({ debt, onClose, onSubmit }: Props) {
       <div ref={modalRef} role="dialog" aria-modal="true" aria-labelledby="koreksi-judul" className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-surface p-5 sm:rounded-2xl">
         <div className="flex items-center justify-between">
           <h2 id="koreksi-judul" className="font-display text-lg font-semibold text-ink">
-            Koreksi {debt.direction === 'piutang' ? 'Piutang' : 'Utang'}
+            Koreksi {debt.direction === 'piutang' ? 'Piutang' : 'Hutang'}
           </h2>
           <button type="button" onClick={onClose} aria-label="Tutup" className="p-2 text-ink-muted">
             <X className="h-5 w-5" />

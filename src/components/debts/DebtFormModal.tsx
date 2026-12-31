@@ -123,7 +123,7 @@ export function DebtFormModal({
     >
       <div ref={modalRef} tabIndex={-1} className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-[#E4E2DA] bg-white shadow-2xl outline-none sm:rounded-xl">
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-surface px-6 py-4">
-          <h3 id="debt-form-title" className="text-base font-semibold text-[#14171A]">Catat Piutang / Utang</h3>
+          <h3 id="debt-form-title" className="text-base font-semibold text-[#14171A]">Catat Piutang / Hutang</h3>
           <button
             type="button"
             onClick={onClose}
@@ -146,7 +146,7 @@ export function DebtFormModal({
                   : 'text-[#5A6169] hover:text-[#14171A]'
               }`}
             >
-              Pelanggan Berutang ke Saya
+              Pelanggan Berhutang kepada Saya
             </button>
             <button
               type="button"
@@ -159,7 +159,7 @@ export function DebtFormModal({
                   : 'text-[#5A6169] hover:text-[#14171A]'
               }`}
             >
-              Saya Berutang ke Pemasok
+              Saya Berhutang kepada Pemasok
             </button>
           </div>
 
@@ -306,7 +306,7 @@ export function DebtFormModal({
             </div>
             {parseNumericInput(dpInput) > 0 && (
             <div>
-              <label htmlFor="debt-dp-account" className="block text-sm font-medium text-[#14171A]">Akun DP</label>
+              <label htmlFor="debt-dp-account" className="block text-sm font-medium text-[#14171A]">Kas / Rekening untuk Uang Muka</label>
               <select
                 id="debt-dp-account"
                 value={dpAccountId}
@@ -321,7 +321,7 @@ export function DebtFormModal({
               </select>
               {direction === 'hutang' && parseNumericInput(dpInput) > (balances[dpAccountId] ?? 0) && (
                 <p className="mt-2 rounded-lg border border-warning-line bg-warning-soft px-3 py-2 text-xs font-medium text-warning-ink">
-                  Perhatian: DP ini akan membuat saldo akun menjadi minus sekitar {formatRp(parseNumericInput(dpInput) - (balances[dpAccountId] ?? 0))}. Anda tetap dapat melanjutkan bila sesuai kondisi kas sebenarnya.
+                  Perhatian: uang muka ini akan membuat saldo kas/rekening menjadi minus sekitar {formatRp(parseNumericInput(dpInput) - (balances[dpAccountId] ?? 0))}. Anda tetap dapat melanjutkan bila sesuai kondisi kas sebenarnya.
                 </p>
               )}
             </div>

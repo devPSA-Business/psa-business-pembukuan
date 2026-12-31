@@ -76,9 +76,9 @@ const NAV: Record<RealTab, NavItem> = {
   },
   tagihan: {
     id: 'tagihan',
-    label: 'Tagihan',
+    label: 'Hutang & Piutang',
     icon: Receipt,
-    subtitle: 'Piutang pelanggan dan utang ke pemasok',
+    subtitle: 'Uang pelanggan yang belum dibayar dan kewajiban ke pemasok',
   },
   kontak: {
     id: 'kontak',
@@ -114,7 +114,7 @@ const NAV: Record<RealTab, NavItem> = {
     id: 'lainnya',
     label: 'Menu',
     icon: LayoutGrid,
-    subtitle: 'Tagihan, Beli Emas, laporan, kontak, kas, peralatan, dan pengaturan',
+    subtitle: 'Pusat pengelolaan, laporan, dan pengaturan usaha',
   },
 };
 
@@ -122,9 +122,10 @@ const NAV: Record<RealTab, NavItem> = {
 const INSIDE_MORE: RealTab[] = ['tagihan', 'laporan', 'kontak', 'kas', 'peralatan', 'emas', 'lainnya'];
 
 const SIDEBAR_GROUPS: { title: string; ids: RealTab[] }[] = [
-  { title: 'Harian', ids: ['beranda', 'riwayat'] },
-  { title: 'Toko', ids: ['stok', 'emas', 'tagihan', 'kontak'] },
-  { title: 'Keuangan', ids: ['laporan', 'kas', 'peralatan'] },
+  { title: 'Aktivitas Harian', ids: ['beranda', 'riwayat'] },
+  { title: 'Front Line / Area Kerja', ids: ['stok', 'emas'] },
+  { title: 'Back Office', ids: ['tagihan', 'kontak', 'kas', 'peralatan'] },
+  { title: 'Eksekutif', ids: ['laporan'] },
 ];
 
 const MOBILE_NAV: RealTab[] = ['beranda', 'riwayat', 'catat', 'stok', 'lainnya'];
@@ -479,7 +480,7 @@ function AppShell() {
                 onClick={exportBackupJSON}
                 className="btn-inline shrink-0 whitespace-nowrap font-semibold underline underline-offset-4 hover:text-[#7F1D1D]"
               >
-                Unduh Cadangan JSON
+                Unduh File Cadangan (JSON)
               </button>
             </div>
           )}
