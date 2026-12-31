@@ -895,6 +895,7 @@ export function useContacts() {
     contacts: state.contacts,
     transactions: state.transactions,
     debts: state.debts,
+    goldItems: state.goldItems,
     addContact,
     updateContact,
     deleteContact,

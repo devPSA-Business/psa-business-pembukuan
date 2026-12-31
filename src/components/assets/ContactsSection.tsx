@@ -14,7 +14,7 @@ interface ContactsSectionProps {
 }
 
 export function ContactsSection({ addTrigger, onOpenDebts }: ContactsSectionProps) {
-  const { contacts, transactions, debts, addContact, updateContact, deleteContact } = useContacts();
+  const { contacts, transactions, debts, goldItems, addContact, updateContact, deleteContact } = useContacts();
 
   const [typeFilter, setTypeFilter] = useState<'semua' | ContactType>('semua');
   const [query, setQuery] = useState('');
@@ -64,7 +64,7 @@ export function ContactsSection({ addTrigger, onOpenDebts }: ContactsSectionProp
     if (ok) setShowModal(false);
   };
 
-  const statsByName = useMemo(() => getContactStats(transactions, debts), [transactions, debts]);
+  const statsByName = useMemo(() => getContactStats(transactions, debts, goldItems), [transactions, debts, goldItems]);
 
   const visibleContacts = useMemo(() => {
     const q = query.trim().toLowerCase();
