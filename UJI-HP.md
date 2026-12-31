@@ -157,3 +157,11 @@ Jalankan di pratinjau. Buku pratinjau akan diganti.
 | Buku Kosong. Catat penjualan 1 barang stok bertanggal bulan lalu, lalu returnya bertanggal hari ini. Buka Laporan bulan ini | Omzet Terhubung Stok dan HPP minus, Margin "—", ada keterangan minus |
 | Pindah ke bulan lalu | Angka penjualan bulan lalu tidak berubah |
 
+
+## Tanggal tagihan dan kunci stok
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Tagihan > Catat Piutang, ubah **Tanggal Tagihan** ke 3 hari lalu, simpan. **Bayar / Cicil** bertanggal kemarin | Tersimpan |
+| Pada piutang yang sama, **Bayar / Cicil** bertanggal 5 hari lalu | Ditolak dengan pesan tanggal tagihan |
+| Laporan: kunci **bulan ini**. Menu Stok: ubah jumlah barang | Ditolak. Ubah harga jual saja tetap bisa. Buka lagi kuncinya |

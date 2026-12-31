@@ -16,7 +16,7 @@ Label keyakinan: **[Tinggi]** diverifikasi lewat tes atau dijalankan; **[Sedang]
    ```
    Cek juga PR terbuka, **komentar review di PR**, dan hasil Actions.
 3. `npm ci && npm run lint && npm test && npm run build` harus lulus sebelum mengubah apa pun. Acuan: **35 berkas tes, 196 tes**.
-4. Langkah berikutnya: **rilis PR #20** (bagian 3, Langkah 0). Sesudah itu, tanyakan keputusan yang memblokir **satu per satu** (bagian 5.2).
+4. Langkah berikutnya: **rilis PR #20** (bagian 3, Langkah 0). Keputusan sudah dicatat di bagian 5.2.
 
 ## 1. Tujuan dan konteks
 
@@ -84,6 +84,15 @@ Catatan CSV:
 - Belanja stok tidak mengisi `HPP Total`.
 - Saat mencocokkan dengan layar, hitung hanya baris `Aktif`. Baris emas `Batal`/`Bentrok` tidak dihitung.
 
+Tambahan setelah tabel di atas:
+
+| ID | Hasil | Bukti dan sisa |
+|---|---|---|
+| A5 | Isian "Tanggal Tagihan"; pembayaran (dan koreksi tanggalnya) sebelum tanggal itu ditolak | Tes. Layar **belum diuji** |
+| A7 | Jumlah stok terkunci pada bulan terkunci. Menu Stok selalu bertanggal hari ini, jadi hanya terasa bila bulan berjalan dikunci | Tes. Layar **belum diuji** |
+
+Tagihan lama selalu bertanggal hari dicatat. Bila pembayarannya lebih awal dari itu, sekarang ditolak.
+
 ### 2.3 Review otomatis (Codex) pada PR #20
 
 | Temuan | Status |
@@ -94,7 +103,7 @@ Catatan CSV:
 | Kontak mengabaikan catatan bernota `REKONSILIASI` | Tercakup `d3b6627` |
 | Satu commit per perbaikan dilanggar | Tidak terbukti: commit sudah terpisah |
 
-Utas komentar belum dibalas atau ditutup. Review untuk `7bacb36` masih berjalan saat dokumen ditulis: **cek dulu** **[Rendah]**.
+Utas komentar belum dibalas atau ditutup. Review terakhir pada `e94361e` selesai tanpa temuan baris baru.
 
 ## 3. Rencana yang belum selesai (urut prioritas)
 
@@ -114,8 +123,7 @@ Pratinjau dan asli berbagi satu asal web, hanya dipisah awalan `pratinjau_` (`ut
 
 ### Prioritas 2 — tanpa ubah struktur data
 
-- **A5 — pembayaran bertanggal sebelum tagihan (butuh persetujuan).** `DebtFormModal.tsx` selalu mengisi `createdDate` = hari ini. Urutan: (1) isian "Tanggal tagihan" (bawaan hari ini; `validateDebtInput` sudah memeriksa rentang dan kunci bulan); (2) `validateDebtPayment` menolak `date < debt.createdDate`; (3) periksa koreksi tanggal pembayaran lewat `transaction/update`. Jangan pasang aturan di `migrations.ts`. Pesan galat menyebut langkah perbaikan.
-- **A7 (butuh K6).** `inventory/add`, `update`, `adjustStock`, `delete` belum memeriksa kunci bulan. Edit nama/harga hari ini tidak boleh ikut terblokir.
+- A5 dan A7 selesai di `preview` (isian "Tanggal Tagihan"; kunci bulan mencakup jumlah stok).
 
 ### Prioritas 3 — satu migrasi, skema 6 → 7
 
@@ -177,18 +185,18 @@ Pratinjau dan asli berbagi satu asal web, hanya dipisah awalan `pratinjau_` (`ut
 | Pulihkan/Gabung dari buku contoh atau kosong mempertahankan salinan data asli | Sama | "Kembalikan data sebelumnya" memulihkan data asli lama, bukan buku contoh/kosong |
 | Saat buku diganti, simpanan baru ditolak (tidak diantrekan) | Paling aman | Tekan Simpan sekali lagi |
 
-### 5.2 Keputusan pemilik yang belum dijawab (jangan menebak)
+### 5.2 Keputusan atas delegasi pemilik (31 Des 2026)
 
-| ID | Pertanyaan | Usulan | Memblokir |
-|---|---|---|---|
-| — | Tambah isian "Tanggal tagihan"? | Ya | A5 |
-| — | Pindahkan alamat pratinjau? | Ya, sebelum skema 7 | Prioritas 1 |
-| K6 | Kunci bulan mencakup stok? | Ya | A7 |
-| K2 | DP pesanan diakui saat diterima atau diserahkan? | Saat diterima, tampil "Pesanan belum selesai" | A4 |
-| K1 | Laporan berbasis kas atau laba? | Kas; selisih kas jangan disebut "laba" | Istilah laporan |
-| K4 | Saldo boleh minus? | Boleh, dengan peringatan | — |
-| K5 | Batas Rp 50 juta per transaksi (sudah berlaku)? | Pertahankan | — |
-| K7 | Bahan sepuh dihitung modal jasa? | Belum; tulis batasan margin | — |
+| ID | Putusan | Status |
+|---|---|---|
+| Tanggal tagihan | Isian ditambahkan; pembayaran sebelum tanggal itu ditolak | Selesai |
+| K6 | Kunci bulan mencakup jumlah stok | Selesai |
+| K1 | Tetap berbasis kas; selisih kas tidak disebut laba | Berlaku |
+| K2 | DP diakui saat diterima | Berlaku; A4 dikerjakan setelah PR #20 dirilis |
+| K4 | Saldo boleh minus | Peringatan di layar belum diperiksa |
+| K5 | Batas Rp 50 juta dipertahankan | Berlaku |
+| K7 | Bahan sepuh belum dihitung modal jasa | Berlaku |
+| Alamat pratinjau | Disetujui dipisah, sebelum skema 7 | Menunggu akun/hosting dari pemilik |
 
 ### 5.3 Kendala
 

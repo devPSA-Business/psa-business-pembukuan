@@ -22,7 +22,7 @@ Acuan wajib sebelum mengubah angka, data, atau laporan. Status: **Berlaku** (ada
 2. Transaksi dan catatan emas dibatalkan (void), tidak dihapus. Void tidak bisa dibalik.
 3. Stok = `openingStock` + mutasi. Tidak boleh minus lewat input; gabung 2 HP bisa menghasilkan minus dan harus diperingatkan.
 4. Buyback emas tidak masuk `transactions`. Setiap ringkasan atau ekspor uang wajib menghitungnya atau menyatakan belum termasuk.
-5. Bulan terkunci menolak perubahan uang. (Stok: Cacat A7.)
+5. Bulan terkunci menolak perubahan uang dan jumlah stok. Nama dan harga barang tetap bisa diubah.
 6. Perubahan struktur data wajib menaikkan skema, punya migrasi, dan tes.
 7. Kunci penyimpanan lewat `storageKey()`; teks CSV lewat `csvText()`.
 8. Klasifikasi laporan tidak boleh bergantung pada teks isian pengguna. (A2 sebagian: Penyesuaian Kas masih dikenali lewat nomor nota ditambah teks sistem.)
@@ -34,7 +34,8 @@ Acuan wajib sebelum mengubah angka, data, atau laporan. Status: **Berlaku** (ada
 | Batal piutang barang | Stok kembali hanya bila belum ada pembayaran aktif | Berlaku |
 | Retur | Mengurangi omzet dan modal pada bulan retur; bulan itu boleh minus, margin % disembunyikan bila modalnya minus | Berlaku (keputusan pemilik, 31 Des 2026) |
 | Jasa lewat tagihan/DP | Diklasifikasikan sebagai jasa | Usulan (kode: Cacat A4) |
-| Pembayaran tagihan | Tanggal tidak boleh sebelum tagihan dibuat | Usulan (Cacat A5) |
+| Pembayaran tagihan | Tanggal tidak boleh sebelum Tanggal Tagihan; catatan lama tetap bisa dibaca dan dikoreksi selama tanggalnya tidak diubah | Berlaku |
+| DP pesanan | Diakui saat uang diterima | Berlaku (label "Pesanan belum selesai": Usulan) |
 | Koreksi pembayaran tagihan | Jenis dan kategori tidak bisa diubah | Berlaku |
 | Batas nominal | Maksimal Rp 50.000.000 per transaksi | Berlaku |
 
