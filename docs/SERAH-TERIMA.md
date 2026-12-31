@@ -374,3 +374,18 @@ Perubahan berikut ditambahkan setelah PR #21 dibuka; seluruhnya tetap pada skema
 **CI:** run [Periksa #167](https://github.com/devPSA-Business/psa-business-pembukuan/actions/runs/52935543516) pada commit `e38178a` lulus: `npm ci`, `npm run lint`, `npm test`, dan `npm run build`.
 
 **Belum diverifikasi:** tampilan 360 px pada HP asli, hasil penggunaan kedua pemilik, dan pemisahan origin preview/produksi. Tidak ada perubahan pada `main` dan tidak ada migrasi skema.
+
+
+### 10.5 Konsolidasi logika skema 6
+
+Perapian berikut juga diterapkan tanpa mengubah skema data atau hasil angka pembukuan:
+
+- `src/domain/accounting/classify.ts` menjadi sumber klasifikasi tunggal untuk retail, jasa, retur, belanja stok, dan penanda penyesuaian kas skema 6. Kategori retail diberi metadata `isRetail`; nama kategori lama untuk belanja stok tetap dikenali melalui daftar alias eksplisit.
+- `analytics.ts`, `reducer.ts`, dan `transactionsCsv.ts` menggunakan fungsi klasifikasi bersama. Pencocokan substring `includes('jasa')` / `includes('penjualan')` di laporan dihilangkan.
+- `getAccountBalance()` kini memakai hasil `getAllAccountBalances()` sehingga rumus saldo transaksi, transfer, dan uang emas tidak terduplikasi.
+- `MonthlySummary.netProfit` diganti menjadi `cashSurplus` di domain, tampilan Beranda/Laporan, dan tes. Label antarmuka tetap **Selisih Kas Usaha**, bukan laba bersih.
+- `storage.ts` tidak lagi mengimpor `createSampleState`; state awal disediakan oleh `BookkeepingContext` melalui parameter `loadStateFromStorage()`. Tes persistensi diperbarui agar menyuntikkan state fallback secara eksplisit.
+
+**Batas yang sengaja dipertahankan:** `isCashAdjustment()` masih memakai penanda sistem pada skema 6. Field `source: 'cek_saldo'` tetap menunggu migrasi A2 skema 7 setelah prasyarat Tahap 0 selesai. Tidak ada perubahan rumus akuntansi, aturan stok, atau skema data.
+
+**CI kode:** run [Periksa #204](https://github.com/devPSA-Business/psa-business-pembukuan/actions/runs/52936388123) pada commit `813bb85` lulus: `npm ci`, `npm run lint`, `npm test`, dan `npm run build`. Perubahan dokumentasi sesudah commit tersebut masih menunggu CI terbaru.
