@@ -1,7 +1,7 @@
 import { GoldHistory } from './GoldHistory';
 import { isCashAdjustment } from '../utils/analytics';
 import { useMemo, useState } from 'react';
-import { Ban, Download, Lock, Pencil, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
+import { Ban, Download, Lock, Pencil, Plus, Search, Share2, SlidersHorizontal, X } from 'lucide-react';
 import { useBookkeeping } from '../context/BookkeepingContext';
 import { filterGoldLedger, getGoldLedger } from '../domain/bookkeeping/gold';
 import { KIND_LABELS } from '../data/categories';
@@ -16,6 +16,8 @@ import {
   toDateInputValue,
 } from '../utils/format';
 import { useModalA11y } from '../hooks/useModalA11y';
+import { buildReceiptText, canShareReceipt } from '../utils/receipt';
+import { useToast } from '../context/ToastContext';
 import { CsvPeriod, monthCsvPeriod } from '../utils/csv';
 import { negativeBalanceWarning } from '../domain/bookkeeping/negativeBalance';
 
@@ -28,6 +30,7 @@ type PeriodFilter = 'semua' | 'hari_ini' | '7_hari' | 'bulan_ini' | 'bulan_lalu'
 type HistorySegment = 'kas' | 'emas';
 
 export function HistoryView({ onOpenQuickEntry, onOpenGold }: HistoryViewProps) {
+  const { notify } = useToast();
   const { state, isMonthClosed, voidTransaction, exportTransactionsCSV } = useBookkeeping();
 
   const [segment, setSegment] = useState<HistorySegment>('kas');
@@ -165,6 +168,23 @@ export function HistoryView({ onOpenQuickEntry, onOpenGold }: HistoryViewProps) 
   };
   const voidModalRef = useModalA11y(Boolean(voidTarget), () => setVoidTarget(null));
 
+
+  const shareReceipt = async (tx: Transaction) => {
+    const item = state.inventory.find((i) => i.id === tx.inventoryItemId);
+    const text = buildReceiptText(tx, state.businessName, item?.name);
+    try {
+      if (typeof navigator.share === 'function') {
+        await navigator.share({ text });
+      } else {
+        await navigator.clipboard.writeText(text);
+        notify('Bukti bayar disalin. Tempel di WhatsApp.');
+      }
+    } catch (error) {
+      // Menutup lembar bagikan bukan kegagalan.
+      if ((error as Error)?.name === 'AbortError') return;
+      notify('Bukti bayar tidak bisa dibagikan. Coba buka di Chrome.', 'error');
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -436,6 +456,18 @@ export function HistoryView({ onOpenQuickEntry, onOpenGold }: HistoryViewProps) 
                         {formatRp(tx.amount)}
                       </td>
                       <td className="whitespace-nowrap px-5 py-3.5 text-right align-top">
+                        {canShareReceipt(tx) && (
+                          <button
+                            type="button"
+                            onClick={() => shareReceipt(tx)}
+                            aria-label={`Bagikan bukti bayar ${tx.counterparty || tx.category}`}
+                            title="Bagikan bukti bayar"
+                            className="mr-1 inline-flex min-h-11 items-center gap-1 rounded-md px-2.5 text-xs font-medium text-accent hover:bg-accent-soft"
+                          >
+                            <Share2 className="h-3.5 w-3.5" />
+                            <span className="lg:hidden">Struk</span>
+                          </button>
+                        )}
                         {!tx.voided && !locked ? (
                           <div className="inline-flex items-center gap-1">
                             <button
