@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, ChevronDown, ChevronUp, Download, FileBarChart2, Package, Plus, Receipt, Share2, Users } from 'lucide-react';
+import { ArrowRight, Building2, ChevronDown, ChevronUp, Download, LayoutDashboard, Share2 } from 'lucide-react';
 import { useBookkeeping, useBookkeepingDerived } from '../context/BookkeepingContext';
 import { AppSubTab, QuickEntryPreset, ViewTab } from '../types/bookkeeping';
 import {
@@ -11,18 +11,22 @@ import {
 } from '../utils/analytics';
 import {
   canShareFiles,
-  formatDateID,
   formatDateTimeID,
+  formatDayDateID,
   formatMonthID,
   formatRp,
   monthKeyOf,
   shiftMonthKey,
   toDateInputValue,
 } from '../utils/format';
-import { ACCOUNT_TYPE_LABELS, KIND_LABELS } from '../data/categories';
+import { ACCOUNT_TYPE_LABELS } from '../data/categories';
+import { QUICK_PRESETS } from '../data/quickPresets';
 import { getHeldGoldValue } from '../domain/bookkeeping/gold';
 import { CashflowChart } from './CashflowChart';
 import { InfoHint } from './InfoHint';
+import { HubTile } from './HubTile';
+import { RecentActivityList } from './RecentActivityList';
+import { TodayCashLine } from './TodayCashLine';
 
 interface OverviewViewProps {
   onNavigate: (tab: ViewTab, subTab?: AppSubTab) => void;
@@ -65,6 +69,8 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
 
   return (
     <div className="space-y-4 lg:space-y-6">
+      <p className="text-sm text-ink-muted">{formatDayDateID(new Date())}</p>
+
       {/* Sample data quiet notice */}
       {state.usingSampleData && (
         <div className="flex items-center justify-between gap-2 rounded-xl border border-line bg-accent-soft px-3 text-xs text-ink">
@@ -116,13 +122,7 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
           {heldGold > 0 && (
             <p className="num-tabular mt-1 text-sm text-ink-muted">Emas disimpan: {formatRp(heldGold)}</p>
           )}
-          <p className="num-tabular mt-2 border-t border-line pt-2 text-sm text-ink">
-            <span className="font-semibold">Hari ini:</span> masuk {formatRp(today.masuk)} · keluar {formatRp(today.keluar)}
-            {today.modal > 0 && ` · modal +${formatRp(today.modal)}`}
-            {today.penyesuaian !== 0 && ` · penyesuaian ${today.penyesuaian > 0 ? '+' : '-'}${formatRp(Math.abs(today.penyesuaian))}`}
-            {today.prive > 0 && ` · pribadi -${formatRp(today.prive)}`}
-            {today.emas !== 0 && ` · emas ${today.emas > 0 ? '+' : '-'}${formatRp(Math.abs(today.emas))}`}
-          </p>
+          <TodayCashLine today={today} className="mt-2 border-t border-line pt-2" />
         </div>
 
         <div className="grid grid-cols-2 divide-x divide-line border-t border-line">
@@ -170,14 +170,14 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
         <div className="grid grid-cols-2 gap-2 border-t border-line p-3 sm:grid-cols-4 sm:p-4">
           <button
             type="button"
-            onClick={() => onStartRecord({ kind: 'masuk', category: 'Penjualan Retail Perhiasan' })}
+            onClick={() => onStartRecord(QUICK_PRESETS.penjualan)}
             className="min-h-11 rounded-lg border border-line-strong bg-surface px-3 text-sm font-medium text-ink hover:border-accent hover:text-accent"
           >
             + Penjualan
           </button>
           <button
             type="button"
-            onClick={() => onStartRecord({ kind: 'masuk', category: 'Jasa Perawatan & Peremajaan', subcategory: 'Cuci & Ultrasonic' })}
+            onClick={() => onStartRecord(QUICK_PRESETS.jasa)}
             className="min-h-11 rounded-lg border border-line-strong bg-surface px-3 text-sm font-medium text-ink hover:border-accent hover:text-accent"
           >
             + Jasa
@@ -191,7 +191,7 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
           </button>
           <button
             type="button"
-            onClick={() => onStartRecord({ kind: 'keluar', category: 'Belanja Stok Barang', subcategory: 'Stok Cincin & Gelang' })}
+            onClick={() => onStartRecord(QUICK_PRESETS.belanjaStok)}
             className="min-h-11 rounded-lg border border-line-strong bg-surface px-3 text-sm font-medium text-ink hover:border-accent hover:text-accent"
           >
             + Belanja Stok
@@ -199,64 +199,22 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
         </div>
       </section>
 
-      {/* Akses utama: pintasan operasional tanpa menggandakan alur pencatatan. */}
-      <section aria-labelledby="akses-utama-title">
-        <div className="mb-2 flex items-end justify-between gap-3">
-          <div>
-            <h2 id="akses-utama-title" className="text-base font-semibold text-ink">Akses utama</h2>
-            <p className="mt-0.5 text-xs text-ink-muted">Buka bagian usaha yang paling sering diperiksa</p>
-          </div>
-        </div>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <button
-            type="button"
-            onClick={() => onNavigate('stok')}
-            className="min-w-0 rounded-xl border border-line bg-surface p-3 text-left transition-colors hover:border-accent hover:bg-surface-muted"
-          >
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent-soft text-accent">
-              <Package className="h-4 w-4" />
-            </span>
-            <span className="mt-2 block text-sm font-semibold text-ink">Stok</span>
-            <span className="mt-0.5 block text-xs leading-snug text-ink-muted">
-              {lowStockCount > 0 ? `${lowStockCount} barang menipis` : 'Persediaan barang usaha'}
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('tagihan')}
-            className="min-w-0 rounded-xl border border-line bg-surface p-3 text-left transition-colors hover:border-accent hover:bg-surface-muted"
-          >
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent-soft text-accent">
-              <Receipt className="h-4 w-4" />
-            </span>
-            <span className="mt-2 block text-sm font-semibold text-ink">Hutang &amp; Piutang</span>
-            <span className="mt-0.5 block text-xs leading-snug text-ink-muted">
-              {derived.dueDebtsCount > 0 ? `${derived.dueDebtsCount} perlu diperiksa` : 'Pantau tagihan dan kewajiban'}
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('kontak')}
-            className="min-w-0 rounded-xl border border-line bg-surface p-3 text-left transition-colors hover:border-accent hover:bg-surface-muted"
-          >
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent-soft text-accent">
-              <Users className="h-4 w-4" />
-            </span>
-            <span className="mt-2 block text-sm font-semibold text-ink">Kontak</span>
-            <span className="mt-0.5 block text-xs leading-snug text-ink-muted">Pelanggan &amp; pemasok</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('laporan')}
-            className="min-w-0 rounded-xl border border-line bg-surface p-3 text-left transition-colors hover:border-accent hover:bg-surface-muted"
-          >
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent-soft text-accent">
-              <FileBarChart2 className="h-4 w-4" />
-            </span>
-            <span className="mt-2 block text-sm font-semibold text-ink">Laporan</span>
-            <span className="mt-0.5 block text-xs leading-snug text-ink-muted">Ringkasan &amp; tutup buku</span>
-          </button>
-        </div>
+      {/* Dua pintu utama, mengikuti pembagian Area Kerja dan Kantor */}
+      <section aria-label="Akses utama" className="grid grid-cols-2 gap-2 sm:gap-3">
+        <HubTile
+          label="Area Kerja"
+          icon={LayoutDashboard}
+          hint={lowStockCount > 0 ? `${lowStockCount} barang menipis` : 'Catat, riwayat, cek barang'}
+          hintWarn={lowStockCount > 0}
+          onClick={() => onNavigate('kerja')}
+        />
+        <HubTile
+          label="Kantor"
+          icon={Building2}
+          hint={derived.dueDebtsCount > 0 ? `${derived.dueDebtsCount} tagihan perlu diperiksa` : 'Stok, kas, dan kontak'}
+          hintWarn={derived.dueDebtsCount > 0}
+          onClick={() => onNavigate('lainnya')}
+        />
       </section>
 
       {/* Main Split: Reminders (Mendesak & Rutin) + Recent Activity */}
@@ -370,73 +328,7 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
               </button>
             </div>
 
-            {recent.length === 0 ? (
-              <div className="py-8 text-center">
-                <p className="text-sm text-ink-muted">Belum ada catatan.</p>
-                <button
-                  type="button"
-                  onClick={() => onStartRecord({ kind: 'masuk' })}
-                  className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-xs font-medium text-white hover:bg-accent-hover"
-                >
-                  <Plus className="h-4 w-4" />
-                  Mulai Mencatat
-                </button>
-              </div>
-            ) : (
-              <ul className="divide-y divide-line">
-                {recent.map((entry) => {
-                  if (entry.source === 'emas') {
-                    const row = entry.row;
-                    return (
-                      <li key={row.id} className="flex items-start justify-between gap-4 py-3 last:pb-0">
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-medium text-ink">{row.detail}</p>
-                          <p className="mt-0.5 truncate text-xs text-ink-muted">
-                            {formatDateID(row.date)} · {row.label} · {accountName(row.accountId)}
-                          </p>
-                        </div>
-                        <p className={`num-tabular shrink-0 text-sm font-semibold ${row.amount > 0 ? 'text-positive' : 'text-ink'}`}>
-                          {row.amount > 0 ? '+' : '-'}
-                          {formatRp(Math.abs(row.amount))}
-                        </p>
-                      </li>
-                    );
-                  }
-                  const tx = entry.tx;
-                  const isPositive = tx.kind === 'masuk' || tx.kind === 'modal';
-                  const isNeutral = tx.kind === 'transfer';
-                  return (
-                    <li
-                      key={tx.id}
-                      className="flex items-start justify-between gap-4 py-3 last:pb-0"
-                    >
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-ink">
-                          {tx.counterparty || tx.subcategory || tx.category}
-                        </p>
-                        <p className="mt-0.5 truncate text-xs text-ink-muted">
-                          {formatDateID(tx.date)} ·{' '}
-                          {tx.subcategory ? tx.subcategory : KIND_LABELS[tx.kind]} ·{' '}
-                          {accountName(tx.accountId)}
-                        </p>
-                      </div>
-                      <p
-                        className={`num-tabular shrink-0 text-sm font-semibold ${
-                          isNeutral
-                            ? 'text-ink-muted'
-                            : isPositive
-                              ? 'text-positive'
-                              : 'text-ink'
-                        }`}
-                      >
-                        {isNeutral ? '' : isPositive ? '+' : '-'}
-                        {formatRp(tx.amount)}
-                      </p>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
+            <RecentActivityList entries={recent} onStartRecord={onStartRecord} />
           </div>
         </div>
       </section>

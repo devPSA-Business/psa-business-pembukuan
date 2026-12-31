@@ -475,3 +475,13 @@ Kondisi saat mulai: PR #24 terbuka; `main` `743d118` (PR #25) belum ada di `prev
 
 **Perlu keputusan pemilik:** PR #25 memakai label "Hutang & Piutang" (dicatat di `UI_UX_REFERENCE_MAPPING.md`), bertentangan dengan `AGENTS.md`/`DESIGN.md` yang menetapkan "Tagihan" dan "Utang". Belum diubah. `UJI-HP.md` masih memakai "Tagihan".
 
+## UI tahap 2: Area Kerja dan Kantor (1 Januari 2027)
+
+- Branch `feat/area-kerja-kantor`, berbasis `preview`; tidak mengubah PR #24, data, skema, atau rumus.
+- Baru: halaman Area Kerja (ubin catat cepat, ringkasan hari ini, Cek Barang), halaman Kantor
+  (ubin menggantikan daftar Menu), menu geser HP, navigasi bawah baru. Riwayat kini lewat Area Kerja
+  atau menu geser.
+- Diuji otomatis: lint, tes, build; peramban 360 px dan 1280 px dengan data contoh.
+- Belum diuji: HP asli, PIN aktif, mode pasang (PWA).
+- Istilah diputuskan (pemilik menyerahkan keputusan ke AI, 1 Januari 2027): menu **Tagihan**, ejaan
+  **utang**. Hanya teks layar; nama kategori dan nilai tersimpan tetap.
