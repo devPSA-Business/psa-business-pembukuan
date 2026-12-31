@@ -57,7 +57,7 @@ export function MenuView({ onNavigate, onOpenSettings }: MenuViewProps) {
     }[];
   }[] = [
     {
-      title: 'Operasional Toko',
+      title: 'Front Line / Area Kerja',
       items: [
         {
           id: 'emas',
