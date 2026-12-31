@@ -90,7 +90,7 @@ Matriks ini menjelaskan perilaku skema 6 yang terlihat di validator dan reducer.
 | Angka laporan | `utils/analytics.ts`, `gold.ts` | Beranda, Laporan, CSV di `BookkeepingContext.tsx` |
 | Struktur data | `types/bookkeeping.ts`, `migrations.ts` | `merge.ts`, `backupPreview.ts`, data contoh, tes migrasi |
 | Penyimpanan | `bookStore.ts`, `storage.ts` | Pemulihan, tes persistensi |
-| Kategori | `data/categories.ts` | Daftar belanja stok di `reducer.ts` dan `analytics.ts`, pencocokan teks "jasa"/"penjualan" |
+| Kategori & klasifikasi | `src/data/categories.ts`, `src/domain/accounting/classify.ts` | Metadata retail/jasa/retur/belanja stok; alias nama lama belanja stok tetap eksplisit |
 
 ## 6. Cara kerja agen AI
 1. Baca `AGENTS.md`, `docs/README.md`, lalu dokumen yang relevan.
