@@ -436,3 +436,10 @@ Kondisi saat mulai: `main` `1a4c782` dan `preview` `51edcb7` berisi sama; tidak 
 - Tidak mencakup: konflik dua HP, bulan terkunci, tampilan layar.
 - Diperiksa pada kode: batas Rp 50 juta juga berlaku untuk beli peralatan (lewat validator transaksi).
 - Skema 7 (A4, A2) tetap ditahan sampai alamat pratinjau dipisah dan uji HP dilaporkan.
+
+### 12.1 Pemeriksaan sebelum merge PR #23
+
+- Cacat (juga ada di `main`): catatan yang tidak diubah memunculkan peringatan "Waktu ubah identik" setelah cadangan dipulihkan, karena urutan field berbeda. Diperbaiki di `merge.ts`; angka dan aturan gabung tidak berubah.
+- Peramban otomatis 360 px, build pratinjau, dua sesi sebagai dua HP: Cocokkan Kas di keduanya, gabung (peringatan dua kali muncul), gabung ulang (tidak menggandakan), batalkan satu penyesuaian (saldo kembali 90.000). Tidak ada galat konsol; tidak melebar.
+- Build versi asli lokal: terbuka tanpa jaringan.
+- Belum: HP asli, alamat GitHub Pages.
