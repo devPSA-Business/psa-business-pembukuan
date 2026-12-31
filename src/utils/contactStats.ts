@@ -1,5 +1,5 @@
 import { DebtItem, Transaction } from '../types/bookkeeping';
-import { isCashAdjustment } from './analytics';
+import { isCashAdjustment, isReturnTx } from './analytics';
 import { getDebtPaidAmount, isDebtActive } from './format';
 
 export interface ContactStats {
@@ -31,7 +31,7 @@ export function getContactStats(transactions: Transaction[], debts: DebtItem[]):
     const entry = ensure(tx.counterparty);
     entry.txCount += 1;
     if (tx.kind === 'masuk') entry.moneyIn += tx.amount;
-    else if (tx.isReturn || tx.category === 'Retur & Refund Pelanggan') entry.moneyIn -= tx.amount;
+    else if (isReturnTx(tx)) entry.moneyIn -= tx.amount;
     else entry.moneyOut += tx.amount;
   }
 
