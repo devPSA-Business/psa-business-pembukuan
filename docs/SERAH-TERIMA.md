@@ -389,3 +389,13 @@ Perapian berikut juga diterapkan tanpa mengubah skema data atau hasil angka pemb
 **Batas yang sengaja dipertahankan:** `isCashAdjustment()` masih memakai penanda sistem pada skema 6. Field `source: 'cek_saldo'` tetap menunggu migrasi A2 skema 7 setelah prasyarat Tahap 0 selesai. Tidak ada perubahan rumus akuntansi, aturan stok, atau skema data.
 
 **CI final:** run [Periksa #213](https://github.com/devPSA-Business/psa-business-pembukuan/actions/runs/52936533620) pada commit `483c30c` lulus: `npm ci`, `npm run lint`, `npm test`, dan `npm run build`, termasuk seluruh perubahan dokumentasi yang ada pada commit tersebut.
+
+
+### 10.6 Penegasan batas isolasi pratinjau
+
+Pemeriksaan konfigurasi GitHub Pages mengonfirmasi bahwa versi asli dan `/preview/` diterbitkan sebagai dua jalur pada hostname yang sama (`devpsa-business.github.io`). Awalan namespace `pratinjau_` memisahkan kunci penyimpanan pada jalur aplikasi yang benar, tetapi **bukan isolasi origin** dan bukan batas keamanan yang kuat.
+
+- `PANDUAN-PUBLIKASI.md` dan `UJI-HP.md` kini secara eksplisit melarang penggunaan/pemulihan data produksi pada pratinjau.
+- Isolasi origin yang sesungguhnya masih memerlukan hostname berbeda (misalnya subdomain/domain khusus) atau akun Pages terpisah. Tidak ada konfigurasi DNS/hosting atau kredensial penerbitan yang tersedia di repo untuk menyelesaikannya dengan aman.
+- Karena itu migrasi skema 7 tetap ditahan. Jangan menganggap gerbang Tahap 0 selesai hanya karena CI otomatis lulus.
+- CI kode terakhir yang terverifikasi: run #214 pada commit `8bb2195` lulus. Dua perubahan dokumentasi keselamatan setelahnya memicu pemeriksaan CI baru dan harus ditunggu hasilnya.
