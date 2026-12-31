@@ -23,6 +23,7 @@ BookkeepingContext
           v
 Domain bookkeeping
   reducer / validators / goldActions / merge / perhitungan
+  domain/accounting/classify (metadata kategori terstruktur)
           |
           +-------------------+
           |                   |
@@ -52,6 +53,7 @@ Diagram ini menyederhanakan alur. Untuk perubahan nyata, telusuri import dan pem
 | Penyimpanan | `src/domain/bookkeeping/bookStore.ts`, `storage.ts` | Abstraksi penyimpanan lokal dan persistensi |
 | Laporan | `src/utils/analytics.ts`, `src/domain/bookkeeping/gold.ts` | Periksa seluruh pemakai dan ekspor |
 | Kategori | `src/data/categories.ts` | Metadata kategori; nama tampilan bukan kunci klasifikasi |
+| Klasifikasi domain | `src/domain/accounting/classify.ts` | Satu tempat untuk retail, jasa, retur, belanja stok, dan penyesuaian kas skema 6 |
 | Namespace | `src/utils/namespace.ts` | Semua kunci penyimpanan harus melalui `storageKey()` |
 | CSV | `src/utils/csv.ts` dan pembuat ekspor | Teks bebas harus melalui `csvText()` |
 
