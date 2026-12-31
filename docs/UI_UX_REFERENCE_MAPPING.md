@@ -23,7 +23,7 @@ Status: pemetaan referensi dan catatan implementasi UI/UX untuk PSA Business Pem
 | --- | --- |
 | Beranda | Beranda/ringkasan kas, kondisi usaha, pengingat, aktivitas terbaru |
 | Front Line / Workspace | Tombol Catat Transaksi dan kelompok Area Kerja: Riwayat, Stok, Beli Emas |
-| Back Office / Office | Pusat pengelolaan: Hutang & Piutang, Pelanggan & Pemasok, Kas & Rekening, Peralatan Usaha |
+| Back Office / Office | Pusat pengelolaan: Tagihan, Pelanggan & Pemasok, Kas & Rekening, Peralatan Usaha |
 | Eksekutif | Laporan, ringkasan periode, rekonsiliasi, tutup/buka buku; ditempatkan sebagai kelompok tersendiri |
 | Settings | Pengaturan & Cadangan di sidebar dan kelompok Pengaturan & Keamanan di Menu: identitas usaha, PIN/kunci aplikasi, cadangan JSON, ekspor CSV, gabung/pulihkan cadangan, data contoh/reset |
 
@@ -34,7 +34,7 @@ Status: pemetaan referensi dan catatan implementasi UI/UX untuk PSA Business Pem
 - Catat Transaksi
 - Stok
 - Beli Emas
-- Hutang & Piutang
+- Tagihan
 - Pelanggan & Pemasok
 - Laporan (termasuk rekonsiliasi dan tutup buku)
 - Kas & Rekening
@@ -46,13 +46,13 @@ Status: pemetaan referensi dan catatan implementasi UI/UX untuk PSA Business Pem
 - **Audit Log pada halaman Kantor tidak dibuat dan tidak dipindahkan.**
 - Fitur domain referensi yang tidak ada padanan aman pada aplikasi pembukuan (misalnya kasir POS multi-karyawan, shift/handover, layanan reparasi sebagai modul transaksi tersendiri, autentikasi Firebase/cloud sync, dan DLQ) tidak disalin secara otomatis.
 - UI boleh mengambil pola visual/interaksi dari referensi, tetapi aturan pembukuan, reducer, validasi stok, format data, penyimpanan lokal/offline-first, dan mekanisme backup/merge PSA Business Pembukuan tetap menjadi sumber kebenaran.
-- Perubahan istilah UI mengikuti baseline proyek: gunakan “Hutang & Piutang” dan “Kas & Rekening”; istilah teknis/domain internal tidak perlu diganti.
+- Perubahan istilah UI mengikuti baseline proyek: gunakan “Tagihan”, ejaan “utang”, dan “Kas & Rekening”; istilah teknis/domain internal tidak perlu diganti.
 - Tidak mengubah kebijakan stok atau perhitungan akuntansi sebagai bagian dari pekerjaan UI/UX.
 
 ## Status implementasi navigasi
 
 - Sidebar desktop dan halaman Menu kini memakai pemisahan yang konsisten: Aktivitas Harian, Front Line / Area Kerja, Back Office, dan Eksekutif. Pengaturan tetap menjadi area tersendiri.
-- Istilah yang tampil pada halaman Hutang & Piutang diseragamkan memakai ejaan “Hutang”; halaman Kas & Rekening menggunakan istilah tersebut untuk pengguna, sementara nama variabel/domain internal tetap dipertahankan.
+- Istilah yang tampil pada halaman Tagihan memakai ejaan “utang”; halaman Kas & Rekening menggunakan istilah tersebut untuk pengguna, sementara nama variabel/domain internal tetap dipertahankan.
 - Form kas/rekening menggunakan label yang mudah dipahami dan peringatan saldo awal sebelum perubahan; CSV pada Laporan menjelaskan periode yang sedang dipilih.
 - Catat Transaksi dipertahankan sebagai aksi utama yang menonjol, bukan disembunyikan di dalam kelompok menu.
 - Pada HP, navigasi bawah tetap ringkas; halaman Menu mengelompokkan tujuan Back Office, Eksekutif, dan Pengaturan.
@@ -76,7 +76,7 @@ karyawan, kas kecil, papan pesan.
 1. Kerangka aplikasi: navigasi desktop/HP, hierarki halaman, header, dan identitas visual.
 2. Beranda: kartu ringkasan, pengingat, aktivitas, dan pintasan.
 3. Area kerja: Catat, Riwayat, Stok, dan Beli Emas.
-4. Back Office: Hutang & Piutang, Kontak, Kas & Rekening, Peralatan.
+4. Back Office: Tagihan, Kontak, Kas & Rekening, Peralatan.
 5. Eksekutif: Laporan, Rekonsiliasi, Tutup Buku.
 6. Pengaturan: Cadangan/Gabung/Pulihkan, ekspor CSV, PIN, dan data contoh.
 7. Verifikasi responsif, aksesibilitas, alur offline, dan regresi domain.

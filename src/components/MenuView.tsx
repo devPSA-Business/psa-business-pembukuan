@@ -94,7 +94,7 @@ export function MenuView({ onNavigate, onOpenSettings }: MenuViewProps) {
 
       <HubSection title="Keuangan">
         <HubTile label="Kas & Rekening" icon={Wallet} onClick={() => onNavigate('kas')} />
-        <HubTile label="Hutang & Piutang" icon={Receipt} badge={derived.dueDebtsCount} onClick={() => onNavigate('tagihan')} />
+        <HubTile label="Tagihan" icon={Receipt} badge={derived.dueDebtsCount} onClick={() => onNavigate('tagihan')} />
         <HubTile label="Beli Emas" icon={Coins} onClick={() => onNavigate('emas')} />
         <HubTile label="Cocokkan Kas" icon={Scale} onClick={() => onNavigate('laporan', 'rekonsiliasi')} />
         <HubTile label="Laporan & Tutup Buku" icon={FileBarChart2} onClick={() => onNavigate('laporan')} />

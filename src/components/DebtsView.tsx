@@ -78,7 +78,7 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
               </p>
             </div>
             <div className="min-w-0 p-3.5 sm:p-5">
-              <p className="text-xs font-medium text-ink-muted">Hutang ({openHutang.length})</p>
+              <p className="text-xs font-medium text-ink-muted">Utang ({openHutang.length})</p>
               <p className="num-tabular mt-1 break-words text-lg font-semibold text-negative sm:text-2xl">
                 {formatRp(totalHutang)}
               </p>
@@ -109,7 +109,7 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
           className="inline-flex w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover sm:w-auto"
         >
           <Plus className="h-4 w-4" />
-          Catat {tab === 'hutang' ? 'Hutang' : 'Piutang / Hutang'}
+          Catat {tab === 'hutang' ? 'Utang' : 'Piutang / Utang'}
         </button>
       </div>
 
@@ -143,7 +143,7 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
                 : 'text-ink-muted hover:text-ink'
             }`}
           >
-            Hutang ({openHutang.length})
+            Utang ({openHutang.length})
           </button>
           <button
             type="button"
@@ -184,7 +184,7 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
               {tab === 'piutang'
                 ? 'Tidak ada pelanggan yang masih menunggak'
                 : tab === 'hutang'
-                  ? 'Tidak ada hutang yang belum dibayar'
+                  ? 'Tidak ada utang yang belum dibayar'
                   : tab === 'lunas'
                     ? 'Belum ada riwayat tagihan yang lunas'
                     : 'Belum ada catatan yang diarsipkan'}
@@ -229,7 +229,7 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
                 <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-medium text-ink-muted">
-                      {debt.direction === 'piutang' ? 'Piutang Pelanggan' : 'Hutang'} ·{' '}
+                      {debt.direction === 'piutang' ? 'Piutang Pelanggan' : 'Utang'} ·{' '}
                       <span className={`font-semibold ${statusTone}`}>{statusText}</span>
                       {debt.reference ? ` · ${debt.reference}` : ''}
                     </p>
@@ -406,7 +406,7 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
         onConfirm={() => {
           if (actionTarget) {
             if (actionTarget.mode === 'archive') {
-              cancelDebt(actionTarget.debt.id, 'Diarsipkan dari daftar hutang/piutang');
+              cancelDebt(actionTarget.debt.id, 'Diarsipkan dari daftar utang/piutang');
             } else {
               deleteDebt(actionTarget.debt.id);
             }

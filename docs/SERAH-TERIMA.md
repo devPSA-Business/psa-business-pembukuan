@@ -483,5 +483,5 @@ Kondisi saat mulai: PR #24 terbuka; `main` `743d118` (PR #25) belum ada di `prev
   atau menu geser.
 - Diuji otomatis: lint, tes, build; peramban 360 px dan 1280 px dengan data contoh.
 - Belum diuji: HP asli, PIN aktif, mode pasang (PWA).
-- Konflik istilah masih terbuka: layar memakai "Hutang & Piutang", `AGENTS.md`/`DESIGN.md` meminta
-  "Tagihan"/"Utang". Menunggu keputusan pemilik.
+- Istilah diputuskan (pemilik menyerahkan keputusan ke AI, 1 Januari 2027): menu **Tagihan**, ejaan
+  **utang**. Hanya teks layar; nama kategori dan nilai tersimpan tetap.
