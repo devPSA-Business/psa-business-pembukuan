@@ -34,7 +34,7 @@ Dokumen pendamping:
 6. Perubahan struktur data wajib menaikkan skema, punya migrasi, dan tes.
 7. Saldo akun boleh menjadi minus sesuai kondisi nyata; alur yang berpotensi membuatnya minus harus memberi peringatan yang jelas, bukan diam-diam mengubah atau menolak pencatatan.
 8. Kunci penyimpanan lewat `storageKey()`; teks CSV lewat `csvText()`.
-9. Klasifikasi retail, jasa, retur, dan belanja stok memakai metadata kategori di `src/domain/accounting/classify.ts`. Penyesuaian Kas masih memakai penanda teks sistem pada skema 6; migrasi A2 skema 7 belum dilakukan.
+10. Klasifikasi retail, jasa, retur, dan belanja stok memakai metadata kategori di `src/domain/accounting/classify.ts`. Penyesuaian Kas masih memakai penanda teks sistem pada skema 6; migrasi A2 skema 7 belum dilakukan.
 9. Klasifikasi laporan tidak boleh bergantung pada teks isian pengguna. (A2 sebagian: Penyesuaian Kas masih dikenali lewat nomor nota ditambah teks sistem.)
 
 ## 4. Aturan kejadian
