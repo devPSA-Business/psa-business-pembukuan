@@ -210,7 +210,7 @@ export function AccountsSection({ addTrigger, onReconcile }: AccountsSectionProp
         title="Ubah saldo awal kas / rekening?"
         description={
           editAcc
-            ? `Saldo awal akan berubah dari ${formatRp(editAcc.openingBalance)} menjadi ${formatRp(parseNumericInput(openBal))}. Perubahan ini ikut menggeser saldo saat ini dan dapat membuat riwayat cocok saldo sebelumnya tampak berbeda. Lanjutkan hanya jika angka saldo awal memang perlu dikoreksi.`
+            ? `Saldo awal kas/rekening akan berubah dari ${formatRp(editAcc.openingBalance)} menjadi ${formatRp(parseNumericInput(openBal))}. Perubahan ini ikut menggeser saldo saat ini dan dapat membuat riwayat pencocokan kas sebelumnya tampak berbeda. Lanjutkan hanya jika angka saldo awal memang perlu dikoreksi.`
             : ''
         }
         confirmLabel="Ya, Ubah Saldo Awal"
