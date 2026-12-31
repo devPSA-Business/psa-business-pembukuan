@@ -20,6 +20,7 @@ import {
 import { defaultAccountFor } from '../../utils/defaultAccount';
 import { suggestAmount } from '../../utils/suggestAmount';
 import { validateTransactionInput } from '../../domain/bookkeeping/validators';
+import { negativeBalanceWarning } from '../../domain/bookkeeping/negativeBalance';
 import { EntryDraft, readEntryDraft, writeEntryDraft } from '../../utils/entryDraft';
 import { getContactSuggestions } from '../../utils/contacts';
 
@@ -438,11 +439,10 @@ export function useTransactionEntryForm({
       : currentAccountBalance;
 
   const isOutflow = kind === 'keluar' || kind === 'prive' || kind === 'transfer';
-  const willGoNegative = isOutflow && amount > 0 && amount > effectiveBalance;
+  const willGoNegative = !editTx && isOutflow && amount > 0 && amount > effectiveBalance;
   const monthLocked = isMonthClosed(monthKeyOf(date));
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const buildPayload = () => {
     const parsedQty = Number(quantityInput);
     const shouldAttachStock = Boolean(canLinkStock && linkedInventoryItem);
     const keepingLegacyOrphan = Boolean(
@@ -451,7 +451,7 @@ export function useTransactionEntryForm({
         inventoryItemId === editTx.inventoryItemId &&
         !linkedInventoryItem
     );
-    const payload = {
+    return {
       date,
       kind,
       category: activeCategoryObj.name,
@@ -483,6 +483,17 @@ export function useTransactionEntryForm({
           : undefined,
       isReturn: Boolean(activeCategoryObj.isReturn) || undefined,
     };
+  };
+
+  // Koreksi bisa membuat akun minus dari banyak arah (uang masuk dikecilkan, akun atau
+  // jenis diganti), jadi hasilnya dicoba dulu pada buku tanpa menyimpan.
+  const correctionWarning = editTx
+    ? negativeBalanceWarning(state, { type: 'transaction/update', id: editTx.id, patch: buildPayload() })
+    : null;
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const payload = buildPayload();
 
     const openDetailsIfNeeded = (msg: string) => {
       if (/stok|unit|modal satuan/i.test(msg)) setEntryMode('lengkap');
@@ -598,6 +609,7 @@ export function useTransactionEntryForm({
     clearPresetNotice: () => setPresetNotice(''),
     effectiveBalance,
     willGoNegative,
+    correctionWarning,
     monthLocked,
     isDebtLinked: Boolean(editTx?.debtId),
     handleKindChange,

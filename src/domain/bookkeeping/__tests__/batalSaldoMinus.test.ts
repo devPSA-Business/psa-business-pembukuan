@@ -42,4 +42,12 @@ describe('peringatan saldo minus saat membatalkan', () => {
     book = run(book, { type: 'transaction/add', input: { date, kind: 'keluar', amount: 600_000, accountId: 'acc_bank', category: 'Lain-lain' } });
     expect(negativeBalanceWarning(book, { type: 'gold/voidSale', id: book.goldSales[0].id })).toContain('600.000');
   });
+
+  it('memperingatkan koreksi uang masuk yang dikecilkan atau dipindah akun', () => {
+    const kecil: BookkeepingAction = { type: 'transaction/update', id: incomeId, patch: { amount: 10_000 } };
+    expect(negativeBalanceWarning(spent, kecil)).toContain('70.000');
+    const pindah: BookkeepingAction = { type: 'transaction/update', id: incomeId, patch: { accountId: 'acc_bank' } };
+    expect(negativeBalanceWarning(spent, pindah)).toContain('80.000');
+    expect(spent.transactions.find((t) => t.id === incomeId)!.amount).toBe(100_000);
+  });
 });

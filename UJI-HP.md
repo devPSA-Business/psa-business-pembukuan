@@ -127,6 +127,13 @@ Sebelum membuka versi ini di data asli: cadangkan kedua HP ke luar HP.
 | Koreksi catatan lama di atas Rp50 juta, ubah Catatan saja (bila ada) | Tersimpan |
 | Ubah nominal catatan itu ke angka lain yang masih di atas Rp50 juta | Ditolak dengan pesan |
 
+## Peringatan saldo minus saat koreksi
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Buku Kosong (saldo awal 0). Catat uang masuk Tunai 100.000, lalu uang keluar Tunai 80.000. Riwayat > **Koreksi** uang masuk, ubah nominal ke 10.000 | Muncul "Saldo akan minus: … −Rp 70.000"; tetap bisa disimpan |
+| Kembalikan nominal ke 100.000 | Peringatan hilang |
+
 ## Perbaikan audit (retur, reset, pembayaran tagihan, status stok)
 
 Jalankan di pratinjau. Buku pratinjau akan diganti.

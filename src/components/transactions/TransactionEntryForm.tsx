@@ -640,6 +640,11 @@ export function TransactionEntryForm({
             {form.error}
           </p>
         )}
+        {form.correctionWarning && !form.error && !form.monthLocked && (
+          <p className="mb-2 rounded-lg border border-warning-line bg-warning-soft px-3 py-2 text-xs font-medium leading-relaxed text-warning-ink">
+            {form.correctionWarning} Tetap bisa disimpan bila sesuai kas sebenarnya.
+          </p>
+        )}
         <p className={`mb-2 line-clamp-2 text-xs text-ink-muted ${form.error ? 'hidden' : ''}`}>
           Tersimpan di:{' '}
           <strong className="font-semibold text-ink">

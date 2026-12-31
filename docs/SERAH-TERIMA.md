@@ -453,3 +453,11 @@ Kondisi saat mulai: `main` `e1fde71` (PR #23 sudah digabung), `preview` diselara
 - Berkas: `domain/bookkeeping/negativeBalance.ts`, tes `batalSaldoMinus.test.ts`.
 - Belum diperiksa: **Koreksi** transaksi yang membuat saldo minus. Belum diuji di HP asli.
 - Tetap tertunda: verifikasi HP, pemisahan alamat pratinjau, skema 7.
+
+### 13.1 Peringatan saldo minus saat koreksi (31 Desember 2026)
+
+- Cacat: form Koreksi hanya membandingkan nominal keluar dengan saldo. Uang masuk yang dikecilkan atau dipindah akun bisa membuat saldo minus tanpa peringatan (direproduksi di peramban 360 px).
+- Perbaikan: form Koreksi memakai `negativeBalanceWarning`. Hanya peringatan; tanpa perubahan rumus atau skema. Input baru tidak berubah.
+- Tes domain ditambahkan setelah mesin peringatan ada, sehingga tidak "gagal dulu"; bukti cacat ada pada reproduksi layar.
+- Belum diuji di HP asli.
+
