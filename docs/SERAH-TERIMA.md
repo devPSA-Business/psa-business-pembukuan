@@ -356,3 +356,21 @@ Ini diverifikasi melalui pembacaan kode; pengujian fisik HP untuk seluruh alur t
 - Tidak ada perubahan pada `main`.
 - Pekerjaan audit berikutnya: audit akses alur Cadangan & Gabung, pelokalan pesan konflik merge, label pembatalan transaksi, lalu refaktor klasifikasi/rumus secara terpisah dengan tes regresi.
 - Pemisahan origin preview dari produksi tetap menjadi prasyarat sebelum migrasi skema 7.
+
+
+### 10.4 Perbaikan audit skema 6 berikutnya
+
+Perubahan berikut ditambahkan setelah PR #21 dibuka; seluruhnya tetap pada skema 6 dan branch `preview`.
+
+| Commit | Perubahan | Bukti |
+|---|---|---|
+| `c8c4b03` + `7b2c536` | Tes dan validasi tanggal pembelian peralatan agar tanggal masa depan ditolak, termasuk jalur "Sudah dimiliki". | CI akhir lulus. |
+| `3941950` + `3c01062` + `a48911f` | Saran kontak mencakup pihak pada tagihan dan penjual emas; dependensi pembaruan form ikut diperbarui. | Tes kontak dan CI akhir lulus. |
+| `9131a9d` + `2fe7915` + `e38178a` | CSV pembelian emas mengisi kolom Pelanggan/Pemasok dengan nama penjual; tes memastikan sel teks CSV tetap dikutip. | CI akhir lulus. |
+| `af3f961` + `28650f7` + `dc33c5e` + `4a26e9d` | Peringatan non-pemblokir saat DP awal utang atau pembelian peralatan baru berpotensi membuat saldo akun minus. | CI akhir lulus; uji layar HP 360 px masih perlu dilakukan pemilik. |
+
+**Catatan pemeriksaan:** audit menyebut peringatan tambahan pada penyesuaian kurang di Cocokkan Kas. Setelah menelusuri validasi dan reducer, `actualBalance` diwajibkan tidak negatif dan penyesuaian menyamakan saldo akun dengan nilai aktual yang dimasukkan. Karena itu, alur tersebut tidak dapat menghasilkan saldo minus melalui form ini; peringatan tambahan tidak ditambahkan agar tidak memberi alarm yang keliru.
+
+**CI:** run [Periksa #167](https://github.com/devPSA-Business/psa-business-pembukuan/actions/runs/52935543516) pada commit `e38178a` lulus: `npm ci`, `npm run lint`, `npm test`, dan `npm run build`.
+
+**Belum diverifikasi:** tampilan 360 px pada HP asli, hasil penggunaan kedua pemilik, dan pemisahan origin preview/produksi. Tidak ada perubahan pada `main` dan tidak ada migrasi skema.
