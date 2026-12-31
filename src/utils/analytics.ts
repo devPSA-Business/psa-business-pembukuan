@@ -195,7 +195,7 @@ export function getMonthlySummary(state: BookkeepingState, monthKey: string): Mo
     } else if (tx.kind === 'keluar') {
       expenseTotal += tx.amount;
       expenseMap.set(tx.category, (expenseMap.get(tx.category) || 0) + tx.amount);
-      if (isReturnTx(tx)) {
+      if (isReturnTransaction(tx)) {
         returnTotal += tx.amount;
         if (tx.inventoryItemId && tx.quantity && tx.unitCost !== undefined) {
           returnedCogs += tx.unitCost * tx.quantity;
