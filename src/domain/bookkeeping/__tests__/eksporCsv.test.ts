@@ -17,7 +17,7 @@ describe('A8: CSV sama dengan angka layar', () => {
       tx({ amount: 100000, inventoryItemId: 'i', quantity: 1, unitCost: 60000 }),
       tx({ amount: 100000, debtId: 'd' }),
       tx({ kind: 'keluar', category: 'Retur & Refund Pelanggan', amount: 100000, inventoryItemId: 'i', quantity: 1, unitCost: 60000, isReturn: true }),
-      tx({ reference: 'REKONSILIASI', amount: 7000 }),
+      tx({ reference: 'REKONSILIASI', counterparty: 'Penyesuaian Cek Saldo', amount: 7000 }),
       tx({ kind: 'modal', amount: 9000 }),
     ],
   };

@@ -138,8 +138,12 @@ export interface MonthlySummary {
 }
 
 /** Koreksi dari Cek Saldo: mengubah saldo, tetapi bukan pendapatan atau biaya usaha. */
-export function isCashAdjustment(tx: { reference?: string }): boolean {
-  return tx.reference === 'REKONSILIASI';
+export function isCashAdjustment(tx: { reference?: string; counterparty?: string; note?: string }): boolean {
+  // Nomor nota bisa diketik pengguna, jadi harus disertai salah satu teks yang diisi sistem.
+  return (
+    tx.reference === 'REKONSILIASI' &&
+    (tx.counterparty === 'Penyesuaian Cek Saldo' || !!tx.note?.startsWith('Koreksi saldo nyata:'))
+  );
 }
 
 export const isReturnTx = (tx: Pick<Transaction, 'kind' | 'isReturn' | 'category'>) =>
