@@ -187,7 +187,7 @@ describe('analytics core calculations', () => {
     expect(summary.stockPurchaseExpense).toBe(1_500_000);
     expect(summary.operatingExpense).toBe(300_000);
     expect(summary.expenseTotal).toBe(1_800_000);
-    expect(summary.netProfit).toBe(200_000);
+    expect(summary.cashSurplus).toBe(200_000);
     expect(summary.operatingCashSurplus).toBe(1_700_000);
     expect(summary.capitalAdded).toBe(1_000_000);
     expect(summary.privateDrawings).toBe(400_000);
