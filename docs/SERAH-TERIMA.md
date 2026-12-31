@@ -388,4 +388,4 @@ Perapian berikut juga diterapkan tanpa mengubah skema data atau hasil angka pemb
 
 **Batas yang sengaja dipertahankan:** `isCashAdjustment()` masih memakai penanda sistem pada skema 6. Field `source: 'cek_saldo'` tetap menunggu migrasi A2 skema 7 setelah prasyarat Tahap 0 selesai. Tidak ada perubahan rumus akuntansi, aturan stok, atau skema data.
 
-**CI kode:** run [Periksa #204](https://github.com/devPSA-Business/psa-business-pembukuan/actions/runs/52936388123) pada commit `813bb85` lulus: `npm ci`, `npm run lint`, `npm test`, dan `npm run build`. Perubahan dokumentasi sesudah commit tersebut masih menunggu CI terbaru.
+**CI final:** run [Periksa #213](https://github.com/devPSA-Business/psa-business-pembukuan/actions/runs/52936533620) pada commit `483c30c` lulus: `npm ci`, `npm run lint`, `npm test`, dan `npm run build`, termasuk seluruh perubahan dokumentasi yang ada pada commit tersebut.
