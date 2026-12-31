@@ -1,6 +1,5 @@
 import { BookkeepingState } from '../../types/bookkeeping';
 import { storageKey } from '../../utils/namespace';
-import { createSampleState } from '../../data/seedData';
 import { createBackupEnvelope, parseAndMigrateBookkeepingData } from './migrations';
 import * as book from './bookStore';
 
@@ -18,12 +17,12 @@ export interface LoadStorageResult {
   recovery?: { raw: string | null; reason: string };
 }
 
-export function loadStateFromStorage(): LoadStorageResult {
+export function loadStateFromStorage(sampleState: BookkeepingState): LoadStorageResult {
   let raw: string | null = null;
   try {
     raw = book.getItem(STORAGE_KEY);
     if (!raw) {
-      return { state: createSampleState(), isFirstRun: true };
+      return { state: sampleState, isFirstRun: true };
     }
     const parsedJson = JSON.parse(raw) as unknown;
     const migrated = parseAndMigrateBookkeepingData(parsedJson);
@@ -35,7 +34,7 @@ export function loadStateFromStorage(): LoadStorageResult {
         // Best-effort snapshot only
       }
       return {
-        state: createSampleState(),
+        state: sampleState,
         isFirstRun: false,
         recovery: { raw, reason: migrated.error },
       };
@@ -61,7 +60,7 @@ export function loadStateFromStorage(): LoadStorageResult {
       }
     }
     return {
-      state: createSampleState(),
+      state: sampleState,
       isFirstRun: false,
       recovery: {
         raw,
