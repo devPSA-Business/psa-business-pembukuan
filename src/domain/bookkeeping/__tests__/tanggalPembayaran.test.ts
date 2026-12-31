@@ -53,3 +53,31 @@ describe('A5: tanggal pembayaran tagihan', () => {
     run(old, { type: 'transaction/update', id: old.transactions[0].id, patch: { note: 'diperbaiki' } });
   });
 });
+
+describe('piutang berbarang bertanggal mundur', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-20T05:00:00Z'));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const stocked = () =>
+    run(createEmptyState(), {
+      type: 'inventory/add',
+      item: { name: 'Cincin', group: 'barang_dagangan', stock: 5, unit: 'pcs', minStock: 0, costPrice: 1000, lastMovedDate: '2026-12-15' },
+    });
+  const sellOnCredit = (s: BookkeepingState, createdDate: string) =>
+    run(s, {
+      type: 'debt/add',
+      input: { direction: 'piutang', counterparty: 'Sari', title: 'Bon', totalAmount: 5000, createdDate, dueDate: '2026-12-31', inventoryItemId: s.inventory[0].id, quantity: 1 },
+    });
+
+  it('tidak memundurkan tanggal gerak barang', () => {
+    const after = sellOnCredit(stocked(), '2026-10-01');
+    expect(after.inventory[0]).toMatchObject({ stock: 4, lastMovedDate: '2026-12-15' });
+  });
+
+  it('tanggal yang lebih baru tetap memajukan tanggal gerak', () => {
+    expect(sellOnCredit(stocked(), '2026-12-18').inventory[0].lastMovedDate).toBe('2026-12-18');
+  });
+});

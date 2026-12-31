@@ -619,7 +619,16 @@ export function applyBookkeepingAction(
         const stock = applyStockChanges(
           state.inventory,
           state.stockMovements,
-          [{ itemId: soldItem.id, delta: -input.quantity!, reason: 'sale', txId: debtId }],
+          [
+            {
+              itemId: soldItem.id,
+              delta: -input.quantity!,
+              reason: 'sale',
+              txId: debtId,
+              // Tagihan bertanggal mundur tidak boleh memundurkan tanggal gerak barang.
+              skipLastMovedUpdate: input.createdDate < soldItem.lastMovedDate,
+            },
+          ],
           input.createdDate,
           nowIso,
           deviceId
