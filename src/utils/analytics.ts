@@ -159,6 +159,8 @@ export function getMonthlySummary(state: BookkeepingState, monthKey: string): Mo
   let privateDrawings = 0;
   let transfersTotal = 0;
   let txCount = 0;
+  let returnedCogs = 0;
+  let returnedSales = 0;
 
   const expenseMap = new Map<string, number>();
   const incomeMap = new Map<string, number>();
@@ -201,8 +203,8 @@ export function getMonthlySummary(state: BookkeepingState, monthKey: string): Mo
       if (tx.isReturn || tx.category === 'Retur & Refund Pelanggan') {
         returnTotal += tx.amount;
         if (tx.inventoryItemId && tx.quantity && tx.unitCost !== undefined) {
-          cogsTotal = Math.max(0, cogsTotal - tx.unitCost * tx.quantity);
-          linkedSalesIncome = Math.max(0, linkedSalesIncome - tx.amount);
+          returnedCogs += tx.unitCost * tx.quantity;
+          returnedSales += tx.amount;
         }
       } else if (
         tx.category === 'Belanja Stok Barang' ||
@@ -223,6 +225,10 @@ export function getMonthlySummary(state: BookkeepingState, monthKey: string): Mo
       transfersTotal += tx.amount;
     }
   }
+
+  // Dikurangkan setelah semua transaksi dijumlahkan, agar tidak bergantung urutan catatan.
+  cogsTotal = Math.max(0, cogsTotal - returnedCogs);
+  linkedSalesIncome = Math.max(0, linkedSalesIncome - returnedSales);
 
   const topExpenses = Array.from(expenseMap.entries())
     .map(([category, amount]) => ({
