@@ -478,10 +478,25 @@ export function TransactionEntryForm({
                 </p>
               )}
               {stockShortfall && (
-                <p className="mt-2 rounded-md border border-negative-line bg-[#FEF2F2] px-2.5 py-2 text-xs font-medium text-[#991B1B]">
-                  Stok tidak cukup: tersisa {form.linkedInventoryItem!.stock}{' '}
-                  {form.linkedInventoryItem!.unit}, diminta {quantityValue} {form.linkedInventoryItem!.unit}.
-                </p>
+                <div
+                  className="mt-2 rounded-md border border-negative-line bg-[#FEF2F2] px-2.5 py-2 text-xs font-medium text-[#991B1B]"
+                  role="alert"
+                >
+                  <p>
+                    Stok tidak cukup: tersisa {form.linkedInventoryItem!.stock}{' '}
+                    {form.linkedInventoryItem!.unit}, diminta {quantityValue} {form.linkedInventoryItem!.unit}.
+                    Transaksi tidak dapat disimpan sebelum jumlah stok mencukupi.
+                  </p>
+                  {onOpenStock && (
+                    <button
+                      type="button"
+                      onClick={onOpenStock}
+                      className="btn-inline mt-1.5 font-semibold underline underline-offset-2"
+                    >
+                      Periksa stok barang
+                    </button>
+                  )}
+                </div>
               )}
               {form.linkedInventoryItem && (
                 <p className="mt-2 text-xs text-ink-muted">
