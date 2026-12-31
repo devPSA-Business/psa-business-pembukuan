@@ -112,6 +112,15 @@ function normalizeText(value: string | undefined): string {
   return (value || '').trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
+/** Teks pembanding yang tidak terpengaruh urutan field. */
+function canonical(value: unknown): string {
+  return JSON.stringify(value, (_key, v: unknown) =>
+    v && typeof v === 'object' && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b)))
+      : v
+  );
+}
+
 function byIdAsc<T extends { id: string }>(items: T[]): T[] {
   return [...items].sort((a, b) => a.id.localeCompare(b.id));
 }
@@ -133,7 +142,7 @@ function pickLww<T extends { id: string; updatedAt?: string; createdAt?: string;
   }
 
   // Tie-breaker deterministik: utamakan lokal; laporkan bila isi berbeda.
-  const same = JSON.stringify(local) === JSON.stringify(incoming);
+  const same = canonical(local) === canonical(incoming);
   if (!same) {
     warnings.push({
       code: 'tie_conflict',
