@@ -131,3 +131,12 @@ Jalankan di pratinjau. Buku pratinjau akan diganti.
 | Mulai Buku Kosong, lalu Muat Data Contoh, lalu **Kembalikan data sebelumnya** | Yang kembali tetap data lama sebelum dikosongkan |
 | Riwayat > **Koreksi** pembayaran tagihan, ganti kategori, Simpan | Ditolak dengan pesan |
 | Stok: edit harga jual barang berstatus "Lambat" | Status "Lambat" tetap ada |
+
+## Kontak, CSV, pengingat, dan offline
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Menu > Pelanggan & Pemasok, pada pelanggan yang pernah diretur | "Masuk" sudah dikurangi retur; piutang dan utang tertulis terpisah |
+| Riwayat > **CSV**, buka di aplikasi spreadsheet | Ada kolom **Kelompok**; HPP pada retur bernilai minus |
+| Bulan lalu hanya berisi Beli Emas dan belum dikunci | Beranda mengingatkan "Laporan bulan lalu belum dikunci" |
+| Buka pratinjau tanpa internet | Tidak berlaku: pratinjau tidak bekerja offline. Uji di versi asli setelah rilis |

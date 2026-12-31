@@ -58,6 +58,10 @@ Invarian lengkap ada di `ATURAN-BISNIS.md` bagian 3. Yang paling sering terlewat
 | A6 | Jenis dan kategori pembayaran tagihan terkunci | `e80ccce` | Tes reducer. Pesan di layar belum diuji; pilihan kategori masih tampil, ditolak saat simpan |
 | A3 | Reset dan Data Contoh bisa diurungkan | `a3ad903` | Tes + uji browser 360 px (reset → contoh → urungkan) |
 | A10 | Edit barang tidak menyetel ulang tanggal gerak | `bb94002` | Baca kode, lint, build. **Belum diuji** |
+| A11 | Pengingat tutup bulan menghitung emas; pengingat diperbarui saat tanggal berganti | `6d25551` | Tes `pengingatTutupBulan.test.ts`. Ganti tanggal **belum diuji** |
+| A9 | Kontak: masuk/keluar dan piutang/utang terpisah, refund mengurangi | `ed610a9` | Tes `kontak.test.ts`, uji browser 360 px |
+| A8 | CSV: kolom Kelompok; HPP Total bertanda dan menghitung piutang berbarang | `1555b60` | Tes `eksporCsv.test.ts`, unduh di browser |
+| Offline | Versi cache mengikuti isi berkas; `cache: 'reload'`; `ignoreVary` | `48967da`, `e5544e8` | Uji browser offline (`vite preview`, server statis). **Belum diuji** di GitHub Pages/HP |
 
 Belum diuji di HP asli: semua item di atas. Langkahnya ada di `UJI-HP.md`, bagian "Perbaikan audit".
 
@@ -72,7 +76,7 @@ Semua temuan di bawah masih ada di kode per 31 Des 2026.
 **Tahap 1 (tanpa ubah struktur data)**
 
 - **A5 — pembayaran bertanggal sebelum tagihan.** Jangan hanya menambah validasi: `DebtFormModal.tsx` selalu mengisi `createdDate` = hari ini, sehingga pencatatan susulan akan terblokir. Urutan: (1) minta persetujuan pemilik; (2) tambah isian "Tanggal tagihan" (bawaan hari ini; `validateDebtInput` sudah memeriksa rentang dan kunci bulan); (3) di `validateDebtPayment` tolak `date < debt.createdDate`. DP awal sudah memakai `createdDate`. Data lama tetap harus terbaca (jangan pasang aturan di `migrations.ts`). Periksa juga koreksi tanggal transaksi pembayaran (`transaction/update`). Lulus: tes tolak dan terima; pesan menyebut langkah perbaikan.
-- **A1 sisa — K3.** Bila disetujui "bulan retur": hapus `Math.max(0, …)` untuk `returnedCogs`/`returnedSales` di `getMonthlySummary`, periksa tampilan angka minus di `ReportsView.tsx` (termasuk persentase margin), tambah tes retur bulan berikutnya = -100rb/-60rb.
+- **A1 sisa — K3.** Bila disetujui "bulan retur": hapus `Math.max(0, …)` untuk `returnedCogs`/`returnedSales` di `getMonthlySummary`, periksa tampilan angka minus di `ReportsView.tsx` (termasuk persentase margin), tambah tes retur bulan berikutnya = -100rb/-60rb. Selama batas 0 ada, jumlah HPP di CSV bisa berbeda dari layar bila retur melebihi penjualan bulan itu.
 
 **Tahap 2 (satu migrasi, skema 6 → 7)**
 
@@ -84,16 +88,13 @@ Semua temuan di bawah masih ada di kode per 31 Des 2026.
 **Tahap 3**
 
 - **A7** — `inventory/add`, `update`, `adjustStock`, `delete` di `reducer.ts` tidak memeriksa kunci bulan. Ikuti K6.
-- **A8** — `exportTransactionsCSV`: tambah kolom "Kelompok" (usaha, emas, penyesuaian, modal/prive/transfer) dan modal bertanda (retur negatif). Lulus: jumlah per kelompok = angka layar; teks lewat `csvText()`.
-- **A9** — `ContactsSection.tsx`: `txTotal` menjumlahkan masuk dan keluar; `debtRemaining` mencampur piutang dan utang. Pisahkan; refund mengurangi.
-- **A11** — `buildBusinessReminders`: pengingat tutup bulan hanya melihat `transactions`, sertakan emas. `derived` di `BookkeepingContext.tsx` hanya dihitung ulang saat data berubah; hitung ulang saat tanggal berganti.
 - **Pratinjau** — pindahkan ke asal web berbeda (tetap gratis). Sekarang hanya dipisah awalan kunci di `namespace.ts`, jadi kode pratinjau harus diperlakukan hati-hati. **Jangan** ubah alamat versi asli: data di HP tidak ikut pindah.
 
 **Operasional (bisa kapan saja)**
 
 - Peringatan bila cadangan lewat 3 hari; anjurkan bagikan cadangan tiap tutup toko.
 - Panduan: kunci layar HP wajib; PIN aplikasi bukan enkripsi.
-- Offline setelah rilis (perlu verifikasi): service worker di `vite.config.ts` memberi versi cache dari nama berkas saja. Usulan: hash isi berkas dan ambil dengan `cache: 'reload'`. Uji: rilis, buka daring, matikan jaringan, buka lagi.
+- Offline setelah rilis: uji di HP (rilis, buka daring, matikan jaringan, buka lagi).
 - Cek "Periksa" sebagai syarat wajib PR di pengaturan GitHub (perlindungan `main` sudah aktif; syaratnya belum diverifikasi).
 
 **Tahap 4 (perilaku tidak boleh berubah)**
