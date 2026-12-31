@@ -164,7 +164,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
   const { notify, clearErrors } = useToast();
   const initialRef = useRef<ReturnType<typeof loadStateFromStorage> | null>(null);
   if (initialRef.current === null) {
-    initialRef.current = loadStateFromStorage();
+    initialRef.current = loadStateFromStorage(createSampleState());
   }
 
   const [state, setState] = useState<BookkeepingState>(initialRef.current.state);
