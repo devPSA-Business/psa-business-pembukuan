@@ -13,6 +13,8 @@ Diperbarui: 31 Desember 2026, setelah penambahan paket dokumentasi fondasi. Untu
 
 Label keyakinan: **[Tinggi]** diverifikasi lewat tes atau dijalankan; **[Sedang]** dibaca dari kode atau diuji sebagian; **[Rendah]** perlu verifikasi.
 
+> **Kondisi terbaru ada di bagian 11.** Tabel di atas dan bagian 3 ditulis sebelum PR #21 dan #22 digabung.
+
 ## 0. Mulai di sini
 
 1. Baca `AGENTS.md` → `docs/README.md` → dokumen domain/akuntansi/arsitektur/data yang relevan → dokumen ini. Baca `DESIGN.md` bila menyentuh layar, `UJI-HP.md` sebelum menyatakan selesai.
@@ -416,3 +418,12 @@ Commit:
 **CI final:** run [Periksa #222](https://github.com/devPSA-Business/psa-business-pembukuan/actions/runs/52938141780) lulus: `npm ci`, `npm run lint`, seluruh 214 tes pada 37 berkas, dan `npm run build`.
 
 **Belum dilakukan:** pengujian alur pada HP fisik oleh pemilik, termasuk penggabungan dua perangkat. Isolasi origin pratinjau juga belum tersedia; gunakan hanya data percobaan dan jangan pulihkan cadangan produksi di `/preview/`. Migrasi skema 7 tetap ditahan.
+
+
+## 11. Lanjutan 31 Desember 2026: cocok kas di dua HP
+
+Kondisi saat mulai: `main` `1a4c782` dan `preview` `51edcb7` berisi sama; tidak ada PR terbuka; pemilik sebelumnya menyatakan kedua HP sudah diperbarui dan dicadangkan (10).
+
+- **Cacat:** dua HP yang sama-sama Cocokkan Kas pada satu akun lalu digabung menghitung koreksi dua kali (contoh tes: fisik 90.000, saldo jadi 80.000). Kini muncul peringatan `double_adjustment`. Angka dan aturan gabung **tidak** diubah; pemilik memutuskan penyesuaian mana yang dibatalkan.
+- Skema tetap 6. Belum diuji di HP asli.
+- Pemisahan alamat pratinjau: ada jalan tanpa biaya, lihat `PRATINJAU-TERPISAH.md` (belum dijalankan). Skema 7 tetap ditahan sampai itu selesai dan diverifikasi.

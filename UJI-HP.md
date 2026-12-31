@@ -37,6 +37,12 @@ Selama A, catat juga bila ada tombol tertutup keyboard atau navigasi bawah, atau
 | 17 | HP B: uang masuk 5.000, bagikan ke HP A. HP A gabungkan **dua kali** | HP A 1.305.000, tidak berlipat |
 | 18 | HP A: **Arsipkan** piutang tadi. HP B (belum terima file baru): catat pembayaran 10.000 di piutang itu, bagikan. HP A gabungkan | HP A 1.315.000; piutang tetap di Arsip; muncul peringatan |
 
+## Cocokkan Kas di dua HP
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Mulai dari buku yang sama. HP A dan HP B masing-masing **Cocokkan Kas** akun Tunai dengan selisih, lalu gabungkan | Muncul peringatan penyesuaian kas mungkin terhitung dua kali |
+
 ## Aturan pakai dua HP
 
 - Setiap tutup toko, **Bagikan Cadangan** ke luar HP (atau ke HP satunya).
