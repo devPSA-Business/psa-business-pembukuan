@@ -9,7 +9,7 @@ import {
 } from '../../types/bookkeeping';
 import { getDebtPaidAmount, isActiveRecord, isDebtActive, isMonthClosedEntry, monthKeyOf } from '../../utils/format';
 import { isValidCalendarDate } from './migrations';
-import { toDateInputValue } from '../../utils/format';
+import { formatDateID, toDateInputValue } from '../../utils/format';
 import { MAX_TRANSACTION_AMOUNT } from './constants';
 
 export type ValidationResult = { ok: true } | { ok: false; error: string };
@@ -28,6 +28,11 @@ export function entryDateRangeError(date: string): string | null {
 export function isMonthLocked(state: BookkeepingState, dateStr: string): boolean {
   const mk = monthKeyOf(dateStr);
   return state.closedMonths.some((m) => m.monthKey === mk && isMonthClosedEntry(m));
+}
+
+export function paymentBeforeDebtError(date: string, debt: Pick<DebtItem, 'createdDate'>): string | null {
+  if (date >= debt.createdDate) return null;
+  return `Tanggal pembayaran tidak boleh sebelum tagihan dibuat (${formatDateID(debt.createdDate)}). Pakai tanggal itu atau sesudahnya. Bila tagihannya memang lebih lama dan belum pernah dibayar, hapus lalu catat ulang dengan Tanggal Tagihan yang benar.`;
 }
 
 export function validateTransactionInput(
@@ -115,6 +120,9 @@ export function validateTransactionInput(
       }
       const debt = state.debts.find((d) => d.id === existing.debtId);
       if (debt) {
+        // Hanya saat tanggal diubah, agar catatan lama yang terlanjur lebih awal tetap bisa dikoreksi.
+        const early = input.date !== existing.date ? paymentBeforeDebtError(input.date, debt) : null;
+        if (early) return { ok: false, error: early };
         const otherPaid = debt.payments.reduce(
           (sum, p) => (p.voided || p.transactionId === existing.id ? sum : sum + p.amount),
           0
@@ -263,6 +271,8 @@ export function validateDebtPayment(
   }
   const payRange = entryDateRangeError(input.date);
   if (payRange) return { ok: false, error: payRange };
+  const early = paymentBeforeDebtError(input.date, debt);
+  if (early) return { ok: false, error: early };
   if (isMonthLocked(state, input.date)) {
     return {
       ok: false,

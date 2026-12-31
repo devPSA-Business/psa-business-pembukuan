@@ -31,6 +31,7 @@ export function DebtFormModal({
   const [totalInput, setTotalInput] = useState('');
   const [dpInput, setDpInput] = useState('');
   const [dpAccountId, setDpAccountId] = useState(accounts[0]?.id || '');
+  const [createdDate, setCreatedDate] = useState(toDateInputValue());
   const [dueDate, setDueDate] = useState(addDays(7));
   const [reference, setReference] = useState('');
   const [note, setNote] = useState('');
@@ -50,6 +51,7 @@ export function DebtFormModal({
     setTotalInput('');
     setDpInput('');
     setDpAccountId(accounts[0]?.id || '');
+    setCreatedDate(toDateInputValue());
     setDueDate(addDays(7));
     setReference('');
     setNote('');
@@ -97,7 +99,7 @@ export function DebtFormModal({
       counterparty,
       title,
       totalAmount: total,
-      createdDate: toDateInputValue(),
+      createdDate,
       dueDate,
       reference,
       note,
@@ -252,6 +254,21 @@ export function DebtFormModal({
                   setError('');
                 }}
                 className="num-tabular mt-1.5 w-full rounded-lg border border-[#D3D0C5] px-3 py-2 text-sm font-semibold"
+              />
+            </div>
+            <div>
+              <label htmlFor="debt-created" className="block text-sm font-medium text-ink">Tanggal Tagihan</label>
+              <input
+                id="debt-created"
+                type="date"
+                required
+                max={toDateInputValue()}
+                value={createdDate}
+                onChange={(e) => {
+                  setCreatedDate(e.target.value);
+                  setError('');
+                }}
+                className="mt-1.5 w-full rounded-lg border border-line-strong px-3 py-2 text-sm"
               />
             </div>
             <div>
