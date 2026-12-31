@@ -12,7 +12,7 @@ describe('A8: CSV sama dengan angka layar', () => {
   const state: BookkeepingState = {
     ...createEmptyState(),
     debts: [{ id: 'd', direction: 'piutang', counterparty: 'Ani', title: 'x', totalAmount: 200000, dueDate: '2026-12-31', createdDate: '2026-12-01', payments: [], inventoryItemId: 'i', quantity: 2, unitCost: 60000 }],
-    goldItems: [{ id: 'g', date: '2026-12-01', description: 'emas', cost: 500000, accountId: 'a', createdAt: '' }],
+    goldItems: [{ id: 'g', date: '2026-12-01', description: 'emas', cost: 500000, accountId: 'a', sellerName: 'Rina', createdAt: '' }],
     transactions: [
       tx({ amount: 100000, inventoryItemId: 'i', quantity: 1, unitCost: 60000 }),
       tx({ amount: 100000, debtId: 'd' }),
@@ -35,5 +35,6 @@ describe('A8: CSV sama dengan angka layar', () => {
     expect(sum((r) => r.Kelompok === 'modal')).toBe(m.capitalAdded);
     expect(sum((r) => r.Kelompok === 'usaha', 'HPP Total')).toBe(m.cogsTotal);
     expect(sum((r) => r.Kelompok === 'emas')).toBe(500000);
+    expect(rows.find((r) => r.Kelompok === 'emas')?.['Pelanggan/Pemasok']).toBe('Rina');
   });
 });
