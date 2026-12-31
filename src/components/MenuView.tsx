@@ -50,24 +50,27 @@ export function MenuView({ onNavigate, onOpenSettings }: MenuViewProps) {
       label: string;
       icon: typeof Receipt;
       badge?: number;
+      description?: string;
       status?: string;
       statusWarn?: boolean;
       onClick: () => void;
     }[];
   }[] = [
     {
-      title: 'Toko',
+      title: 'Operasional Toko',
       items: [
         {
           id: 'emas',
           label: 'Beli Emas',
           icon: Coins,
+          description: 'Catat pembelian emas dari konsumen',
           onClick: () => onNavigate('emas'),
         },
         {
           id: 'tagihan',
-          label: 'Tagihan',
+          label: 'Hutang & Piutang',
           icon: Receipt,
+          description: 'Pantau pembayaran pelanggan dan kewajiban ke pemasok',
           badge: derived.dueDebtsCount || undefined,
           onClick: () => onNavigate('tagihan'),
         },
@@ -75,40 +78,45 @@ export function MenuView({ onNavigate, onOpenSettings }: MenuViewProps) {
           id: 'kontak',
           label: 'Pelanggan & Pemasok',
           icon: Users,
+          description: 'Kelola kontak dan riwayat transaksi',
           onClick: () => onNavigate('kontak'),
         },
       ],
     },
     {
-      title: 'Keuangan',
+      title: 'Keuangan & Laporan',
       items: [
         {
           id: 'laporan',
           label: 'Laporan',
           icon: FileBarChart2,
+          description: 'Tinjau hasil usaha, rekonsiliasi, dan tutup buku',
           onClick: () => onNavigate('laporan'),
         },
         {
           id: 'kas',
           label: 'Kas & Rekening',
           icon: Wallet,
+          description: 'Kelola uang tunai, bank, QRIS, dan e-wallet',
           onClick: () => onNavigate('kas'),
         },
         {
           id: 'peralatan',
           label: 'Peralatan Usaha',
           icon: Wrench,
+          description: 'Catat alat kerja dan nilai perolehannya',
           onClick: () => onNavigate('peralatan'),
         },
       ],
     },
     {
-      title: 'Sistem',
+      title: 'Pengaturan & Keamanan',
       items: [
         {
           id: 'pengaturan',
           label: 'Pengaturan & Cadangan',
           icon: Settings,
+          description: 'Simpan cadangan, gabungkan data, atau pulihkan buku',
           status: cadanganStatus,
           statusWarn: needsBackup,
           onClick: onOpenSettings,
@@ -119,6 +127,7 @@ export function MenuView({ onNavigate, onOpenSettings }: MenuViewProps) {
                 id: 'kunci',
                 label: 'Kunci Aplikasi Sekarang',
                 icon: Lock,
+                description: 'Lindungi data saat perangkat ditinggalkan',
                 onClick: lockNow,
               },
             ]
@@ -147,6 +156,7 @@ export function MenuView({ onNavigate, onOpenSettings }: MenuViewProps) {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-semibold text-ink">{item.label}</span>
+                      {item.description ? <span className="mt-0.5 block text-xs leading-snug text-ink-muted">{item.description}</span> : null}
                       {item.status ? (
                         <span
                           className={`mt-0.5 block text-xs leading-snug ${
