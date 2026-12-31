@@ -58,7 +58,9 @@ export function buildTransactionsCsv(current: BookkeepingState, period?: CsvPeri
       .map((g) =>
         [
           g.date, g.amount < 0 ? 'keluar' : 'masuk', csvText(g.label), '', Math.abs(g.amount),
-          csvText(accountName(g.accountId)), '', '', '', '', '', '',
+          csvText(accountName(g.accountId)), '',
+          csvText(g.label === 'Beli Emas' ? current.goldItems.find((item) => item.id === g.id)?.sellerName : ''),
+          '', '', '', '',
           csvText(g.detail), csvText(g.status), 'emas',
         ].join(',')
       ),
