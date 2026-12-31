@@ -61,7 +61,7 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
   const routineReminders = allReminders.filter((r) => r.urgency === 'rutin');
 
   const accountName = (id: string) => state.accounts.find((a) => a.id === id)?.name || '-';
-  const profitDelta = summary.netProfit - prevSummary.netProfit;
+  const cashSurplusDelta = summary.cashSurplus - prevSummary.cashSurplus;
 
   return (
     <div className="space-y-4 lg:space-y-6">
@@ -138,14 +138,14 @@ export function OverviewView({ onNavigate, onStartRecord, onOpenSettings }: Over
             </div>
             <p
               className={`num-tabular mt-1.5 break-words text-lg font-semibold tracking-tight sm:text-2xl ${
-                summary.netProfit >= 0 ? 'text-accent' : 'text-negative'
+                summary.cashSurplus >= 0 ? 'text-accent' : 'text-negative'
               }`}
             >
-              {formatRp(summary.netProfit)}
+              {formatRp(summary.cashSurplus)}
             </p>
             <p className="mt-1 text-xs text-ink-muted">
               {prevSummary.txCount > 0
-                ? `${profitDelta >= 0 ? 'Naik' : 'Turun'} ${formatRp(Math.abs(profitDelta))} dari bulan lalu`
+                ? `${cashSurplusDelta >= 0 ? 'Naik' : 'Turun'} ${formatRp(Math.abs(cashSurplusDelta))} dari bulan lalu`
                 : `Masuk ${formatRp(summary.incomeTotal)} · Keluar ${formatRp(summary.expenseTotal)}`}
             </p>
           </div>
