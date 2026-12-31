@@ -263,7 +263,7 @@ export function TransactionEntryForm({
       </div>
 
       {/* 3. Sering dipakai (dari catatan sendiri) */}
-      {form.favorites.length > 0 && (
+      {!form.isDebtLinked && form.favorites.length > 0 && (
         <div>
           <p className="text-xs font-semibold text-ink">Sering dipakai</p>
           <div className="mt-1.5 flex flex-wrap gap-2">
@@ -292,8 +292,16 @@ export function TransactionEntryForm({
       {/* 5. Kategori & sub-kategori: pilihan ringkas */}
       <div>
         <p className="text-xs font-semibold text-ink">Kategori</p>
+        {form.isDebtLinked && (
+          <p className="mt-1.5 rounded-lg border border-line bg-surface-muted px-3 py-2 text-sm font-medium text-ink">
+            {form.category}
+            <span className="block text-xs font-normal text-ink-muted">
+              Pembayaran tagihan: kategori tidak bisa diubah.
+            </span>
+          </p>
+        )}
         <div className="mt-1.5 flex flex-wrap gap-2">
-          {form.categories.map((cat) => {
+          {!form.isDebtLinked && form.categories.map((cat) => {
             const activeCat = form.activeCategoryObj.name === cat.name;
             return (
               <button
@@ -363,7 +371,7 @@ export function TransactionEntryForm({
       </div>
 
       {/* 4. Cari kategori */}
-      <div className="relative">
+      <div className={form.isDebtLinked ? 'hidden' : 'relative'}>
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5F6772]" />
           <input
