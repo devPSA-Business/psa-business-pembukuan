@@ -458,6 +458,7 @@ Kondisi saat mulai: `main` `e1fde71` (PR #23 sudah digabung), `preview` diselara
 
 - Cacat: form Koreksi hanya membandingkan nominal keluar dengan saldo. Uang masuk yang dikecilkan atau dipindah akun bisa membuat saldo minus tanpa peringatan (direproduksi di peramban 360 px).
 - Perbaikan: form Koreksi memakai `negativeBalanceWarning`. Hanya peringatan; tanpa perubahan rumus atau skema. Input baru tidak berubah.
-- Tes domain ditambahkan setelah mesin peringatan ada, sehingga tidak "gagal dulu"; bukti cacat ada pada reproduksi layar.
+- Tes form `koreksiSaldoMinus.test.tsx` gagal pada kode sebelum perbaikan, lalu lulus. Menambah `jsdom` 31.1.0 (khusus pengembangan, tidak masuk aplikasi) agar form bisa dirender di tes.
+- Temuan review: peringatan tidak lagi disembunyikan oleh galat validasi lama.
 - Belum diuji di HP asli.
 
