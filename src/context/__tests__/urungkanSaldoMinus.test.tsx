@@ -36,7 +36,11 @@ describe('Urungkan setelah simpan', () => {
     act(() => host.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
 
     const saved = toasts.find((t) => t.action?.label === 'Urungkan')!;
-    expect(saved).toBeDefined();
+    const diag = JSON.stringify({
+      alert: host.querySelector('[role="alert"]')?.textContent ?? null,
+      toasts: toasts.map((t) => [t.text, t.action?.label]),
+    });
+    expect(saved, diag).toBeDefined();
     const accountId = api.state.transactions.find((t) => t.amount === 100_000)!.accountId;
     const balance = api.derived.accountBalances[accountId];
 
