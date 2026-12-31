@@ -14,6 +14,9 @@ import {
   Transaction,
 } from '../../types/bookkeeping';
 import {
+  formatDateID,
+  formatDateTimeID,
+  formatMonthID,
   formatRp,
   getDebtPaidAmount,
   isActiveRecord,
@@ -436,7 +439,7 @@ export function mergeBackups(
       code: 'clock_skew',
       severity: 'warning',
       title: 'Periksa jam perangkat pengirim',
-      detail: `File masuk memiliki catatan waktu di masa depan (${maxFutureTimestamp}). Perbedaan jam HP dapat membuat metadata terbaru tertukar.`,
+      detail: `File masuk memiliki catatan waktu di masa depan (${formatDateTimeID(maxFutureTimestamp)}). Perbedaan jam HP dapat membuat urutan perubahan tertukar. Periksa tanggal dan jam kedua HP sebelum melanjutkan.`,
     });
   }
 
@@ -716,8 +719,8 @@ export function mergeBackups(
         warnings.push({
           code: 'integrity_error',
           severity: 'error',
-          title: `Pembayaran "${p.id}" kehilangan transaksi terkait`,
-          detail: `Pembayaran pada tagihan "${nextDebt.title}" merujuk ke transaksi "${p.transactionId}" yang tidak ditemukan.`,
+          title: `Pembayaran pada tagihan "${nextDebt.title}" tidak memiliki catatan transaksi terkait`,
+          detail: "File cadangan memiliki pembayaran yang tidak cocok dengan catatan transaksi kas. Penggabungan diblokir agar saldo tidak berubah keliru. Periksa kedua file cadangan sebelum mencoba lagi.",
         });
         return p;
       }
@@ -725,8 +728,8 @@ export function mergeBackups(
         warnings.push({
           code: 'integrity_error',
           severity: 'error',
-          title: `Tautan tagihan tidak cocok pada pembayaran "${p.id}"`,
-          detail: `Transaksi "${linkedTx.id}" merujuk ke tagihan berbeda ("${linkedTx.debtId}" vs "${nextDebt.id}").`,
+          title: `Catatan pembayaran pada tagihan "${nextDebt.title}" tidak cocok`,
+          detail: "Catatan transaksi kas terhubung ke tagihan yang berbeda. Penggabungan diblokir agar riwayat dan saldo tidak berubah keliru. Periksa kedua file cadangan sebelum mencoba lagi.",
         });
       }
       if (linkedTx.voided && !p.voided) {
@@ -769,8 +772,8 @@ export function mergeBackups(
       warnings.push({
         code: 'integrity_error',
         severity: 'error',
-        title: `Transaksi "${tx.category}" kehilangan data tagihan`,
-        detail: `Transaksi "${tx.id}" merujuk ke tagihan "${tx.debtId}" yang tidak ditemukan.`,
+        title: `Transaksi "${tx.category}" tidak menemukan tagihan terkait`,
+        detail: "Catatan transaksi terhubung ke tagihan yang tidak ditemukan. Penggabungan diblokir agar riwayat pembayaran dan saldo tidak berubah keliru. Periksa kedua file cadangan sebelum mencoba lagi.",
       });
     }
   }
@@ -914,7 +917,7 @@ export function mergeBackups(
     warnings.push({
       code: 'closed_month_tx',
       severity: 'warning',
-      title: `${count} transaksi masuk ke bulan tertutup (${mk})`,
+      title: `${count} transaksi masuk ke bulan tertutup (${formatMonthID(mk)})`,
       detail:
         'Transaksi sah dari perangkat lain tetap disimpan (tidak dibuang). Buka kembali bulan tersebut atau rekonsiliasi ulang laporannya.',
     });
@@ -925,7 +928,7 @@ export function mergeBackups(
       code: 'reconciliation_affected',
       severity: 'warning',
       title: `${count} transaksi baru mendahului cek saldo "${accName}"`,
-      detail: `Ada transaksi bertanggal sebelum/sama dengan pemeriksaan saldo terakhir (${latestRecByAccount.get(accId)}). Lakukan cek saldo ulang bila perlu.`,
+      detail: `Ada transaksi bertanggal sebelum atau pada tanggal pemeriksaan saldo terakhir (${formatDateID(latestRecByAccount.get(accId) || '')}). Lakukan cek saldo ulang bila perlu.`,
     });
   }
 
