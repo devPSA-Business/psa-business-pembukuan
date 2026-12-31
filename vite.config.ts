@@ -96,7 +96,7 @@ self.addEventListener('fetch', (event) => {
 
   // Berkas lain: cache dulu, jaringan jika belum ada.
   event.respondWith(
-    caches.match(req).then(
+    caches.match(req, { ignoreVary: true }).then(
       (hit) =>
         hit ||
         fetch(req)
