@@ -25,6 +25,7 @@ import {
 } from '../utils/format';
 import { getMonthlySummary, needsBackupReminder } from '../utils/analytics';
 import { HubTile } from './HubTile';
+import { getHeldGoldValue } from '../domain/bookkeeping/gold';
 
 interface MenuViewProps {
   onNavigate: (tab: ViewTab, subTab?: AppSubTab) => void;
@@ -56,6 +57,7 @@ export function MenuView({ onNavigate, onOpenSettings }: MenuViewProps) {
 
   const thisMonth = monthKeyOf(toDateInputValue());
   const summary = getMonthlySummary(state, thisMonth);
+  const heldGold = getHeldGoldValue(state);
 
   return (
     <div className="space-y-6">
@@ -65,6 +67,11 @@ export function MenuView({ onNavigate, onOpenSettings }: MenuViewProps) {
           <p className="num-tabular mt-1 break-words text-lg font-semibold text-ink sm:text-2xl">
             {formatRp(derived.totalCash)}
           </p>
+          {heldGold > 0 && (
+            <p className="num-tabular mt-0.5 text-xs text-ink-muted">
+              Belum termasuk emas disimpan: {formatRp(heldGold)}
+            </p>
+          )}
         </div>
         <div className="min-w-0 rounded-xl border border-line bg-surface p-3 sm:p-4">
           <p className="text-xs font-medium text-ink-muted">Selisih Kas {formatMonthID(thisMonth).split(' ')[0]}</p>
