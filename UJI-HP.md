@@ -165,3 +165,4 @@ Jalankan di pratinjau. Buku pratinjau akan diganti.
 | Tagihan > Catat Piutang, ubah **Tanggal Tagihan** ke 3 hari lalu, simpan. **Bayar / Cicil** bertanggal kemarin | Tersimpan |
 | Pada piutang yang sama, **Bayar / Cicil** bertanggal 5 hari lalu | Ditolak dengan pesan tanggal tagihan |
 | Laporan: kunci **bulan ini**. Menu Stok: ubah jumlah barang | Ditolak. Ubah harga jual saja tetap bisa. Buka lagi kuncinya |
+| Menu > Beli Emas dari penjual yang namanya ada di Pelanggan & Pemasok, lalu buka daftar kontak | "Keluar" bertambah sebesar harga beli |

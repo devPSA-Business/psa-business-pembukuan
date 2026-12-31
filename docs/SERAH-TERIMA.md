@@ -5,10 +5,10 @@ Diperbarui: 31 Desember 2026, sekitar 15.00 WIB. Untuk asisten AI atau pengemban
 | Acuan | Keadaan saat ditulis |
 |---|---|
 | `main` (versi asli) | `68b58cf`, v1.1.0, skema data 6 |
-| `preview` | kode terakhir `ce70c47`, ditambah commit dokumen ini (27 commit di depan `main` sebelum commit ini) |
+| `preview` | cek `git rev-parse --short origin/preview` |
 | PR terbuka | [#20](https://github.com/devPSA-Business/psa-business-pembukuan/pull/20) `preview` → `main`, tanpa konflik, menunggu uji dan penggabungan oleh pemilik |
-| CI pada `ce70c47` | `Periksa` hijau: lint, 36 berkas tes, 201 tes, build. Pratinjau terbit |
-| Review otomatis | Codex selesai pada `ce70c47` dengan 2 temuan baru (bagian 2.4) |
+| CI | Cek hasil `Periksa` untuk commit terakhir `preview` |
+| Review otomatis | Codex: lihat bagian 2.4 dan komentar terbaru di PR |
 
 Label keyakinan: **[Tinggi]** diverifikasi lewat tes atau dijalankan; **[Sedang]** dibaca dari kode atau diuji sebagian; **[Rendah]** perlu verifikasi.
 
@@ -23,7 +23,7 @@ Label keyakinan: **[Tinggi]** diverifikasi lewat tes atau dijalankan; **[Sedang]
    ```
    Cek juga PR terbuka, **komentar review di PR**, dan hasil Actions.
 3. `npm ci && npm run lint && npm test && npm run build` harus lulus sebelum mengubah apa pun. Bila paket tidak bisa dipasang, lihat bagian 6.3.
-4. Urutan berikutnya: temuan review (3.1) → rilis PR #20 (3.2) → pisahkan pratinjau (3.3) → migrasi skema 7 (3.4).
+4. Urutan berikutnya: rilis PR #20 (3.2) → pisahkan pratinjau (3.3) → migrasi skema 7 (3.4).
 
 ## 1. Tujuan dan konteks
 
@@ -81,6 +81,8 @@ Tidak ada perubahan struktur data (tetap skema 6).
 | A7 | Jumlah stok tidak bisa diubah pada bulan terkunci; nama dan harga tetap bisa | `858e8c0` | Tes + CI. Layar **belum diuji** |
 | A8 | CSV: kolom `Kelompok`; `HPP Total` bertanda, menghitung piutang berbarang | `1555b60` | Tes + unduh di browser |
 | A9 | Kontak: masuk/keluar dan piutang/utang terpisah; refund mengurangi masuk | `ed610a9` | Tes + browser. "Masuk" bisa minus bila hanya ada refund |
+| Kontak + emas | Uang Beli Emas dari penjual bernama masuk "Keluar" | commit "Kontak: uang Beli Emas…" | Tes. Layar **belum diuji** |
+| Tanggal gerak | Piutang bertanggal mundur tidak memundurkan tanggal gerak barang | commit "Stok: piutang bertanggal mundur…" | Tes |
 | A10 | Edit barang tidak menyetel ulang tanggal gerak | `bb94002` | **[Sedang]** kode dibaca ulang; belum diuji di layar |
 | A11 | Pengingat tutup bulan menghitung emas; diperbarui saat tanggal berganti | `6d25551` | Tes. Pergantian tanggal **belum diuji** |
 | Urungkan | Data contoh yang diubah atau buku kosong tidak lagi menimpa salinan data asli (`planUndo`) | `899a588` | Tes + browser. Alur Gabung **[Sedang]** (tidak diuji di browser) |
@@ -108,27 +110,20 @@ Catatan CSV: nominal selalu positif (untuk `penyesuaian`, tanda mengikuti kolom 
 | Kontak mengabaikan catatan bernota `REKONSILIASI` | Tercakup `d3b6627` |
 | Satu commit per perbaikan dilanggar | Tidak terbukti: commit sudah terpisah |
 | **Baru:** koreksi tanggal saja pada data contoh dianggap "belum diubah" (`disposable.ts`) | Belum diperbaiki; tidak terulang pada uji koreksi transaksi (3.1) |
-| **Baru:** total uang per kontak tidak menghitung Beli Emas (`contactStats.ts`) | Belum diperbaiki; terbukti dari kode (3.1) |
+| **Baru:** total uang per kontak tidak menghitung Beli Emas (`contactStats.ts`) | Diperbaiki (commit "Kontak: uang Beli Emas…") |
 
 Utas komentar belum dibalas atau ditutup.
 
 ## 3. Rencana yang belum selesai (urut prioritas)
 
-### 3.1 Prioritas 0 — temuan review terbuka (kecil, sebelum rilis)
+### 3.1 Temuan review terbuka
 
-**a. Beli Emas di Pelanggan & Pemasok [Sedang]**
-- Masalah: `getContactStats` hanya membaca `transactions` dan `debts`. Uang beli emas dari penjual (`goldItems[].sellerName`) tidak masuk "Keluar". Melanggar aturan emas di `AGENTS.md`.
-- Usulan: tambahkan `goldItems` yang tidak `voided` ke `moneyOut` berdasarkan `sellerName` (`cost`); perbarui `ContactsSection.tsx` dan `utils/kontak`/`contactStats` tesnya. Alternatif paling kecil: tulis "belum termasuk emas" di layar.
-- Perhatikan: pencocokan memakai nama (teks bebas); penjual yang belum ada di kontak tidak tampil.
+**Sidik jari data contoh (`disposable.ts`) [Sedang]**, tidak menahan rilis.
+- Klaim: semua tanggal disamarkan, sehingga perubahan tanggal saja tidak terdeteksi.
+- Hasil uji lokal: koreksi tanggal lewat `transaction/update` menambah `updatedAt` dan `deviceId`, sehingga buku **tidak** dianggap bisa dibuang. Jalur lain belum diuji.
+- Dampak rendah: hanya data contoh. Bila diperbaiki: bandingkan selisih hari terhadap satu tanggal acuan.
 
-**b. Sidik jari data contoh [Sedang]**
-- Klaim: `disposable.ts` menyamarkan semua tanggal, sehingga perubahan tanggal saja tidak terdeteksi.
-- Hasil uji lokal: koreksi tanggal lewat `transaction/update` menambah `updatedAt` dan `deviceId`, sehingga buku **tidak** dianggap bisa dibuang. Jalur lain (mis. gabung) belum diperiksa.
-- Dampak rendah: hanya menyangkut data contoh. Bila diperbaiki: bandingkan selisih hari terhadap satu tanggal acuan, bukan menghapus tanggal.
-
-**c. Temuan sampingan dari A5 [Sedang]**
-- Tagihan berbarang yang dimundurkan tanggalnya ikut memundurkan `lastMovedDate` barang (`applyStockChanges` memakai `date` apa adanya), sehingga barang bisa keliru berstatus "Lambat".
-- Usulan: untuk `debt/add`, pakai tanggal yang lebih baru antara nilai lama dan `createdDate`. Tulis tes dulu.
+Sudah diperbaiki sesudahnya: Beli Emas dihitung di total kontak (penjualan ke pengepul tidak punya nama kontak); piutang berbarang bertanggal mundur tidak memundurkan `lastMovedDate`.
 
 ### 3.2 Rilis PR #20 (pemilik)
 
@@ -266,4 +261,4 @@ Lint, tes, build lulus; diuji di 360 px; angka layar = CSV; cadangan lama bisa d
 
 ## 8. Perintah pembuka untuk AI berikutnya
 
-> Lanjutkan proyek PSA-Business (https://github.com/devPSA-Business/psa-business-pembukuan). Baca `AGENTS.md`, `docs/ATURAN-BISNIS.md`, dan `docs/SERAH-TERIMA.md` di branch `preview`, lalu cocokkan dengan kondisi repo, PR terbuka, dan komentar review. Mulai dari bagian 3.1. Kerjakan hanya di `preview`, jangan push ke `main`. Sesuaikan rencana bila keliru atau berisiko. Jawab dalam Bahasa Indonesia, padat.
+> Lanjutkan proyek PSA-Business (https://github.com/devPSA-Business/psa-business-pembukuan). Baca `AGENTS.md`, `docs/ATURAN-BISNIS.md`, dan `docs/SERAH-TERIMA.md` di branch `preview`, lalu cocokkan dengan kondisi repo, PR terbuka, dan komentar review. Mulai dari bagian 3.2 (cek dulu review terbaru). Kerjakan hanya di `preview`, jangan push ke `main`. Sesuaikan rencana bila keliru atau berisiko. Jawab dalam Bahasa Indonesia, padat.
