@@ -166,3 +166,16 @@ Jalankan di pratinjau. Buku pratinjau akan diganti.
 | Pada piutang yang sama, **Bayar / Cicil** bertanggal 5 hari lalu | Ditolak dengan pesan tanggal tagihan |
 | Laporan: kunci **bulan ini**. Menu Stok: ubah jumlah barang | Ditolak. Ubah harga jual saja tetap bisa. Buka lagi kuncinya |
 | Menu > Beli Emas dari penjual yang namanya ada di Pelanggan & Pemasok, lalu buka daftar kontak | "Keluar" bertambah sebesar harga beli |
+
+
+## Perbaikan audit tahap 1 (31 Desember 2026)
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Tagihan > Catat **Utang**, isi DP awal melebihi saldo akun yang dipilih | Peringatan saldo akan minus tampil; tombol simpan tetap tersedia |
+| Peralatan > Tambah > **Baru dibeli**, isi nilai perolehan melebihi saldo akun | Peringatan saldo akan minus tampil; pencatatan tetap dapat dilanjutkan |
+| Peralatan > Tambah > **Sudah dimiliki**, isi tanggal beli tahun 2062 | Ditolak dengan pesan tanggal tidak boleh di masa depan |
+| Beli Emas dari penjual bernama, lalu Riwayat > **CSV** | Kolom Pelanggan/Pemasok pada baris Beli Emas berisi nama penjual |
+| Catat transaksi dan mulai ketik nama pihak yang hanya ada di tagihan atau pembelian emas | Nama tersebut muncul pada saran kontak |
+
+Catatan: Cocokkan Kas tidak memerlukan peringatan minus tambahan untuk penyesuaian kurang. Formulir menolak saldo nyata negatif; transaksi penyesuaian menetapkan saldo akun ke saldo nyata yang dimasukkan (nol atau lebih). Tetap periksa hasil saldo sesudah menyimpan.
