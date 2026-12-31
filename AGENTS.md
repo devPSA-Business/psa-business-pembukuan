@@ -2,6 +2,8 @@
 
 Proyek: PSA-Business, pembukuan toko perhiasan imitasi (2 pemilik, tanpa tim IT). Bahasa antarmuka dan laporan: Indonesia.
 
+Sebelum mengubah angka, data, atau laporan, baca `docs/ATURAN-BISNIS.md`. Skill `psa-it-team` tidak berlaku untuk repo ini (stack dan model usahanya berbeda).
+
 ## Alur wajib
 1. Kerjakan di branch `preview`, disinkronkan dulu dengan `main`. Jangan push ke `main`.
 2. Sebelum push: `npm run lint && npm test && npm run build`.

@@ -23,7 +23,7 @@ Kalau angka berbeda: berhenti, screenshot, tulis nomor langkahnya.
 | 10 | Catat uang masuk 10.000 | 1.300.000 |
 | 11 | Pengaturan > **Simpan ke File (JSON)** | File ada di folder Unduhan |
 | 12 | Catat uang masuk 7.000, lalu **Pulihkan & Timpa Total** pakai file langkah 11 | 1.300.000 |
-| 13 | Pengaturan > **Kembalikan data sebelum pemulihan** | 1.307.000 |
+| 13 | Pengaturan > **Kembalikan data sebelumnya** | 1.307.000 |
 | 14 | Ulangi **Pulihkan & Timpa Total** pakai file langkah 11 | 1.300.000 |
 | 15 | Nyalakan mode pesawat, tutup aplikasi, buka lagi | Terbuka, tetap 1.300.000 |
 
@@ -119,3 +119,15 @@ Sebelum membuka versi ini di data asli: cadangkan kedua HP ke luar HP.
 | Koreksi yang sama, tekan pilihan di **Sering dipakai** | Akun tetap seperti semula |
 | Koreksi catatan lama di atas Rp50 juta, ubah Catatan saja (bila ada) | Tersimpan |
 | Ubah nominal catatan itu ke angka lain yang masih di atas Rp50 juta | Ditolak dengan pesan |
+
+## Perbaikan audit (retur, reset, pembayaran tagihan, status stok)
+
+Jalankan di pratinjau. Buku pratinjau akan diganti.
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Jual 1 barang dari stok, lalu catat retur penuh barang itu di bulan yang sama. Buka Laporan | Penjualan tertaut stok Rp 0 dan modalnya Rp 0 |
+| Pengaturan > **Mulai Buku Kosong**, lalu **Kembalikan data sebelumnya** | Data lama kembali utuh |
+| Mulai Buku Kosong, lalu Muat Data Contoh, lalu **Kembalikan data sebelumnya** | Yang kembali tetap data lama sebelum dikosongkan |
+| Riwayat > **Koreksi** pembayaran tagihan, ganti kategori, Simpan | Ditolak dengan pesan |
+| Stok: edit harga jual barang berstatus "Lambat" | Status "Lambat" tetap ada |
