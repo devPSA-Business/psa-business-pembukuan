@@ -273,6 +273,18 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
     [state.closedMonths]
   );
 
+  // Pengingat bergantung tanggal: hitung ulang saat hari berganti walau data tidak berubah.
+  const [today, setToday] = useState(() => toDateInputValue());
+  useEffect(() => {
+    const refresh = () => setToday(toDateInputValue());
+    const timer = window.setInterval(refresh, 60_000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, []);
+
   const derived = useMemo<BookkeepingDerived>(() => {
     const accountBalances = getAllAccountBalances(state);
     const totalCash = Object.values(accountBalances).reduce((s, b) => s + b, 0);
@@ -308,7 +320,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
       assetAlertCount: lowStockCount + dueDebtsCount,
       dueDebtsCount,
     };
-  }, [state]);
+  }, [state, today]);
 
   const addTransaction = useCallback(
     (input: Omit<Transaction, 'id' | 'createdAt'>, options?: { silentError?: boolean }) => {

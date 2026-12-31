@@ -461,9 +461,9 @@ export function buildBusinessReminders(state: BookkeepingState): BusinessReminde
   }
 
   // Routine 3: Previous month not locked yet
-  const prevHasTx = state.transactions.some(
-    (t) => !t.voided && monthKeyOf(t.date) === prevMonth
-  );
+  const prevHasTx =
+    state.transactions.some((t) => !t.voided && monthKeyOf(t.date) === prevMonth) ||
+    getGoldLedger(state).some((g) => g.status === 'Aktif' && monthKeyOf(g.date) === prevMonth);
   const prevClosed = state.closedMonths.some(
     (m) => m.monthKey === prevMonth && isMonthClosedEntry(m)
   );
