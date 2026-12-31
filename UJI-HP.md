@@ -206,3 +206,9 @@ Catatan: Cocokkan Kas tidak memerlukan peringatan minus tambahan untuk penyesuai
 |---|---|
 | Buku Kosong. Catat uang masuk 100.000. Dalam 10 detik notifikasinya jangan ditutup: catat uang keluar 100.000, lalu ketuk **Urungkan** pada notifikasi uang masuk | Muncul "Saldo sekarang minus: …" (bila notifikasi pertama sudah hilang, ulangi lebih cepat) |
 | Stok 2 buah, jual 2. Riwayat > **Koreksi**, ubah jumlah ke 1 | Tidak ada pesan "Stok tidak cukup"; tersimpan; stok jadi 1 |
+
+## Struk dan filter stok (1 Januari 2027)
+
+1. Riwayat: pada penjualan, jasa, atau DP/pelunasan, ketuk **Struk**. Pilih WhatsApp; periksa nama usaha, barang, dan total.
+2. Pastikan catatan uang keluar dan catatan yang dibatalkan tidak punya tombol Struk.
+3. Kantor → Stok: ketuk **Hanya yang menipis**; jumlahnya sama dengan angka di ubin Stok. Ketuk lagi untuk menampilkan semua.

@@ -485,3 +485,10 @@ Kondisi saat mulai: PR #24 terbuka; `main` `743d118` (PR #25) belum ada di `prev
 - Belum diuji: HP asli, PIN aktif, mode pasang (PWA).
 - Istilah diputuskan (pemilik menyerahkan keputusan ke AI, 1 Januari 2027): menu **Tagihan**, ejaan
   **utang**. Hanya teks layar; nama kategori dan nilai tersimpan tetap.
+
+## Struk dan filter stok (1 Januari 2027)
+
+- Riwayat: tombol "Struk" membagikan teks bukti bayar (penjualan, jasa, DP & Pelunasan). Tanpa catatan internal dan nama rekening. Satu struk per catatan.
+- Stok: tombol "Hanya yang menipis".
+- Tanpa perubahan data, skema, atau rumus.
+- Diuji: lint, tes, build; peramban 360 px (struk lewat salin teks). Belum diuji: lembar bagikan di HP asli.
