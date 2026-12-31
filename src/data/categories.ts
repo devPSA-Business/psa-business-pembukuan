@@ -6,6 +6,7 @@ export interface CategoryOption {
   subcategories: string[];
   keywords?: string[];
   isStockPurchase?: boolean;
+  isRetail?: boolean;
   isService?: boolean;
   isReturn?: boolean;
 }
@@ -31,6 +32,7 @@ export const CATEGORIES_BY_KIND: Record<TransactionKind, CategoryOption[]> = {
     {
       name: 'Penjualan Retail Perhiasan',
       hint: 'Pendapatan dari jualan barang jadi di etalase atau online.',
+      isRetail: true,
       // Nama lama dipertahankan agar catatan lama tetap cocok; tambahkan saja, jangan ganti nama.
       subcategories: [
         'Cincin',

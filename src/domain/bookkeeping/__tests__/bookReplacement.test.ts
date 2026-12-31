@@ -41,12 +41,12 @@ describe('commitBookReplacement', () => {
     await s.commitBookReplacement(baru, { undoFrom: lama });
 
     const b = await launch();
-    expect(b.loadStateFromStorage().state.businessName).toBe('Buku Pulih');
+    expect(b.loadStateFromStorage(createEmptyState()).state.businessName).toBe('Buku Pulih');
     expect(b.readPreRestore()?.state.businessName).toBe('Buku Lama');
 
     await b.commitBookReplacement(b.readPreRestore()!.state, { clearUndo: true });
     const c = await launch();
-    expect(c.loadStateFromStorage().state.businessName).toBe('Buku Lama');
+    expect(c.loadStateFromStorage(createEmptyState()).state.businessName).toBe('Buku Lama');
     expect(c.readPreRestore()).toBeNull();
   });
 
@@ -65,11 +65,11 @@ describe('commitBookReplacement', () => {
     } as IDBObjectStore['put']);
 
     await expect(s.commitBookReplacement(namedBook('Buku Pengganti'), { undoFrom: namedBook('Buku Asli') })).rejects.toThrow();
-    expect(s.loadStateFromStorage().state.businessName).toBe('Buku Asli');
+    expect(s.loadStateFromStorage(createEmptyState()).state.businessName).toBe('Buku Asli');
     vi.restoreAllMocks();
 
     const reopened = await launch();
-    expect(reopened.loadStateFromStorage().state.businessName).toBe('Buku Asli');
+    expect(reopened.loadStateFromStorage(createEmptyState()).state.businessName).toBe('Buku Asli');
     expect(reopened.readPreRestore()).toBeNull();
   });
 
@@ -92,7 +92,7 @@ describe('commitBookReplacement', () => {
     vi.restoreAllMocks();
 
     const reopened = await launch();
-    expect(reopened.loadStateFromStorage().state.businessName).toBe('Sesudah Pulih');
+    expect(reopened.loadStateFromStorage(createEmptyState()).state.businessName).toBe('Sesudah Pulih');
     expect(reopened.readPreRestore()?.state.businessName).toBe('Sebelum Pulih');
   });
 });

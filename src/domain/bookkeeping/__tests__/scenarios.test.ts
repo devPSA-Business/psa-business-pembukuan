@@ -250,7 +250,7 @@ describe('C - cadangan, data rusak, simpan gagal', () => {
     const bad = damage(JSON.stringify(createBackupEnvelope(a)));
     expect(readBackupText(bad).ok).toBe(false);
     const map = stubStorage(bad);
-    expect(loadStateFromStorage().recovery?.raw).toBe(bad);
+    expect(loadStateFromStorage(createEmptyState()).recovery?.raw).toBe(bad);
     expect(map.get(STORAGE_KEY)).toBe(bad);
   });
   it('C3 penyimpanan penuh dilaporkan gagal dengan saran unduh cadangan', async () => {

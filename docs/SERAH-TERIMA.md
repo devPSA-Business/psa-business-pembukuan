@@ -1,20 +1,21 @@
 # Serah Terima dan Rencana Kerja PSA-Business
 
-Diperbarui: 31 Desember 2026, sekitar 15.00 WIB. Untuk asisten AI atau pengembang berikutnya.
+Diperbarui: 31 Desember 2026, setelah penambahan paket dokumentasi fondasi. Untuk asisten AI atau pengembang berikutnya.
 
 | Acuan | Keadaan saat ditulis |
 |---|---|
-| `main` (versi asli) | `68b58cf`, v1.1.0, skema data 6 |
-| `preview` | cek `git rev-parse --short origin/preview` |
-| PR terbuka | [#20](https://github.com/devPSA-Business/psa-business-pembukuan/pull/20) `preview` → `main`, tanpa konflik, menunggu uji dan penggabungan oleh pemilik |
-| CI | Cek hasil `Periksa` untuk commit terakhir `preview` |
-| Review otomatis | Codex: lihat bagian 2.4 dan komentar terbaru di PR |
+| `main` (versi asli) | `723acf7` (merge PR #20, 15.14 WIB), v1.1.0, skema data 6 |
+| Penerbitan | Berhasil 15.15 WIB; 36 berkas tes, 204 tes, build lulus |
+| `preview` | diselaraskan dengan `main`, ditambah commit dokumen ini |
+| PR #20 | Digabung oleh pemilik |
+| Review otomatis | Codex pada `aef1024` selesai tanpa komentar baru |
+| Uji di HP | **Belum ada laporan** hasil uji dari pemilik |
 
 Label keyakinan: **[Tinggi]** diverifikasi lewat tes atau dijalankan; **[Sedang]** dibaca dari kode atau diuji sebagian; **[Rendah]** perlu verifikasi.
 
 ## 0. Mulai di sini
 
-1. Baca `AGENTS.md` → `docs/ATURAN-BISNIS.md` → dokumen ini. Baca `DESIGN.md` bila menyentuh layar, `UJI-HP.md` sebelum menyatakan selesai.
+1. Baca `AGENTS.md` → `docs/README.md` → dokumen domain/akuntansi/arsitektur/data yang relevan → dokumen ini. Baca `DESIGN.md` bila menyentuh layar, `UJI-HP.md` sebelum menyatakan selesai.
 2. Cek keadaan nyata; dokumen ini bisa usang:
    ```bash
    git fetch origin
@@ -23,7 +24,7 @@ Label keyakinan: **[Tinggi]** diverifikasi lewat tes atau dijalankan; **[Sedang]
    ```
    Cek juga PR terbuka, **komentar review di PR**, dan hasil Actions.
 3. `npm ci && npm run lint && npm test && npm run build` harus lulus sebelum mengubah apa pun. Bila paket tidak bisa dipasang, lihat bagian 6.3.
-4. Urutan berikutnya: rilis PR #20 (3.2) → pisahkan pratinjau (3.3) → migrasi skema 7 (3.4).
+4. Urutan berikutnya: verifikasi pasca-rilis (3.1) → pisahkan pratinjau (3.2) → migrasi skema 7 (3.3).
 
 ## 1. Tujuan dan konteks
 
@@ -65,9 +66,11 @@ Tidak memakai Firebase, Dexie, atau Zustand. Proyek "PSA Business Suite" dan ski
 
 ### 2.1 Sudah dirilis di `main`
 
+PR #20 (31 Des 2026): perbaikan audit, rinciannya di 2.2.
+
 PR #1–#19: penyimpanan IndexedDB, pulih/gabung atomik, pratinjau dan CI, Buyback Emas (skema 5), penajaman UI/UX (U-01–U-12), modal rata-rata dan piutang berbarang (skema 6), umpan balik galat, kunci bulan, alur Catat, koreksi utang/piutang, batas nominal.
 
-### 2.2 Selesai di `preview`, menunggu rilis (PR #20)
+### 2.2 Isi PR #20 (sudah di versi asli)
 
 Tidak ada perubahan struktur data (tetap skema 6).
 
@@ -81,8 +84,8 @@ Tidak ada perubahan struktur data (tetap skema 6).
 | A7 | Jumlah stok tidak bisa diubah pada bulan terkunci; nama dan harga tetap bisa | `858e8c0` | Tes + CI. Layar **belum diuji** |
 | A8 | CSV: kolom `Kelompok`; `HPP Total` bertanda, menghitung piutang berbarang | `1555b60` | Tes + unduh di browser |
 | A9 | Kontak: masuk/keluar dan piutang/utang terpisah; refund mengurangi masuk | `ed610a9` | Tes + browser. "Masuk" bisa minus bila hanya ada refund |
-| Kontak + emas | Uang Beli Emas dari penjual bernama masuk "Keluar" | commit "Kontak: uang Beli Emas…" | Tes. Layar **belum diuji** |
-| Tanggal gerak | Piutang bertanggal mundur tidak memundurkan tanggal gerak barang | commit "Stok: piutang bertanggal mundur…" | Tes |
+| Kontak + emas | Uang Beli Emas dari penjual bernama masuk "Keluar" | `9c4e74e` | Tes + CI. Layar **belum diuji** |
+| Tanggal gerak | Piutang bertanggal mundur tidak memundurkan tanggal gerak barang | `2c288c2` | Tes + CI |
 | A10 | Edit barang tidak menyetel ulang tanggal gerak | `bb94002` | **[Sedang]** kode dibaca ulang; belum diuji di layar |
 | A11 | Pengingat tutup bulan menghitung emas; diperbarui saat tanggal berganti | `6d25551` | Tes. Pergantian tanggal **belum diuji** |
 | Urungkan | Data contoh yang diubah atau buku kosong tidak lagi menimpa salinan data asli (`planUndo`) | `899a588` | Tes + browser. Alur Gabung **[Sedang]** (tidak diuji di browser) |
@@ -109,40 +112,42 @@ Catatan CSV: nominal selalu positif (untuk `penyesuaian`, tanda mengikuti kolom 
 | Kolom CSV `Kelompok` bergantung teks nota | Diperbaiki sebagian (`d3b6627`); sisanya A2 |
 | Kontak mengabaikan catatan bernota `REKONSILIASI` | Tercakup `d3b6627` |
 | Satu commit per perbaikan dilanggar | Tidak terbukti: commit sudah terpisah |
-| **Baru:** koreksi tanggal saja pada data contoh dianggap "belum diubah" (`disposable.ts`) | Belum diperbaiki; tidak terulang pada uji koreksi transaksi (3.1) |
-| **Baru:** total uang per kontak tidak menghitung Beli Emas (`contactStats.ts`) | Diperbaiki (commit "Kontak: uang Beli Emas…") |
+| **Baru:** koreksi tanggal saja pada data contoh dianggap "belum diubah" (`disposable.ts`) | Belum diperbaiki; tidak terulang pada uji koreksi transaksi (3.4) |
+| **Baru:** total uang per kontak tidak menghitung Beli Emas (`contactStats.ts`) | Diperbaiki (`9c4e74e`) |
 
 Utas komentar belum dibalas atau ditutup.
 
 ## 3. Rencana yang belum selesai (urut prioritas)
 
-### 3.1 Temuan review terbuka
+### 3.1 Prioritas 0: verifikasi pasca-rilis (pemilik, hari ini)
 
-**Sidik jari data contoh (`disposable.ts`) [Sedang]**, tidak menahan rilis.
-- Klaim: semua tanggal disamarkan, sehingga perubahan tanggal saja tidak terdeteksi.
-- Hasil uji lokal: koreksi tanggal lewat `transaction/update` menambah `updatedAt` dan `deviceId`, sehingga buku **tidak** dianggap bisa dibuang. Jalur lain belum diuji.
-- Dampak rendah: hanya data contoh. Bila diperbaiki: bandingkan selisih hari terhadap satu tanggal acuan.
+1. Cadangkan kedua HP ke luar HP (bila belum dilakukan sebelum merge).
+2. Perbarui kedua HP; "Versi aplikasi" di Pengaturan harus `723acf7` atau yang lebih baru **[Sedang]**.
+3. Uji di `/preview/` dengan `UJI-HP.md`: "Tanggal tagihan dan kunci stok", "Tindak lanjut review PR #20", "Retur atas penjualan bulan lalu". Jangan mencoba langkah uji di buku asli.
+4. Di versi asli: buka sekali saat online, nyalakan mode pesawat, buka lagi.
+5. Bandingkan angka Laporan. Bulan berisi retur atas penjualan lama memang berubah.
 
-Sudah diperbaiki sesudahnya: Beli Emas dihitung di total kontak (penjualan ke pengepul tidak punya nama kontak); piutang berbarang bertanggal mundur tidak memundurkan `lastMovedDate`.
+Bila ada yang salah: minta tangkapan layar dan nomor langkah, perbaiki maju di `preview`.
 
-### 3.2 Rilis PR #20 (pemilik)
-
-1. Cadangkan kedua HP ke luar HP.
-2. Buka `/preview/`; "Versi aplikasi" di Pengaturan harus sama dengan commit terakhir `preview`.
-3. Uji dengan `UJI-HP.md`, terutama "Tanggal tagihan dan kunci stok", "Tindak lanjut review PR #20", dan "Retur atas penjualan bulan lalu".
-4. Gabungkan PR #20; perbarui kedua HP.
-5. Uji offline di versi asli.
-
-### 3.3 Prioritas 1 — pisahkan asal pratinjau (sebelum migrasi)
+### 3.2 Prioritas 1: pisahkan asal pratinjau (sebelum migrasi)
 
 Pratinjau dan asli berbagi satu asal web, hanya dipisah awalan `pratinjau_` (`utils/namespace.ts`), sehingga kode pratinjau yang salah bisa menyentuh data asli. Pindahkan pratinjau ke asal lain yang gratis. **Jangan** ubah alamat versi asli (data HP tidak ikut pindah). Sudah diputuskan; **terblokir**: perlu akun/hosting dari pemilik.
 
-### 3.4 Prioritas 2 — satu migrasi, skema 6 → 7 (sesudah PR #20 dirilis)
+### 3.3 Prioritas 2: satu migrasi, skema 6 → 7
+
+Prasyarat "PR #20 dirilis" sudah terpenuhi. Mulai setelah 3.1 tidak menemukan masalah.
 
 - **A4.** Jasa lewat Tagihan/DP masuk "lain-lain". `DebtItem` menyimpan jenis (`jasa`/`barang`/`pesanan`); formulir menanyakannya; `getMonthlySummary` memakainya. Tagihan lama tanpa jenis tetap "lain-lain"; jangan menebak dari judul. DP diakui saat diterima (K2); label "Pesanan belum selesai" masih usulan.
 - **A2 sisa (sekalian).** Field sistem `source: 'cek_saldo'` diisi di `reconciliation/record`. Tandai catatan lama yang lolos `isCashAdjustment` atau id-nya ada di `reconciliations[].adjustmentTxId`.
 - Terdampak: `types`, `migrations.ts`, `merge.ts`, `backupPreview.ts`, data contoh, `analytics.ts`, `transactionsCsv.ts`, Beranda, Laporan, tes migrasi dan gabung.
 - Rilis: cadangkan kedua HP ke luar HP, perbarui di hari yang sama.
+
+### 3.4 Temuan review terbuka (dampak rendah)
+
+**Sidik jari data contoh (`disposable.ts`) [Sedang].**
+- Klaim: semua tanggal disamarkan, sehingga perubahan tanggal saja tidak terdeteksi.
+- Hasil uji lokal: koreksi tanggal lewat `transaction/update` menambah `updatedAt` dan `deviceId`, sehingga buku **tidak** dianggap bisa dibuang. Jalur lain belum diuji.
+- Hanya menyangkut data contoh. Bila diperbaiki: bandingkan selisih hari terhadap satu tanggal acuan.
 
 ### 3.5 Prioritas 3 — perapian, perilaku tidak boleh berubah
 
@@ -194,7 +199,7 @@ Pratinjau dan asli berbagi satu asal web, hanya dipisah awalan `pratinjau_` (`ut
 |---|---|---|
 | Retur mengurangi bulan saat retur (K3, pemilik) | Laporan bulan lalu tidak berubah | Bulan retur bisa minus; margin % disembunyikan bila modal minus |
 | Penyesuaian Kas = nota `REKONSILIASI` **dan** (pihak `Penyesuaian Cek Saldo` **atau** catatan berawalan `Koreksi saldo nyata:`) | Menutup cacat tanpa migrasi | Penyesuaian lama yang kedua teksnya diubah terhitung sebagai usaha |
-| "Buku boleh dibuang" = persis kosong atau persis data contoh (tanggal diabaikan) | Perbandingan ID melewatkan hasil edit | Lihat temuan 3.1b |
+| "Buku boleh dibuang" = persis kosong atau persis data contoh (tanggal diabaikan) | Perbandingan ID melewatkan hasil edit | Lihat temuan 3.4 |
 | Salinan Urungkan satu slot | Sederhana | Lihat dua baris berikut |
 | Data contoh yang diubah tidak boleh diganti selama salinan data asli ada | Mencegah data asli hilang permanen | Kembalikan data asli dulu; catatan di data contoh hilang |
 | Pulihkan/Gabung dari buku contoh atau kosong mempertahankan salinan data asli | Sama | "Kembalikan data sebelumnya" memulihkan data asli lama |
@@ -224,7 +229,7 @@ Pratinjau dan asli berbagi satu asal web, hanya dipisah awalan `pratinjau_` (`ut
 
 ### 5.4 Asumsi (perlu verifikasi)
 
-- Kedua HP menjalankan versi asli yang sama (`68b58cf`) **[Rendah]**.
+- Kedua HP sudah atau akan memakai `723acf7`; belum dikonfirmasi **[Rendah]**.
 - Belum ada catatan penyesuaian lama yang kedua teks sistemnya diubah **[Rendah]**.
 - Token GitHub yang dikirim pemilik lewat chat sudah dicabut: **belum dikonfirmasi**. Ingatkan lagi.
 
@@ -247,7 +252,9 @@ Pratinjau dan asli berbagi satu asal web, hanya dipisah awalan `pratinjau_` (`ut
 
 - `Periksa` berjalan pada push `preview` dan PR; lalu `Terbitkan ke GitHub Pages`. Run terbitan menampilkan SHA `main` walau dipicu `preview`; itu normal.
 - Di sandbox Claude, akses repo diminta lewat alat `add_repo` (akses `push`); setelah itu `git push` dan `gh api` bekerja tanpa token pemilik. `github.io` tidak terjangkau.
-- Penulis commit: `Claude <noreply@anthropic.com>`.
+- Penulis commit: `Claude <noreply@anthropic.com>`; ikuti aturan atribusi sesi yang berjalan.
+- Sesudah PR digabung, selaraskan dulu: `git merge --ff-only origin/main` di `preview`.
+- Setiap push mengubah "Versi aplikasi" pratinjau dan memicu review Codex (sekitar 5–15 menit). Hindari push saat pemilik sedang menguji.
 
 ### 6.3 Bila `npm ci` ditolak (akses jaringan paket mati)
 
@@ -261,4 +268,134 @@ Lint, tes, build lulus; diuji di 360 px; angka layar = CSV; cadangan lama bisa d
 
 ## 8. Perintah pembuka untuk AI berikutnya
 
-> Lanjutkan proyek PSA-Business (https://github.com/devPSA-Business/psa-business-pembukuan). Baca `AGENTS.md`, `docs/ATURAN-BISNIS.md`, dan `docs/SERAH-TERIMA.md` di branch `preview`, lalu cocokkan dengan kondisi repo, PR terbuka, dan komentar review. Mulai dari bagian 3.2 (cek dulu review terbaru). Kerjakan hanya di `preview`, jangan push ke `main`. Sesuaikan rencana bila keliru atau berisiko. Jawab dalam Bahasa Indonesia, padat.
+> Lanjutkan proyek PSA-Business (https://github.com/devPSA-Business/psa-business-pembukuan). Baca `AGENTS.md`, `docs/ATURAN-BISNIS.md`, dan `docs/SERAH-TERIMA.md` di branch `preview`, lalu cocokkan dengan kondisi repo, PR terbuka, dan komentar review. Mulai dari bagian 3.1 (tanyakan hasil uji HP). Kerjakan hanya di `preview`, jangan push ke `main`. Sesuaikan rencana bila keliru atau berisiko. Jawab dalam Bahasa Indonesia, padat.
+
+
+## 9. Pembaruan fondasi dokumentasi (31 Desember 2026)
+
+Atas persetujuan pemilik, paket dokumentasi fondasi ditambahkan pada branch `preview`. Tujuannya menyatukan konteks kerja agen AI tanpa mengubah perilaku aplikasi atau struktur data.
+
+### 9.1 Dokumen yang ditambahkan
+
+| Dokumen | Tujuan |
+|---|---|
+| `docs/README.md` | Urutan baca, otoritas sumber, status informasi |
+| `docs/DOMAIN-MODEL.md` | Entitas, hubungan, dan invarian skema 6 |
+| `docs/ACCOUNTING-POLICY.md` | Definisi angka, pengakuan, dan pertanyaan bisnis terbuka |
+| `docs/ARCHITECTURE.md` | Arsitektur aktual dan arah refaktor bertahap |
+| `docs/DATA-DICTIONARY.md` | Field, satuan, format, dan kompatibilitas |
+| `docs/TEST-STRATEGY.md` | Strategi unit, integrasi, merge, UI, dan gerbang rilis |
+| `docs/DECISIONS/README.md` | Register ADR dan template; belum mengklaim ADR rinci telah disetujui |
+
+### 9.2 Dokumen yang diselaraskan
+
+- `AGENTS.md`: urutan baca wajib, batas perubahan, pemisahan fakta/kebijakan/usulan, dan kewajiban pembaruan dokumentasi.
+- `docs/ATURAN-BISNIS.md`: tautan dokumen pendamping dan status informasi yang lebih jelas.
+- `docs/SERAH-TERIMA.md`: urutan baca dan catatan pelaksanaan ini.
+
+### 9.3 Commit pada branch preview
+
+- `0725878` — indeks dokumentasi.
+- `49c2234` — model domain.
+- `065836c` — kebijakan angka dan pengakuan.
+- `b9b4551` — arsitektur.
+- `5cf4658` — kamus data.
+- `8aa12af` — strategi pengujian.
+- `8375da7` — register keputusan.
+- `9433eef` — kontrak kerja agen AI.
+- `b0c2dc8` — penyelarasan aturan bisnis.
+
+Semua perubahan tersebut hanya berupa dokumentasi. Tidak ada file aplikasi, tipe data, migrasi, atau aturan runtime yang diubah dalam rangkaian ini.
+
+### 9.4 Status verifikasi
+
+- [x] Dokumen dibuat di branch `preview`.
+- [x] Tipe entitas dan skema yang dirujuk dicocokkan dengan `src/types/bookkeeping.ts` dan `migrations.ts` skema 6.
+- [x] Aturan bisnis yang sudah tertulis dipertahankan; hal yang belum diputuskan ditandai terbuka.
+- [ ] Lint, seluruh tes, dan build setelah rangkaian perubahan ini: **Perlu verifikasi CI**.
+- [ ] Review otomatis PR setelah commit terakhir: **Perlu verifikasi**.
+- [ ] Pengujian perangkat nyata dan validasi pemilik: **Belum dilakukan**.
+
+### 9.5 Batas kerja berikutnya
+
+1. Tinjau isi dokumentasi dan hasil CI PR ini.
+2. Pemilik menyelesaikan verifikasi pasca-rilis pada kedua HP sesuai bagian 3.1.
+3. Pisahkan origin preview dan produksi sebelum migrasi skema 7; pekerjaan ini masih terblokir kebutuhan hosting/akun.
+4. Setelah prasyarat terpenuhi, mulai konsolidasi klasifikasi dan rumus sebagai perubahan kode terpisah dengan tes regresi.
+5. Jangan mulai migrasi skema 7 sebelum verifikasi perangkat dan cadangan kedua HP selesai.
+
+## 10. Implementasi lanjutan hasil audit (31 Desember 2026)
+
+Pemilik mengonfirmasi kedua HP telah diperbarui dan cadangan data sudah dibuat di luar HP. Catatan: hash `723acf7` yang sempat disebut dalam pertanyaan adalah SHA commit dasar `main`, bukan bukti mandiri versi yang tampil di Pengaturan; versi aplikasi di kedua HP tetap perlu dibaca langsung bila diperlukan untuk audit rilis.
+
+### 10.1 Perbaikan yang sudah diterapkan
+
+| Commit | Perubahan | Bukti |
+|---|---|---|
+| `6e2bf6f` | Perubahan saldo awal akun meminta konfirmasi eksplisit. Dialog menampilkan nilai lama/baru dan dampak terhadap saldo serta riwayat cocok saldo. | CI `Periksa` lulus (lint, tes, build). |
+| `10ba415` | Tes reproduksi pengingat cadangan ketika buku hanya berisi stok atau hanya peralatan. | Tes gagal sebelum perbaikan, sebagaimana diharapkan. |
+| `3efe762` | Pengingat cadangan kini mempertimbangkan transaksi, emas, stok, dan peralatan. Buku yang benar-benar kosong tetap tidak memicu pengingat. | CI `Periksa` lulus (lint, seluruh tes, build). |
+
+Tidak ada perubahan skema, migrasi, rumus akuntansi, atau kebijakan stok. Semua perubahan berada di `preview`.
+
+### 10.2 Temuan yang sudah ada sebelum rangkaian ini
+
+Pemeriksaan ulang kode menunjukkan beberapa temuan audit sebelumnya telah ditangani di branch:
+- feedback kegagalan saat mengoreksi transaksi yang memengaruhi stok;
+- z-index toast/modal dan penataan toast HP;
+- pesan kesalahan persisten pada layar pemulihan;
+- draf penyesuaian stok per barang;
+- field catatan pada akun, stok, dan peralatan.
+
+Ini diverifikasi melalui pembacaan kode; pengujian fisik HP untuk seluruh alur tersebut belum dilakukan ulang.
+
+### 10.3 Status berikutnya
+
+- PR #21 tetap terbuka menuju `main`; pemilik tetap menjadi satu-satunya pihak yang menggabungkan.
+- Branch `preview` berada di depan `main` dan tidak tertinggal pada pemeriksaan terakhir; hitungan commit akan bertambah saat catatan ini diperbarui.
+- Tidak ada perubahan pada `main`.
+- Pekerjaan audit berikutnya: audit akses alur Cadangan & Gabung, pelokalan pesan konflik merge, label pembatalan transaksi, lalu refaktor klasifikasi/rumus secara terpisah dengan tes regresi.
+- Pemisahan origin preview dari produksi tetap menjadi prasyarat sebelum migrasi skema 7.
+
+
+### 10.4 Perbaikan audit skema 6 berikutnya
+
+Perubahan berikut ditambahkan setelah PR #21 dibuka; seluruhnya tetap pada skema 6 dan branch `preview`.
+
+| Commit | Perubahan | Bukti |
+|---|---|---|
+| `c8c4b03` + `7b2c536` | Tes dan validasi tanggal pembelian peralatan agar tanggal masa depan ditolak, termasuk jalur "Sudah dimiliki". | CI akhir lulus. |
+| `3941950` + `3c01062` + `a48911f` | Saran kontak mencakup pihak pada tagihan dan penjual emas; dependensi pembaruan form ikut diperbarui. | Tes kontak dan CI akhir lulus. |
+| `9131a9d` + `2fe7915` + `e38178a` | CSV pembelian emas mengisi kolom Pelanggan/Pemasok dengan nama penjual; tes memastikan sel teks CSV tetap dikutip. | CI akhir lulus. |
+| `af3f961` + `28650f7` + `dc33c5e` + `4a26e9d` | Peringatan non-pemblokir saat DP awal utang atau pembelian peralatan baru berpotensi membuat saldo akun minus. | CI akhir lulus; uji layar HP 360 px masih perlu dilakukan pemilik. |
+
+**Catatan pemeriksaan:** audit menyebut peringatan tambahan pada penyesuaian kurang di Cocokkan Kas. Setelah menelusuri validasi dan reducer, `actualBalance` diwajibkan tidak negatif dan penyesuaian menyamakan saldo akun dengan nilai aktual yang dimasukkan. Karena itu, alur tersebut tidak dapat menghasilkan saldo minus melalui form ini; peringatan tambahan tidak ditambahkan agar tidak memberi alarm yang keliru.
+
+**CI:** run [Periksa #167](https://github.com/devPSA-Business/psa-business-pembukuan/actions/runs/52935543516) pada commit `e38178a` lulus: `npm ci`, `npm run lint`, `npm test`, dan `npm run build`.
+
+**Belum diverifikasi:** tampilan 360 px pada HP asli, hasil penggunaan kedua pemilik, dan pemisahan origin preview/produksi. Tidak ada perubahan pada `main` dan tidak ada migrasi skema.
+
+
+### 10.5 Konsolidasi logika skema 6
+
+Perapian berikut juga diterapkan tanpa mengubah skema data atau hasil angka pembukuan:
+
+- `src/domain/accounting/classify.ts` menjadi sumber klasifikasi tunggal untuk retail, jasa, retur, belanja stok, dan penanda penyesuaian kas skema 6. Kategori retail diberi metadata `isRetail`; nama kategori lama untuk belanja stok tetap dikenali melalui daftar alias eksplisit.
+- `analytics.ts`, `reducer.ts`, dan `transactionsCsv.ts` menggunakan fungsi klasifikasi bersama. Pencocokan substring `includes('jasa')` / `includes('penjualan')` di laporan dihilangkan.
+- `getAccountBalance()` kini memakai hasil `getAllAccountBalances()` sehingga rumus saldo transaksi, transfer, dan uang emas tidak terduplikasi.
+- `MonthlySummary.netProfit` diganti menjadi `cashSurplus` di domain, tampilan Beranda/Laporan, dan tes. Label antarmuka tetap **Selisih Kas Usaha**, bukan laba bersih.
+- `storage.ts` tidak lagi mengimpor `createSampleState`; state awal disediakan oleh `BookkeepingContext` melalui parameter `loadStateFromStorage()`. Tes persistensi diperbarui agar menyuntikkan state fallback secara eksplisit.
+
+**Batas yang sengaja dipertahankan:** `isCashAdjustment()` masih memakai penanda sistem pada skema 6. Field `source: 'cek_saldo'` tetap menunggu migrasi A2 skema 7 setelah prasyarat Tahap 0 selesai. Tidak ada perubahan rumus akuntansi, aturan stok, atau skema data.
+
+**CI final:** run [Periksa #213](https://github.com/devPSA-Business/psa-business-pembukuan/actions/runs/52936533620) pada commit `483c30c` lulus: `npm ci`, `npm run lint`, `npm test`, dan `npm run build`, termasuk seluruh perubahan dokumentasi yang ada pada commit tersebut.
+
+
+### 10.6 Penegasan batas isolasi pratinjau
+
+Pemeriksaan konfigurasi GitHub Pages mengonfirmasi bahwa versi asli dan `/preview/` diterbitkan sebagai dua jalur pada hostname yang sama (`devpsa-business.github.io`). Awalan namespace `pratinjau_` memisahkan kunci penyimpanan pada jalur aplikasi yang benar, tetapi **bukan isolasi origin** dan bukan batas keamanan yang kuat.
+
+- `PANDUAN-PUBLIKASI.md` dan `UJI-HP.md` kini secara eksplisit melarang penggunaan/pemulihan data produksi pada pratinjau.
+- Isolasi origin yang sesungguhnya masih memerlukan hostname berbeda (misalnya subdomain/domain khusus) atau akun Pages terpisah. Tidak ada konfigurasi DNS/hosting atau kredensial penerbitan yang tersedia di repo untuk menyelesaikannya dengan aman.
+- Karena itu migrasi skema 7 tetap ditahan. Jangan menganggap gerbang Tahap 0 selesai hanya karena CI otomatis lulus.
+- CI kode terakhir yang terverifikasi: run #214 pada commit `8bb2195` lulus. Dua perubahan dokumentasi keselamatan setelahnya memicu pemeriksaan CI baru dan harus ditunggu hasilnya.

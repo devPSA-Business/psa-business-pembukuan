@@ -329,7 +329,7 @@ export function useTransactionEntryForm({
 
   const contactSuggestions = useMemo(
     () => getContactSuggestions(state),
-    [state.contacts, state.transactions]
+    [state.contacts, state.transactions, state.debts, state.goldItems]
   );
 
   const handleKindChange = useCallback(

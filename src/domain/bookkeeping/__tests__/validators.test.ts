@@ -164,3 +164,21 @@ describe('batas nominal saat mengoreksi catatan lama', () => {
     expect(validateTransactionInput(input, state).ok).toBe(false);
   });
 });
+
+
+describe('validasi tanggal peralatan', () => {
+  it('menolak tanggal pembelian peralatan di masa depan', () => {
+    const result = validateFixedAsset({
+      name: 'Mesin',
+      purchaseDate: '2099-12-31',
+      purchasePrice: 1_000_000,
+      category: 'Mesin',
+      condition: 'Baik',
+    }, true);
+
+    expect(result).toMatchObject({
+      ok: false,
+      error: 'Tanggal tidak boleh di masa depan. Periksa tanggal isian dan jam HP.',
+    });
+  });
+});

@@ -1,6 +1,7 @@
 import { BookkeepingState } from '../types/bookkeeping';
 import { getGoldLedger } from '../domain/bookkeeping/gold';
-import { getGoodsDebts, getTxCogs, isCashAdjustment } from './analytics';
+import { isCashAdjustment } from '../domain/accounting/classify';
+import { getGoodsDebts, getTxCogs } from './analytics';
 import { CsvPeriod, csvText, inCsvPeriod } from './csv';
 
 /** Isi CSV transaksi (tanpa BOM). "HPP Total" bertanda: retur negatif. */
@@ -58,7 +59,9 @@ export function buildTransactionsCsv(current: BookkeepingState, period?: CsvPeri
       .map((g) =>
         [
           g.date, g.amount < 0 ? 'keluar' : 'masuk', csvText(g.label), '', Math.abs(g.amount),
-          csvText(accountName(g.accountId)), '', '', '', '', '', '',
+          csvText(accountName(g.accountId)), '',
+          csvText(g.label === 'Beli Emas' ? current.goldItems.find((item) => item.id === g.id)?.sellerName : ''),
+          '', '', '', '',
           csvText(g.detail), csvText(g.status), 'emas',
         ].join(',')
       ),

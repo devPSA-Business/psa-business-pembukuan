@@ -1,6 +1,14 @@
 # Aturan Bisnis dan Peta Sistem PSA-Business
 
-Acuan wajib sebelum mengubah angka, data, atau laporan. Status: **Berlaku** (ada di kode; sebagian baru di `preview`), **Cacat** (perilaku kode yang salah, jangan ditiru), **Usulan** (menunggu pemilik).
+Acuan wajib sebelum mengubah angka, data, atau laporan. Status: **Berlaku** (kebijakan diputuskan; bukti implementasi harus diperiksa terpisah), **Cacat** (perilaku kode yang salah, jangan ditiru), **Usulan** (menunggu keputusan pemilik), **Perlu verifikasi** (bukti belum cukup).
+
+Dokumen pendamping:
+- `ACCOUNTING-POLICY.md`: definisi angka dan pengakuan.
+- `DOMAIN-MODEL.md`: entitas dan invarian.
+- `DATA-DICTIONARY.md`: field dan format.
+- `ARCHITECTURE.md`: peta tanggung jawab kode.
+- `TEST-STRATEGY.md`: cara membuktikan perubahan.
+- `DECISIONS/README.md`: register keputusan teknis.
 
 ## 1. Usaha
 - Toko perhiasan imitasi dengan jasa (perawatan, sepuh, patri, reparasi, pesanan) dan buyback emas. 2 pemilik, tanpa tim IT, HP Android.
@@ -24,8 +32,10 @@ Acuan wajib sebelum mengubah angka, data, atau laporan. Status: **Berlaku** (ada
 4. Buyback emas tidak masuk `transactions`. Setiap ringkasan atau ekspor uang wajib menghitungnya atau menyatakan belum termasuk.
 5. Bulan terkunci menolak perubahan uang dan jumlah stok. Nama dan harga barang tetap bisa diubah.
 6. Perubahan struktur data wajib menaikkan skema, punya migrasi, dan tes.
-7. Kunci penyimpanan lewat `storageKey()`; teks CSV lewat `csvText()`.
-8. Klasifikasi laporan tidak boleh bergantung pada teks isian pengguna. (A2 sebagian: Penyesuaian Kas masih dikenali lewat nomor nota ditambah teks sistem.)
+7. Saldo akun boleh menjadi minus sesuai kondisi nyata; alur yang berpotensi membuatnya minus harus memberi peringatan yang jelas, bukan diam-diam mengubah atau menolak pencatatan.
+8. Kunci penyimpanan lewat `storageKey()`; teks CSV lewat `csvText()`.
+10. Klasifikasi retail, jasa, retur, dan belanja stok memakai metadata kategori di `src/domain/accounting/classify.ts`. Penyesuaian Kas masih memakai penanda teks sistem pada skema 6; migrasi A2 skema 7 belum dilakukan.
+9. Klasifikasi laporan tidak boleh bergantung pada teks isian pengguna. (A2 sebagian: Penyesuaian Kas masih dikenali lewat nomor nota ditambah teks sistem.)
 
 ## 4. Aturan kejadian
 | Kejadian | Aturan | Status |
@@ -39,6 +49,40 @@ Acuan wajib sebelum mengubah angka, data, atau laporan. Status: **Berlaku** (ada
 | Koreksi pembayaran tagihan | Jenis dan kategori tidak bisa diubah | Berlaku |
 | Batas nominal | Maksimal Rp 50.000.000 per transaksi | Berlaku |
 
+### 4.1 Matriks piutang berbarang (skema 6)
+
+| Skenario | Dampak stok | Dampak kas/laporan | Status |
+|---|---|---|---|
+| Piutang barang dibuat tanpa DP | Stok berkurang saat tagihan dicatat | Belum ada kas masuk, omzet, atau HPP yang diakui | Berlaku |
+| Piutang barang dibuat dengan DP | Stok berkurang saat tagihan dicatat | DP dicatat sebagai transaksi masuk; omzet dan HPP diakui proporsional terhadap DP | Berlaku |
+| Cicilan/pelunasan | Tidak ada mutasi stok tambahan | Kas masuk dan omzet/HPP diakui proporsional terhadap pembayaran | Berlaku |
+| Dibatalkan sebelum pembayaran aktif | Stok kembali melalui perhitungan ulang stok tagihan | Riwayat tagihan tetap tercatat sebagai dibatalkan | Berlaku |
+| Dibatalkan setelah ada pembayaran aktif | Stok tidak dikembalikan otomatis | Pembayaran/riwayat tetap tersimpan; bila barang benar-benar kembali, pemilik perlu membatalkan pembayaran atau mengoreksi stok secara terpisah | Berlaku |
+| Hapus permanen tanpa transaksi pembayaran tertaut | Perhitungan stok tagihan diperbarui; stok kembali bila tagihan aktif sebelumnya mengurangi stok | Catatan tagihan dihapus dari daftar aktif | Berlaku |
+| Hapus permanen setelah ada transaksi pembayaran tertaut | Tidak dilakukan | Ditolak; gunakan Batalkan/Arsipkan agar jejak pembayaran tetap utuh | Berlaku |
+| Gabung dua HP | Stok dihitung ulang dari baseline, mutasi, dan penyelesaian stok tagihan | Pembayaran disatukan berdasarkan identitas catatan; penggabungan ulang tidak boleh menggandakan dampak | Berlaku; uji skenario khusus tetap wajib |
+
+**Batas keputusan:** retur atas piutang barang yang baru dibayar sebagian/lunas, pengembalian uang, dan pengubahan kuantitas setelah cicilan belum memiliki aturan bisnis yang disetujui. Jangan menambah perilaku baru untuk skenario tersebut tanpa keputusan pemilik.
+
+### 4.2 Matriks izin saat bulan terkunci (skema 6)
+
+| Aksi | Saat bulan terkait terkunci | Catatan |
+|---|---|---|
+| Tambah transaksi | Ditolak bila tanggal transaksi berada pada bulan terkunci | Berlaku |
+| Koreksi transaksi | Ditolak bila bulan tanggal transaksi baru atau bulan transaksi asli terkunci | Berlaku |
+| Batalkan transaksi (void) | Ditolak bila bulan transaksi terkunci | Berlaku |
+| Catat pembayaran tagihan | Ditolak bila tanggal pembayaran berada pada bulan terkunci | Berlaku |
+| Buat/koreksi/batalkan/hapus tagihan | Ditolak bila bulan tanggal tagihan terkunci | Berlaku |
+| Ubah jumlah stok / penyesuaian stok | Ditolak untuk perubahan jumlah pada bulan terkunci | Berlaku |
+| Ubah nama atau harga barang | Diizinkan | Tidak mengubah jumlah stok |
+| Ubah saldo awal akun | Ditolak bila ada bulan terkunci dan nilai saldo awal berubah | Berlaku |
+| Tambah peralatan yang dibeli dari akun | Ditolak bila transaksi uang keluarnya bertanggal pada bulan terkunci | Berlaku |
+| Tambah peralatan yang sudah dimiliki / ubah data master peralatan | Tidak diblokir oleh kunci bulan saat ini | Tidak membuat transaksi kas baru; validasi tanggal kejadian tetap berlaku |
+| Cocokkan kas tanpa transaksi penyesuaian | Riwayat pemeriksaan dapat disimpan | Tidak mengubah saldo akun |
+| Cocokkan kas dengan transaksi penyesuaian otomatis | Ditolak bila tanggal penyesuaian berada pada bulan terkunci | Berlaku |
+
+Matriks ini menjelaskan perilaku skema 6 yang terlihat di validator dan reducer. Bila aturan produk hendak diperketat (misalnya mengunci seluruh perubahan peralatan), itu perubahan kebijakan terpisah, bukan bagian refaktor teknis.
+
 ## 5. Peta modul
 | Ubah | Berkas | Ikut diperiksa |
 |---|---|---|
@@ -46,14 +90,15 @@ Acuan wajib sebelum mengubah angka, data, atau laporan. Status: **Berlaku** (ada
 | Angka laporan | `utils/analytics.ts`, `gold.ts` | Beranda, Laporan, CSV di `BookkeepingContext.tsx` |
 | Struktur data | `types/bookkeeping.ts`, `migrations.ts` | `merge.ts`, `backupPreview.ts`, data contoh, tes migrasi |
 | Penyimpanan | `bookStore.ts`, `storage.ts` | Pemulihan, tes persistensi |
-| Kategori | `data/categories.ts` | Daftar belanja stok di `reducer.ts` dan `analytics.ts`, pencocokan teks "jasa"/"penjualan" |
+| Kategori & klasifikasi | `src/data/categories.ts`, `src/domain/accounting/classify.ts` | Metadata retail/jasa/retur/belanja stok; alias nama lama belanja stok tetap eksplisit |
 
 ## 6. Cara kerja agen AI
-1. Baca `AGENTS.md`, berkas ini, lalu berkas pada peta modul.
+1. Baca `AGENTS.md`, `docs/README.md`, lalu dokumen yang relevan.
 2. Bila aturan berstatus Usulan atau tidak tertulis, tanyakan pemilik; jangan menebak.
 3. Cacat: tulis tes yang gagal dulu, baru perbaiki.
 4. Sebelum push: `npm run lint && npm test && npm run build`.
-5. Laporkan yang dijalankan, yang belum, dan risikonya. Perbarui berkas ini dalam PR yang sama bila aturan berubah.
+5. Laporkan yang dijalankan, yang belum, dan risikonya. Perbarui dokumentasi yang terkait dalam PR yang sama.
+6. Bedakan keputusan bisnis, fakta implementasi, cacat, dan rekomendasi AI.
 
 ## 7. Selesai berarti
 Tes lulus; diuji di lebar 360 px; angka layar = CSV; cadangan lama masih bisa dipulihkan; gabung 2 HP dua kali tidak menggandakan data.

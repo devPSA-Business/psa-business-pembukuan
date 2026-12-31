@@ -24,7 +24,7 @@ describe('tanggal dan penyesuaian kas', () => {
       input: { accountId: s.accounts[0].id, actualBalance: 50000, date: today, reason: 'lebih', createAdjustmentTx: true },
     });
     expect(r.state.transactions).toHaveLength(1);
-    expect(getMonthlySummary(r.state, monthKeyOf(today))).toMatchObject({ incomeTotal: 0, otherIncome: 0, netProfit: 0, cashAdjustment: 50000 });
+    expect(getMonthlySummary(r.state, monthKeyOf(today))).toMatchObject({ incomeTotal: 0, otherIncome: 0, cashSurplus: 0, cashAdjustment: 50000 });
     expect(getDayCash(r.state, today)).toMatchObject({ masuk: 0, penyesuaian: 50000 });
   });
 });

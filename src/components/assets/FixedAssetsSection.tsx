@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Pencil, Trash2, X } from 'lucide-react';
-import { useBookkeeping } from '../../context/BookkeepingContext';
+import { useBookkeeping, useBookkeepingDerived } from '../../context/BookkeepingContext';
 import { FIXED_ASSET_CATEGORIES } from '../../data/categories';
 import { FixedAsset } from '../../types/bookkeeping';
 import {
@@ -20,6 +20,7 @@ interface FixedAssetsSectionProps {
 
 export function FixedAssetsSection({ addTrigger }: FixedAssetsSectionProps) {
   const { state, addFixedAsset, updateFixedAsset, deleteFixedAsset } = useBookkeeping();
+  const { accountBalances } = useBookkeepingDerived();
 
   const [showModal, setShowModal] = useState(false);
   const [editAsset, setEditAsset] = useState<FixedAsset | null>(null);
@@ -298,6 +299,11 @@ export function FixedAssetsSection({ addTrigger }: FixedAssetsSectionProps) {
                       <span className="mt-1 block text-xs font-normal text-ink-muted">
                         Uang keluar dicatat otomatis. Menghapus peralatan tidak membatalkannya; batalkan di Riwayat.
                       </span>
+                      {parseNumericInput(price) > (accountBalances[accountId] ?? 0) && (
+                        <span className="mt-2 block rounded-lg border border-warning-line bg-warning-soft px-3 py-2 text-xs font-medium text-warning-ink">
+                          Perhatian: pembelian ini akan membuat saldo akun minus sekitar {formatRp(parseNumericInput(price) - (accountBalances[accountId] ?? 0))}. Anda tetap dapat melanjutkan bila sesuai kondisi kas sebenarnya.
+                        </span>
+                      )}
                     </label>
                   )}
                 </fieldset>

@@ -13,3 +13,28 @@ describe('whatsappLink', () => {
     expect(whatsappLink('12345')).toBeNull();
   });
 });
+
+
+describe('getContactSuggestions', () => {
+  it('includes counterparties from debts and seller names from gold purchases', async () => {
+    const { getContactSuggestions } = await import('./contacts');
+    const names = getContactSuggestions({
+      contacts: [],
+      transactions: [],
+      debts: [
+        {
+          id: 'd1', direction: 'hutang', counterparty: 'Pemasok A', title: 'Stok',
+          totalAmount: 100_000, dueDate: '2026-12-31', createdDate: '2026-12-01', payments: [],
+        },
+      ],
+      goldItems: [
+        {
+          id: 'g1', date: '2026-12-01', description: 'Cincin', cost: 500_000,
+          accountId: 'a1', sellerName: 'Penjual Emas B', createdAt: '2026-12-01T00:00:00.000Z',
+        },
+      ],
+    });
+
+    expect(names).toEqual(['Pemasok A', 'Penjual Emas B']);
+  });
+});

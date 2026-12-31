@@ -1,4 +1,5 @@
 import { isMonthLocked } from './validators';
+import { isStockIncreaseTransaction } from '../accounting/classify';
 import {
   Account,
   BookkeepingState,
@@ -43,18 +44,6 @@ import {
   validateVoidTransaction,
 } from './validators';
 
-function isStockIncreaseCategory(tx: Pick<Transaction, 'kind' | 'category' | 'isReturn'>): boolean {
-  if (tx.kind !== 'keluar') return false;
-  if (tx.isReturn || tx.category === 'Retur & Refund Pelanggan') return true;
-  return (
-    tx.category === 'Belanja Stok Barang' ||
-    tx.category === 'Bahan Perawatan & Kemasan' ||
-    tx.category === 'Beli Barang Dagangan (Stok)' ||
-    tx.category === 'Bahan Perawatan & Sepuh' ||
-    tx.category === 'Kemasan, Kotak & Display'
-  );
-}
-
 const LOCKED_DEBT = 'Tagihan ini dari bulan yang sudah dikunci. Buka kunci di menu Laporan terlebih dahulu.';
 const LOCKED_OPENING = 'Saldo awal tidak bisa diubah karena ada bulan terkunci. Buka kunci di menu Laporan terlebih dahulu.';
 
@@ -63,7 +52,7 @@ export function getStockDeltaForTransaction(
 ): number {
   if (!tx.inventoryItemId || !tx.quantity || tx.quantity <= 0) return 0;
   if (tx.kind === 'masuk') return -tx.quantity;
-  if (isStockIncreaseCategory(tx)) return tx.quantity;
+  if (isStockIncreaseTransaction(tx)) return tx.quantity;
   return 0;
 }
 

@@ -1,14 +1,20 @@
-import { Contact, Transaction } from '../types/bookkeeping';
+import { Contact, DebtItem, GoldItem, Transaction } from '../types/bookkeeping';
 import { isActiveRecord } from './format';
 
 /** Saran nama pelanggan/pemasok dari buku kontak dan riwayat, urut abjad tanpa duplikat. */
-export function getContactSuggestions(state: { contacts: Contact[]; transactions: Transaction[] }): string[] {
+export function getContactSuggestions(state: { contacts: Contact[]; transactions: Transaction[]; debts: DebtItem[]; goldItems: GoldItem[] }): string[] {
   const names = new Set<string>();
   for (const c of state.contacts) {
     if (isActiveRecord(c) && c.name.trim()) names.add(c.name.trim());
   }
   for (const tx of state.transactions) {
     if (tx.counterparty?.trim()) names.add(tx.counterparty.trim());
+  }
+  for (const debt of state.debts) {
+    if (debt.counterparty.trim()) names.add(debt.counterparty.trim());
+  }
+  for (const item of state.goldItems) {
+    if (item.sellerName?.trim()) names.add(item.sellerName.trim());
   }
   return Array.from(names).sort((a, b) => a.localeCompare(b, 'id'));
 }

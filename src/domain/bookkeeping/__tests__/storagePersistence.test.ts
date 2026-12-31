@@ -37,7 +37,7 @@ describe('persistensi saveStateToStorage melalui IndexedDB', () => {
     await expect(storage.saveStateToStorage(state)).resolves.toEqual({ ok: true });
 
     const reopened = await launch();
-    expect(reopened.loadStateFromStorage().state.businessName).toBe('Toko Uji Tersimpan');
+    expect(reopened.loadStateFromStorage(createEmptyState()).state.businessName).toBe('Toko Uji Tersimpan');
   });
 
   it('penyimpanan berurutan tidak membiarkan hasil lama menimpa state terbaru', async () => {
@@ -52,7 +52,7 @@ describe('persistensi saveStateToStorage melalui IndexedDB', () => {
 
     expect(results).toEqual([{ ok: true }, { ok: true }]);
     const reopened = await launch();
-    expect(reopened.loadStateFromStorage().state.businessName).toBe('Versi Terbaru');
+    expect(reopened.loadStateFromStorage(createEmptyState()).state.businessName).toBe('Versi Terbaru');
   });
 
   it('kegagalan transaksi tidak mengganti data lama yang sudah tersimpan', async () => {
@@ -78,6 +78,6 @@ describe('persistensi saveStateToStorage melalui IndexedDB', () => {
 
     vi.restoreAllMocks();
     const reopened = await launch();
-    expect(reopened.loadStateFromStorage().state.businessName).toBe('Data Lama Aman');
+    expect(reopened.loadStateFromStorage(createEmptyState()).state.businessName).toBe('Data Lama Aman');
   });
 });
