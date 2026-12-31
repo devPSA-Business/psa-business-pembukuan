@@ -149,3 +149,11 @@ Jalankan di pratinjau. Buku pratinjau akan diganti.
 | Catat uang masuk dengan Nomor nota `REKONSILIASI` | Terhitung di Uang Masuk, bukan Penyesuaian Kas |
 | Riwayat > **Koreksi** pembayaran tagihan | Kategori hanya tertulis, tidak bisa dipilih |
 | Di buku berisi catatan sendiri: Muat Data Contoh, koreksi satu catatan contoh, lalu **Mulai Buku Kosong** | Ditolak dengan pesan. **Kembalikan data sebelumnya** memulihkan catatan sendiri |
+
+## Retur atas penjualan bulan lalu
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Buku Kosong. Catat penjualan 1 barang stok bertanggal bulan lalu, lalu returnya bertanggal hari ini. Buka Laporan bulan ini | Omzet Terhubung Stok dan HPP minus, Margin "—", ada keterangan minus |
+| Pindah ke bulan lalu | Angka penjualan bulan lalu tidak berubah |
+

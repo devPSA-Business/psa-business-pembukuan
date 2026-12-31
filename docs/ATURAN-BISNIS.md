@@ -1,6 +1,6 @@
 # Aturan Bisnis dan Peta Sistem PSA-Business
 
-Acuan wajib sebelum mengubah angka, data, atau laporan. Status: **Berlaku** (ada di kode `68b58cf`), **Cacat** (perilaku kode yang salah, jangan ditiru), **Usulan** (menunggu pemilik).
+Acuan wajib sebelum mengubah angka, data, atau laporan. Status: **Berlaku** (ada di kode; sebagian baru di `preview`), **Cacat** (perilaku kode yang salah, jangan ditiru), **Usulan** (menunggu pemilik).
 
 ## 1. Usaha
 - Toko perhiasan imitasi dengan jasa (perawatan, sepuh, patri, reparasi, pesanan) dan buyback emas. 2 pemilik, tanpa tim IT, HP Android.
@@ -32,7 +32,7 @@ Acuan wajib sebelum mengubah angka, data, atau laporan. Status: **Berlaku** (ada
 |---|---|---|
 | Jual bon | Stok keluar saat piutang dicatat; pendapatan dan modal diakui sebanding uang diterima | Berlaku |
 | Batal piutang barang | Stok kembali hanya bila belum ada pembayaran aktif | Berlaku |
-| Retur | Mengurangi omzet dan modal pada bulan retur | Usulan (kode: Cacat A1) |
+| Retur | Mengurangi omzet dan modal pada bulan retur; bulan itu boleh minus, margin % disembunyikan bila modalnya minus | Berlaku (keputusan pemilik, 31 Des 2026) |
 | Jasa lewat tagihan/DP | Diklasifikasikan sebagai jasa | Usulan (kode: Cacat A4) |
 | Pembayaran tagihan | Tanggal tidak boleh sebelum tagihan dibuat | Usulan (Cacat A5) |
 | Koreksi pembayaran tagihan | Jenis dan kategori tidak bisa diubah | Berlaku |

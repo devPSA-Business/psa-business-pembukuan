@@ -247,8 +247,9 @@ export function getMonthlySummary(state: BookkeepingState, monthKey: string): Mo
   }
 
   // Dikurangkan setelah semua transaksi dijumlahkan, agar tidak bergantung urutan catatan.
-  cogsTotal = Math.max(0, cogsTotal - returnedCogs);
-  linkedSalesIncome = Math.max(0, linkedSalesIncome - returnedSales);
+  // Retur mengurangi bulan saat retur (keputusan K3), sehingga bulan itu boleh minus.
+  cogsTotal -= returnedCogs;
+  linkedSalesIncome -= returnedSales;
 
   const topExpenses = Array.from(expenseMap.entries())
     .map(([category, amount]) => ({
@@ -264,7 +265,7 @@ export function getMonthlySummary(state: BookkeepingState, monthKey: string): Mo
 
   const grossProfitLinked = linkedSalesIncome - cogsTotal;
   const grossMarginPct =
-    linkedSalesIncome > 0 ? Math.round((grossProfitLinked / linkedSalesIncome) * 100) : null;
+    linkedSalesIncome > 0 && cogsTotal >= 0 ? Math.round((grossProfitLinked / linkedSalesIncome) * 100) : null;
 
   return {
     monthKey,
