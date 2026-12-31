@@ -1,6 +1,14 @@
 # Aturan Bisnis dan Peta Sistem PSA-Business
 
-Acuan wajib sebelum mengubah angka, data, atau laporan. Status: **Berlaku** (ada di kode; sebagian baru di `preview`), **Cacat** (perilaku kode yang salah, jangan ditiru), **Usulan** (menunggu pemilik).
+Acuan wajib sebelum mengubah angka, data, atau laporan. Status: **Berlaku** (kebijakan diputuskan; bukti implementasi harus diperiksa terpisah), **Cacat** (perilaku kode yang salah, jangan ditiru), **Usulan** (menunggu keputusan pemilik), **Perlu verifikasi** (bukti belum cukup).
+
+Dokumen pendamping:
+- `ACCOUNTING-POLICY.md`: definisi angka dan pengakuan.
+- `DOMAIN-MODEL.md`: entitas dan invarian.
+- `DATA-DICTIONARY.md`: field dan format.
+- `ARCHITECTURE.md`: peta tanggung jawab kode.
+- `TEST-STRATEGY.md`: cara membuktikan perubahan.
+- `DECISIONS/README.md`: register keputusan teknis.
 
 ## 1. Usaha
 - Toko perhiasan imitasi dengan jasa (perawatan, sepuh, patri, reparasi, pesanan) dan buyback emas. 2 pemilik, tanpa tim IT, HP Android.
@@ -49,11 +57,12 @@ Acuan wajib sebelum mengubah angka, data, atau laporan. Status: **Berlaku** (ada
 | Kategori | `data/categories.ts` | Daftar belanja stok di `reducer.ts` dan `analytics.ts`, pencocokan teks "jasa"/"penjualan" |
 
 ## 6. Cara kerja agen AI
-1. Baca `AGENTS.md`, berkas ini, lalu berkas pada peta modul.
+1. Baca `AGENTS.md`, `docs/README.md`, lalu dokumen yang relevan.
 2. Bila aturan berstatus Usulan atau tidak tertulis, tanyakan pemilik; jangan menebak.
 3. Cacat: tulis tes yang gagal dulu, baru perbaiki.
 4. Sebelum push: `npm run lint && npm test && npm run build`.
-5. Laporkan yang dijalankan, yang belum, dan risikonya. Perbarui berkas ini dalam PR yang sama bila aturan berubah.
+5. Laporkan yang dijalankan, yang belum, dan risikonya. Perbarui dokumentasi yang terkait dalam PR yang sama.
+6. Bedakan keputusan bisnis, fakta implementasi, cacat, dan rekomendasi AI.
 
 ## 7. Selesai berarti
 Tes lulus; diuji di lebar 360 px; angka layar = CSV; cadangan lama masih bisa dipulihkan; gabung 2 HP dua kali tidak menggandakan data.
