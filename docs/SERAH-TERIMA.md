@@ -352,7 +352,7 @@ Ini diverifikasi melalui pembacaan kode; pengujian fisik HP untuk seluruh alur t
 ### 10.3 Status berikutnya
 
 - PR #21 tetap terbuka menuju `main`; pemilik tetap menjadi satu-satunya pihak yang menggabungkan.
-- Branch `preview` berisi 15 commit di depan dan 0 di belakang `main` pada pemeriksaan terakhir.
+- Branch `preview` berada di depan `main` dan tidak tertinggal pada pemeriksaan terakhir; hitungan commit akan bertambah saat catatan ini diperbarui.
 - Tidak ada perubahan pada `main`.
 - Pekerjaan audit berikutnya: audit akses alur Cadangan & Gabung, pelokalan pesan konflik merge, label pembatalan transaksi, lalu refaktor klasifikasi/rumus secara terpisah dengan tes regresi.
 - Pemisahan origin preview dari produksi tetap menjadi prasyarat sebelum migrasi skema 7.
