@@ -129,7 +129,7 @@ export function ReportsView({ tab, onTabChange }: ReportsViewProps) {
                 className="inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg border border-[#D3D0C5] bg-white px-3.5 py-2 text-xs font-medium text-[#14171A] hover:bg-[#F6F6F3]"
               >
                 <Download className="h-3.5 w-3.5" />
-                Unduh CSV
+                Unduh Tabel CSV
               </button>
               <button
                 type="button"
@@ -141,11 +141,14 @@ export function ReportsView({ tab, onTabChange }: ReportsViewProps) {
                 }`}
               >
                 {closed ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
-                {closed ? 'Buka Kunci' : 'Tutup Buku Bulan'}
+                {closed ? 'Buka Kunci' : 'Tutup Buku'}
               </button>
             </div>
 
           </div>
+          <p className="px-1 text-xs leading-relaxed text-[#5A6169]">
+            Tabel CSV berisi data transaksi bulan ini dan dapat dibuka di aplikasi spreadsheet. Format ini bukan file Excel .xlsx.
+          </p>
 
           <ConfirmDialog
             open={confirmClosure}
