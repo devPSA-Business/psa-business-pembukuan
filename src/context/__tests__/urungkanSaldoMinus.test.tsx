@@ -3,6 +3,7 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { describe, expect, it } from 'vitest';
+import { TransactionEntryForm } from '../../components/transactions/TransactionEntryForm';
 import { toDateInputValue } from '../../utils/format';
 import { BookkeepingProvider, useBookkeeping } from '../BookkeepingContext';
 import { ToastProvider, useToast } from '../ToastContext';
@@ -15,32 +16,40 @@ function Probe() {
   return null;
 }
 
-const add = (kind: 'masuk' | 'keluar', amount: number) => {
-  let id = '';
-  act(() => {
-    const res = api.addTransaction({
-      date: toDateInputValue(), kind, amount, accountId: 'acc_tunai', category: 'Lain-lain',
-    });
-    expect(res.ok).toBe(true);
-    id = res.txId!;
-  });
-  return id;
-};
-
 describe('Urungkan setelah simpan', () => {
   it('memperingatkan bila uang masuk yang diurungkan sudah terpakai', () => {
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-    const root = createRoot(document.body.appendChild(document.createElement('div')));
-    act(() => root.render(<ToastProvider><BookkeepingProvider><Probe /></BookkeepingProvider></ToastProvider>));
+    Element.prototype.scrollIntoView = () => {};
+    const host = document.body.appendChild(document.createElement('div'));
+    const root = createRoot(host);
+    act(() => root.render(
+      <ToastProvider><BookkeepingProvider><Probe /><TransactionEntryForm idPrefix="uji" /></BookkeepingProvider></ToastProvider>
+    ));
 
-    const awal = api.derived.accountBalances.acc_tunai;
-    const masuk = add('masuk', 100_000);
-    // Tombol dipegang sejak sebelum pengeluaran berikutnya, seperti notifikasi yang masih tampil.
-    const urungkan = api.undoSavedTransaction;
-    add('keluar', awal + 100_000);
-    act(() => urungkan(masuk));
+    const amount = host.querySelector<HTMLInputElement>('input[id$="-amount"]')!;
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(amount, '100000');
+      amount.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const sub = [...host.querySelectorAll('button')].find((b) => b.textContent?.includes('Penjualan Retail Perhiasan'))!;
+    act(() => sub.click());
+    act(() => host.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
 
-    expect(api.derived.accountBalances.acc_tunai).toBe(-100_000);
+    const saved = toasts.find((t) => t.action?.label === 'Urungkan')!;
+    expect(saved).toBeDefined();
+    const accountId = api.state.transactions.find((t) => t.amount === 100_000)!.accountId;
+    const balance = api.derived.accountBalances[accountId];
+
+    // Uangnya terpakai selagi notifikasi masih tampil.
+    act(() => {
+      const res = api.addTransaction({
+        date: toDateInputValue(), kind: 'keluar', amount: balance, accountId, category: 'Lain-lain',
+      });
+      expect(res.ok).toBe(true);
+    });
+    act(() => saved.action!.onClick());
+
+    expect(api.derived.accountBalances[accountId]).toBe(-100_000);
     expect(toasts.some((t) => t.tone === 'warning' && t.text.includes('minus'))).toBe(true);
 
     act(() => root.unmount());
