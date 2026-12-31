@@ -48,6 +48,40 @@ Dokumen pendamping:
 | Koreksi pembayaran tagihan | Jenis dan kategori tidak bisa diubah | Berlaku |
 | Batas nominal | Maksimal Rp 50.000.000 per transaksi | Berlaku |
 
+### 4.1 Matriks piutang berbarang (skema 6)
+
+| Skenario | Dampak stok | Dampak kas/laporan | Status |
+|---|---|---|---|
+| Piutang barang dibuat tanpa DP | Stok berkurang saat tagihan dicatat | Belum ada kas masuk, omzet, atau HPP yang diakui | Berlaku |
+| Piutang barang dibuat dengan DP | Stok berkurang saat tagihan dicatat | DP dicatat sebagai transaksi masuk; omzet dan HPP diakui proporsional terhadap DP | Berlaku |
+| Cicilan/pelunasan | Tidak ada mutasi stok tambahan | Kas masuk dan omzet/HPP diakui proporsional terhadap pembayaran | Berlaku |
+| Dibatalkan sebelum pembayaran aktif | Stok kembali melalui perhitungan ulang stok tagihan | Riwayat tagihan tetap tercatat sebagai dibatalkan | Berlaku |
+| Dibatalkan setelah ada pembayaran aktif | Stok tidak dikembalikan otomatis | Pembayaran/riwayat tetap tersimpan; bila barang benar-benar kembali, pemilik perlu membatalkan pembayaran atau mengoreksi stok secara terpisah | Berlaku |
+| Hapus permanen tanpa transaksi pembayaran tertaut | Perhitungan stok tagihan diperbarui; stok kembali bila tagihan aktif sebelumnya mengurangi stok | Catatan tagihan dihapus dari daftar aktif | Berlaku |
+| Hapus permanen setelah ada transaksi pembayaran tertaut | Tidak dilakukan | Ditolak; gunakan Batalkan/Arsipkan agar jejak pembayaran tetap utuh | Berlaku |
+| Gabung dua HP | Stok dihitung ulang dari baseline, mutasi, dan penyelesaian stok tagihan | Pembayaran disatukan berdasarkan identitas catatan; penggabungan ulang tidak boleh menggandakan dampak | Berlaku; uji skenario khusus tetap wajib |
+
+**Batas keputusan:** retur atas piutang barang yang baru dibayar sebagian/lunas, pengembalian uang, dan pengubahan kuantitas setelah cicilan belum memiliki aturan bisnis yang disetujui. Jangan menambah perilaku baru untuk skenario tersebut tanpa keputusan pemilik.
+
+### 4.2 Matriks izin saat bulan terkunci (skema 6)
+
+| Aksi | Saat bulan terkait terkunci | Catatan |
+|---|---|---|
+| Tambah transaksi | Ditolak bila tanggal transaksi berada pada bulan terkunci | Berlaku |
+| Koreksi transaksi | Ditolak bila bulan tanggal transaksi baru atau bulan transaksi asli terkunci | Berlaku |
+| Batalkan transaksi (void) | Ditolak bila bulan transaksi terkunci | Berlaku |
+| Catat pembayaran tagihan | Ditolak bila tanggal pembayaran berada pada bulan terkunci | Berlaku |
+| Buat/koreksi/batalkan/hapus tagihan | Ditolak bila bulan tanggal tagihan terkunci | Berlaku |
+| Ubah jumlah stok / penyesuaian stok | Ditolak untuk perubahan jumlah pada bulan terkunci | Berlaku |
+| Ubah nama atau harga barang | Diizinkan | Tidak mengubah jumlah stok |
+| Ubah saldo awal akun | Ditolak bila ada bulan terkunci dan nilai saldo awal berubah | Berlaku |
+| Tambah peralatan yang dibeli dari akun | Ditolak bila transaksi uang keluarnya bertanggal pada bulan terkunci | Berlaku |
+| Tambah peralatan yang sudah dimiliki / ubah data master peralatan | Tidak diblokir oleh kunci bulan saat ini | Tidak membuat transaksi kas baru; validasi tanggal kejadian tetap berlaku |
+| Cocokkan kas tanpa transaksi penyesuaian | Riwayat pemeriksaan dapat disimpan | Tidak mengubah saldo akun |
+| Cocokkan kas dengan transaksi penyesuaian otomatis | Ditolak bila tanggal penyesuaian berada pada bulan terkunci | Berlaku |
+
+Matriks ini menjelaskan perilaku skema 6 yang terlihat di validator dan reducer. Bila aturan produk hendak diperketat (misalnya mengunci seluruh perubahan peralatan), itu perubahan kebijakan terpisah, bukan bagian refaktor teknis.
+
 ## 5. Peta modul
 | Ubah | Berkas | Ikut diperiksa |
 |---|---|---|
