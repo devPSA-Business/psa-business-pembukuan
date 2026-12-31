@@ -50,7 +50,7 @@ import {
   readLastMergeDate,
   saveStateToStorage,
 } from '../domain/bookkeeping/storage';
-import { isDisposableBook } from '../domain/bookkeeping/disposable';
+import { isOwnBook, planUndo } from '../domain/bookkeeping/disposable';
 import { readStrayCopy, watchBookStore } from '../domain/bookkeeping/bookStore';
 import { writeEntryDraft } from '../utils/entryDraft';
 import { ToastAction, useToast } from './ToastContext';
@@ -579,14 +579,18 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
       if (externalChangeRef.current) return { ok: false, error: STALE_MESSAGE };
       const currentRecovery = recoveryRef.current;
       // Di mode pemulihan yang tampil hanyalah data contoh; jangan jadikan data contoh sebagai salinan Urungkan.
-      const undoFrom = !currentRecovery && !isFirstRun ? stateRef.current : null;
+      let undoFrom = !currentRecovery && !isFirstRun ? stateRef.current : null;
+      // Buku contoh/kosong tidak boleh menimpa salinan data asli yang masih tersimpan.
+      const previous = readPreRestore()?.state ?? null;
+      const keepUndo = !!undoFrom && !!previous && isOwnBook(previous) && planUndo(undoFrom, previous) !== 'save';
+      if (keepUndo) undoFrom = null;
       if (currentRecovery?.raw && !keepRawCopy(currentRecovery.raw)) {
         const error = 'Salinan data asli belum aman. Tekan "Unduh data asli" terlebih dahulu.';
         notify(error, 'error');
         return { ok: false, error };
       }
       try {
-        await commitReplacement(next, { undoFrom, clearUndo: !undoFrom });
+        await commitReplacement(next, { undoFrom, clearUndo: !undoFrom && !keepUndo });
       } catch {
         const error =
           'Penyimpanan perangkat gagal. Buku sebelumnya tidak diubah; coba lagi atau unduh cadangan JSON.';
@@ -600,7 +604,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
       }
       applyCommittedState(next);
       setIsFirstRun(false);
-      setPreRestoreAt(undoFrom ? (readPreRestore()?.savedAt ?? new Date().toISOString()) : null);
+      setPreRestoreAt(readPreRestore()?.savedAt ?? null);
       setStorageWarning(null);
       notify('Cadangan berhasil dipulihkan.');
       return { ok: true };
@@ -611,9 +615,12 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
   const mergeBackup = useCallback(
     async (merged: BookkeepingState): Promise<{ ok: boolean; error?: string }> => {
       if (externalChangeRef.current) return { ok: false, error: STALE_MESSAGE };
-      const undoFrom = !isFirstRun && !recoveryRef.current ? stateRef.current : null;
+      let undoFrom = !isFirstRun && !recoveryRef.current ? stateRef.current : null;
+      const previous = readPreRestore()?.state ?? null;
+      const keepUndo = !!undoFrom && !!previous && isOwnBook(previous) && planUndo(undoFrom, previous) !== 'save';
+      if (keepUndo) undoFrom = null;
       try {
-        await commitReplacement(merged, { undoFrom, clearUndo: !undoFrom });
+        await commitReplacement(merged, { undoFrom, clearUndo: !undoFrom && !keepUndo });
       } catch {
         const error =
           'Penyimpanan perangkat gagal. Buku sebelumnya tidak diubah; coba lagi atau unduh cadangan JSON.';
@@ -622,7 +629,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
       }
       applyCommittedState(merged);
       setIsFirstRun(false);
-      setPreRestoreAt(undoFrom ? (readPreRestore()?.savedAt ?? new Date().toISOString()) : null);
+      setPreRestoreAt(readPreRestore()?.savedAt ?? null);
       setStorageWarning(null);
       const now = new Date().toISOString();
       markMergeDone(now);
@@ -686,7 +693,14 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
     async (next: BookkeepingState, message: string) => {
       if (externalChangeRef.current) return notify(STALE_MESSAGE, 'error');
       if (recoveryRef.current) return;
-      const undoFrom = isDisposableBook(stateRef.current) ? null : stateRef.current;
+      const plan = planUndo(stateRef.current, readPreRestore()?.state ?? null);
+      if (plan === 'block') {
+        return notify(
+          'Belum diganti: data asli Anda masih tersimpan. Buka Pengaturan, tekan "Kembalikan data sebelumnya" dulu. Catatan di data contoh akan hilang.',
+          'error'
+        );
+      }
+      const undoFrom = plan === 'save' ? stateRef.current : null;
       try {
         await commitReplacement(next, { undoFrom });
       } catch {

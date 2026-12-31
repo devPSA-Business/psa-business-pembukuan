@@ -25,3 +25,22 @@ export function isDisposableBook(state: BookkeepingState): boolean {
   const current = fingerprint(state);
   return current === fingerprint(createEmptyState()) || current === fingerprint(createSampleState());
 }
+
+/** Buku berisi catatan milik pengguna (bukan data contoh, bukan kosong). */
+export const isOwnBook = (state: BookkeepingState): boolean =>
+  !state.usingSampleData && !isDisposableBook(state);
+
+/**
+ * Nasib salinan Urungkan (hanya satu slot) saat buku sekarang akan diganti.
+ * - save: salin buku sekarang.
+ * - keep: buku sekarang tidak perlu disalin; salinan lama dibiarkan.
+ * - block: menyalin data contoh yang sudah diubah akan menghapus data asli yang tersimpan.
+ */
+export function planUndo(
+  current: BookkeepingState,
+  previous: BookkeepingState | null
+): 'save' | 'keep' | 'block' {
+  if (isDisposableBook(current)) return 'keep';
+  if (current.usingSampleData && previous && isOwnBook(previous)) return 'block';
+  return 'save';
+}

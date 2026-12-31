@@ -39,6 +39,7 @@ Selama A, catat juga bila ada tombol tertutup keyboard atau navigasi bawah, atau
 
 ## Aturan pakai dua HP
 
+- Setiap tutup toko, **Bagikan Cadangan** ke luar HP (atau ke HP satunya).
 - Hitung fisik stok (opname) dan cek saldo: kerjakan di **satu HP saja**. Bila di dua HP, koreksinya terhitung dua kali.
 - Barang tinggal sedikit yang terjual di dua HP bisa membuat stok minus setelah digabung. Ikuti peringatannya dan hitung ulang.
 
@@ -147,3 +148,4 @@ Jalankan di pratinjau. Buku pratinjau akan diganti.
 | Muat Data Contoh, koreksi nominal satu catatan, **Mulai Buku Kosong**, lalu **Kembalikan data sebelumnya** | Koreksi tadi masih ada |
 | Catat uang masuk dengan Nomor nota `REKONSILIASI` | Terhitung di Uang Masuk, bukan Penyesuaian Kas |
 | Riwayat > **Koreksi** pembayaran tagihan | Kategori hanya tertulis, tidak bisa dipilih |
+| Di buku berisi catatan sendiri: Muat Data Contoh, koreksi satu catatan contoh, lalu **Mulai Buku Kosong** | Ditolak dengan pesan. **Kembalikan data sebelumnya** memulihkan catatan sendiri |
