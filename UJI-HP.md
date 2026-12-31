@@ -23,7 +23,7 @@ Kalau angka berbeda: berhenti, screenshot, tulis nomor langkahnya.
 | 10 | Catat uang masuk 10.000 | 1.300.000 |
 | 11 | Pengaturan > **Simpan ke File (JSON)** | File ada di folder Unduhan |
 | 12 | Catat uang masuk 7.000, lalu **Pulihkan & Timpa Total** pakai file langkah 11 | 1.300.000 |
-| 13 | Pengaturan > **Kembalikan data sebelum pemulihan** | 1.307.000 |
+| 13 | Pengaturan > **Kembalikan data sebelumnya** | 1.307.000 |
 | 14 | Ulangi **Pulihkan & Timpa Total** pakai file langkah 11 | 1.300.000 |
 | 15 | Nyalakan mode pesawat, tutup aplikasi, buka lagi | Terbuka, tetap 1.300.000 |
 
@@ -39,6 +39,7 @@ Selama A, catat juga bila ada tombol tertutup keyboard atau navigasi bawah, atau
 
 ## Aturan pakai dua HP
 
+- Setiap tutup toko, **Bagikan Cadangan** ke luar HP (atau ke HP satunya).
 - Hitung fisik stok (opname) dan cek saldo: kerjakan di **satu HP saja**. Bila di dua HP, koreksinya terhitung dua kali.
 - Barang tinggal sedikit yang terjual di dua HP bisa membuat stok minus setelah digabung. Ikuti peringatannya dan hitung ulang.
 
@@ -119,3 +120,49 @@ Sebelum membuka versi ini di data asli: cadangkan kedua HP ke luar HP.
 | Koreksi yang sama, tekan pilihan di **Sering dipakai** | Akun tetap seperti semula |
 | Koreksi catatan lama di atas Rp50 juta, ubah Catatan saja (bila ada) | Tersimpan |
 | Ubah nominal catatan itu ke angka lain yang masih di atas Rp50 juta | Ditolak dengan pesan |
+
+## Perbaikan audit (retur, reset, pembayaran tagihan, status stok)
+
+Jalankan di pratinjau. Buku pratinjau akan diganti.
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Jual 1 barang dari stok, lalu catat retur penuh barang itu di bulan yang sama. Buka Laporan | Penjualan tertaut stok Rp 0 dan modalnya Rp 0 |
+| Pengaturan > **Mulai Buku Kosong**, lalu **Kembalikan data sebelumnya** | Data lama kembali utuh |
+| Mulai Buku Kosong, lalu Muat Data Contoh, lalu **Kembalikan data sebelumnya** | Yang kembali tetap data lama sebelum dikosongkan |
+| Stok: edit harga jual barang berstatus "Lambat" | Status "Lambat" tetap ada |
+
+## Kontak, CSV, pengingat, dan offline
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Menu > Pelanggan & Pemasok, pada pelanggan yang pernah diretur | "Masuk" sudah dikurangi retur; piutang dan utang tertulis terpisah |
+| Riwayat > **CSV**, buka di aplikasi spreadsheet | Ada kolom **Kelompok**; HPP pada retur bernilai minus |
+| Bulan lalu hanya berisi Beli Emas dan belum dikunci | Beranda mengingatkan "Laporan bulan lalu belum dikunci" |
+| Buka pratinjau tanpa internet | Tidak berlaku: pratinjau tidak bekerja offline. Uji di versi asli setelah rilis |
+
+## Tindak lanjut review PR #20
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Muat Data Contoh, koreksi nominal satu catatan, **Mulai Buku Kosong**, lalu **Kembalikan data sebelumnya** | Koreksi tadi masih ada |
+| Catat uang masuk dengan Nomor nota `REKONSILIASI` | Terhitung di Uang Masuk, bukan Penyesuaian Kas |
+| Riwayat > **Koreksi** pembayaran tagihan | Kategori hanya tertulis, tidak bisa dipilih |
+| Di buku berisi catatan sendiri: Muat Data Contoh, koreksi satu catatan contoh, lalu **Mulai Buku Kosong** | Ditolak dengan pesan. **Kembalikan data sebelumnya** memulihkan catatan sendiri |
+
+## Retur atas penjualan bulan lalu
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Buku Kosong. Catat penjualan 1 barang stok bertanggal bulan lalu, lalu returnya bertanggal hari ini. Buka Laporan bulan ini | Omzet Terhubung Stok dan HPP minus, Margin "—", ada keterangan minus |
+| Pindah ke bulan lalu | Angka penjualan bulan lalu tidak berubah |
+
+
+## Tanggal tagihan dan kunci stok
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Tagihan > Catat Piutang, ubah **Tanggal Tagihan** ke 3 hari lalu, simpan. **Bayar / Cicil** bertanggal kemarin | Tersimpan |
+| Pada piutang yang sama, **Bayar / Cicil** bertanggal 5 hari lalu | Ditolak dengan pesan tanggal tagihan |
+| Laporan: kunci **bulan ini**. Menu Stok: ubah jumlah barang | Ditolak. Ubah harga jual saja tetap bisa. Buka lagi kuncinya |
+| Menu > Beli Emas dari penjual yang namanya ada di Pelanggan & Pemasok, lalu buka daftar kontak | "Keluar" bertambah sebesar harga beli |

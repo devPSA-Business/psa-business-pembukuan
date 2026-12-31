@@ -1,4 +1,5 @@
-import { csvText, inCsvPeriod, monthCsvPeriod, CsvPeriod } from '../utils/csv';
+import { monthCsvPeriod, CsvPeriod } from '../utils/csv';
+import { buildTransactionsCsv } from '../utils/transactionsCsv';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { getGoldLedger, getHeldGoldValue } from '../domain/bookkeeping/gold';
 import {
@@ -49,6 +50,7 @@ import {
   readLastMergeDate,
   saveStateToStorage,
 } from '../domain/bookkeeping/storage';
+import { isOwnBook, planUndo } from '../domain/bookkeeping/disposable';
 import { readStrayCopy, watchBookStore } from '../domain/bookkeeping/bookStore';
 import { writeEntryDraft } from '../utils/entryDraft';
 import { ToastAction, useToast } from './ToastContext';
@@ -242,12 +244,28 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, isFirstRun, recovery]);
 
+  // Selama buku diganti, perubahan baru ditolak agar tidak tertimpa isi pengganti.
+  const replacingRef = useRef(false);
+  const commitReplacement = useCallback(async (...args: Parameters<typeof commitBookReplacement>) => {
+    replacingRef.current = true;
+    try {
+      await commitBookReplacement(...args);
+    } finally {
+      replacingRef.current = false;
+    }
+  }, []);
+
   const dispatch = useCallback(
     (action: BookkeepingAction, options?: { silentError?: boolean }): { ok: boolean; error?: string; createdId?: string } => {
       // Jangan pernah menyatakan "tersimpan" bila penyimpanan sedang dihentikan.
       if (externalChangeRef.current) {
         if (!options?.silentError) notify(STALE_MESSAGE, 'error');
         return { ok: false, error: STALE_MESSAGE };
+      }
+      if (replacingRef.current) {
+        const error = 'Buku sedang diganti. Tunggu sebentar, lalu simpan lagi.';
+        if (!options?.silentError) notify(error, 'error');
+        return { ok: false, error };
       }
       const result = applyBookkeepingAction(stateRef.current, action);
       if (result.feedback.ok) {
@@ -271,6 +289,18 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
       state.closedMonths.some((m) => m.monthKey === monthKey && isMonthClosedEntry(m)),
     [state.closedMonths]
   );
+
+  // Pengingat bergantung tanggal: hitung ulang saat hari berganti walau data tidak berubah.
+  const [today, setToday] = useState(() => toDateInputValue());
+  useEffect(() => {
+    const refresh = () => setToday(toDateInputValue());
+    const timer = window.setInterval(refresh, 60_000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, []);
 
   const derived = useMemo<BookkeepingDerived>(() => {
     const accountBalances = getAllAccountBalances(state);
@@ -307,7 +337,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
       assetAlertCount: lowStockCount + dueDebtsCount,
       dueDebtsCount,
     };
-  }, [state]);
+  }, [state, today]);
 
   const addTransaction = useCallback(
     (input: Omit<Transaction, 'id' | 'createdAt'>, options?: { silentError?: boolean }) => {
@@ -461,68 +491,9 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
   const exportTransactionsCSV = useCallback(
     (filter?: string | CsvPeriod) => {
       const period = typeof filter === 'string' ? monthCsvPeriod(filter) : filter;
-      const current = stateRef.current;
-      const accountName = (id: string) => current.accounts.find((a) => a.id === id)?.name || id;
-      const rows = current.transactions
-        .filter((t) => inCsvPeriod(t.date, period))
-        .sort((a, b) => a.date.localeCompare(b.date));
-
-      const itemName = (id?: string) =>
-        id ? current.inventory.find((i) => i.id === id)?.name || '' : '';
-
-      const header = [
-        'Tanggal',
-        'Jenis',
-        'Kategori',
-        'Sub-kategori',
-        'Nominal',
-        'Akun',
-        'Akun Tujuan',
-        'Pelanggan/Pemasok',
-        'Referensi',
-        'Item Stok',
-        'Jumlah',
-        'HPP Total',
-        'Catatan',
-        'Status',
-      ];
-      const csvLines = [
-        header.join(','),
-        ...rows.map((t) =>
-          [
-            t.date,
-            t.kind,
-            csvText(t.category),
-            csvText(t.subcategory),
-            t.amount,
-            csvText(accountName(t.accountId)),
-            t.toAccountId ? csvText(accountName(t.toAccountId)) : '',
-            csvText(t.counterparty),
-            csvText(t.reference),
-            csvText(itemName(t.inventoryItemId)),
-            t.quantity ?? '',
-            t.inventoryItemId && t.quantity && t.unitCost !== undefined
-              ? t.quantity * t.unitCost
-              : '',
-            csvText(t.note),
-            t.voided ? csvText(`Batal (${t.voidReason || ''})`) : 'Aktif',
-          ].join(',')
-        ),
-        ...getGoldLedger(current)
-          .filter((g) => inCsvPeriod(g.date, period))
-          .reverse()
-          .map((g) =>
-            [
-              g.date, g.amount < 0 ? 'keluar' : 'masuk', csvText(g.label), '', Math.abs(g.amount),
-              csvText(accountName(g.accountId)), '', '', '', '', '', '',
-              csvText(g.detail), csvText(g.status),
-            ].join(',')
-          ),
-      ];
-
       const suffix = period?.suffix || 'semua';
       downloadFile(
-        `\uFEFF${csvLines.join('\n')}`,
+        `\uFEFF${buildTransactionsCsv(stateRef.current, period)}`,
         `psa-business-transaksi-${suffix}.csv`,
         'text/csv;charset=utf-8;'
       );
@@ -603,27 +574,23 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
     writeEntryDraft(null);
   }, []);
 
-  const replaceBook = useCallback(
-    (next: BookkeepingState) => {
-      writeEntryDraft(null);
-      dispatch({ type: 'state/replace', state: next });
-    },
-    [dispatch]
-  );
-
   const restoreBackup = useCallback(
     async (next: BookkeepingState): Promise<{ ok: boolean; error?: string }> => {
       if (externalChangeRef.current) return { ok: false, error: STALE_MESSAGE };
       const currentRecovery = recoveryRef.current;
       // Di mode pemulihan yang tampil hanyalah data contoh; jangan jadikan data contoh sebagai salinan Urungkan.
-      const undoFrom = !currentRecovery && !isFirstRun ? stateRef.current : null;
+      let undoFrom = !currentRecovery && !isFirstRun ? stateRef.current : null;
+      // Buku contoh/kosong tidak boleh menimpa salinan data asli yang masih tersimpan.
+      const previous = readPreRestore()?.state ?? null;
+      const keepUndo = !!undoFrom && !!previous && isOwnBook(previous) && planUndo(undoFrom, previous) !== 'save';
+      if (keepUndo) undoFrom = null;
       if (currentRecovery?.raw && !keepRawCopy(currentRecovery.raw)) {
         const error = 'Salinan data asli belum aman. Tekan "Unduh data asli" terlebih dahulu.';
         notify(error, 'error');
         return { ok: false, error };
       }
       try {
-        await commitBookReplacement(next, { undoFrom, clearUndo: !undoFrom });
+        await commitReplacement(next, { undoFrom, clearUndo: !undoFrom && !keepUndo });
       } catch {
         const error =
           'Penyimpanan perangkat gagal. Buku sebelumnya tidak diubah; coba lagi atau unduh cadangan JSON.';
@@ -637,20 +604,23 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
       }
       applyCommittedState(next);
       setIsFirstRun(false);
-      setPreRestoreAt(undoFrom ? (readPreRestore()?.savedAt ?? new Date().toISOString()) : null);
+      setPreRestoreAt(readPreRestore()?.savedAt ?? null);
       setStorageWarning(null);
       notify('Cadangan berhasil dipulihkan.');
       return { ok: true };
     },
-    [applyCommittedState, clearErrors, isFirstRun, notify]
+    [applyCommittedState, clearErrors, isFirstRun, notify, commitReplacement]
   );
 
   const mergeBackup = useCallback(
     async (merged: BookkeepingState): Promise<{ ok: boolean; error?: string }> => {
       if (externalChangeRef.current) return { ok: false, error: STALE_MESSAGE };
-      const undoFrom = !isFirstRun && !recoveryRef.current ? stateRef.current : null;
+      let undoFrom = !isFirstRun && !recoveryRef.current ? stateRef.current : null;
+      const previous = readPreRestore()?.state ?? null;
+      const keepUndo = !!undoFrom && !!previous && isOwnBook(previous) && planUndo(undoFrom, previous) !== 'save';
+      if (keepUndo) undoFrom = null;
       try {
-        await commitBookReplacement(merged, { undoFrom, clearUndo: !undoFrom });
+        await commitReplacement(merged, { undoFrom, clearUndo: !undoFrom && !keepUndo });
       } catch {
         const error =
           'Penyimpanan perangkat gagal. Buku sebelumnya tidak diubah; coba lagi atau unduh cadangan JSON.';
@@ -659,7 +629,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
       }
       applyCommittedState(merged);
       setIsFirstRun(false);
-      setPreRestoreAt(undoFrom ? (readPreRestore()?.savedAt ?? new Date().toISOString()) : null);
+      setPreRestoreAt(readPreRestore()?.savedAt ?? null);
       setStorageWarning(null);
       const now = new Date().toISOString();
       markMergeDone(now);
@@ -667,7 +637,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
       notify('Data berhasil digabungkan. Salinan sebelum gabung disimpan otomatis untuk Urungkan.');
       return { ok: true };
     },
-    [applyCommittedState, isFirstRun, notify]
+    [applyCommittedState, isFirstRun, notify, commitReplacement]
   );
 
   const undoRestore = useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
@@ -678,7 +648,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
       return { ok: false, error: 'Salinan sebelum pemulihan tidak tersedia.' };
     }
     try {
-      await commitBookReplacement(previous.state, { clearUndo: true });
+      await commitReplacement(previous.state, { clearUndo: true });
     } catch {
       const error = 'Gagal mengembalikan data. Salinan Urungkan tetap tersimpan; silakan coba lagi.';
       notify(error, 'error');
@@ -689,7 +659,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
     setStorageWarning(null);
     notify('Data sebelum pemulihan sudah dikembalikan.');
     return { ok: true };
-  }, [applyCommittedState, notify]);
+  }, [applyCommittedState, notify, commitReplacement]);
 
   const startEmptyFromRecovery = useCallback(
     async (rawDownloaded: boolean): Promise<{ ok: boolean; error?: string }> => {
@@ -699,7 +669,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
       }
       const empty = createEmptyState();
       try {
-        await commitBookReplacement(empty, { clearUndo: true });
+        await commitReplacement(empty, { clearUndo: true });
       } catch {
         return {
           ok: false,
@@ -715,18 +685,44 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
       notify('Buku kosong siap digunakan.');
       return { ok: true };
     },
-    [applyCommittedState, clearErrors, notify]
+    [applyCommittedState, clearErrors, notify, commitReplacement]
+  );
+
+  /** Ganti seluruh buku (contoh/kosong) dengan salinan Urungkan bila ada catatan sendiri. */
+  const replaceWithBackup = useCallback(
+    async (next: BookkeepingState, message: string) => {
+      if (externalChangeRef.current) return notify(STALE_MESSAGE, 'error');
+      if (recoveryRef.current) return;
+      const plan = planUndo(stateRef.current, readPreRestore()?.state ?? null);
+      if (plan === 'block') {
+        return notify(
+          'Belum diganti: data asli Anda masih tersimpan. Buka Pengaturan, tekan "Kembalikan data sebelumnya" dulu. Catatan di data contoh akan hilang.',
+          'error'
+        );
+      }
+      const undoFrom = plan === 'save' ? stateRef.current : null;
+      try {
+        await commitReplacement(next, { undoFrom });
+      } catch {
+        notify('Penyimpanan perangkat gagal. Buku tidak diubah; coba lagi.', 'error');
+        return;
+      }
+      applyCommittedState(next);
+      setIsFirstRun(false);
+      setPreRestoreAt(readPreRestore()?.savedAt ?? null);
+      setStorageWarning(null);
+      notify(message);
+    },
+    [applyCommittedState, notify, commitReplacement]
   );
 
   const loadSampleData = useCallback(() => {
-    replaceBook(createSampleState());
-    notify('Data contoh retail & perawatan perhiasan berhasil dimuat.');
-  }, [replaceBook, notify]);
+    void replaceWithBackup(createSampleState(), 'Data contoh retail & perawatan perhiasan berhasil dimuat.');
+  }, [replaceWithBackup]);
 
   const resetToEmpty = useCallback(() => {
-    replaceBook(createEmptyState());
-    notify('Buku kas dikosongkan. Anda siap memulai pencatatan usaha yang baru.');
-  }, [replaceBook, notify]);
+    void replaceWithBackup(createEmptyState(), 'Buku kas dikosongkan. Anda siap memulai pencatatan usaha yang baru.');
+  }, [replaceWithBackup]);
 
   const value = useMemo<BookkeepingContextValue>(
     () => ({
@@ -899,6 +895,7 @@ export function useContacts() {
     contacts: state.contacts,
     transactions: state.transactions,
     debts: state.debts,
+    goldItems: state.goldItems,
     addContact,
     updateContact,
     deleteContact,

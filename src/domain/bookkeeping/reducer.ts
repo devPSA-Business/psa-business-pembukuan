@@ -163,6 +163,10 @@ function applyStockChanges(
   };
 }
 
+/** Jumlah stok ikut kunci bulan (K6). Nama dan harga tetap bisa diubah. */
+const STOCK_LOCKED_MESSAGE =
+  'Bulan ini sudah dikunci, jadi jumlah stok tidak bisa diubah. Buka kunci di menu Laporan terlebih dahulu.';
+
 export type BookkeepingAction =
   | GoldAction
   | { type: 'state/replace'; state: BookkeepingState }
@@ -310,6 +314,20 @@ export function applyBookkeepingAction(
       const existing = state.transactions.find((t) => t.id === action.id);
       if (!existing) {
         return { state, feedback: { ok: false, tone: 'error', message: 'Transaksi tidak ditemukan.' } };
+      }
+      if (
+        existing.debtId &&
+        ((action.patch.category !== undefined && action.patch.category !== existing.category) ||
+          (action.patch.kind !== undefined && action.patch.kind !== existing.kind))
+      ) {
+        return {
+          state,
+          feedback: {
+            ok: false,
+            tone: 'error',
+            message: 'Jenis dan kategori pembayaran tagihan tidak bisa diubah. Kembalikan ke semula lalu simpan.',
+          },
+        };
       }
       const merged: Omit<Transaction, 'id' | 'createdAt'> = {
         date: action.patch.date ?? existing.date,
@@ -601,7 +619,16 @@ export function applyBookkeepingAction(
         const stock = applyStockChanges(
           state.inventory,
           state.stockMovements,
-          [{ itemId: soldItem.id, delta: -input.quantity!, reason: 'sale', txId: debtId }],
+          [
+            {
+              itemId: soldItem.id,
+              delta: -input.quantity!,
+              reason: 'sale',
+              txId: debtId,
+              // Tagihan bertanggal mundur tidak boleh memundurkan tanggal gerak barang.
+              skipLastMovedUpdate: input.createdDate < soldItem.lastMovedDate,
+            },
+          ],
           input.createdDate,
           nowIso,
           deviceId
@@ -813,6 +840,9 @@ export function applyBookkeepingAction(
       if (!check.ok) {
         return { state, feedback: { ok: false, tone: 'error', message: check.error } };
       }
+      if (action.item.stock > 0 && isMonthLocked(state, toDateInputValue())) {
+        return { state, feedback: { ok: false, tone: 'error', message: STOCK_LOCKED_MESSAGE } };
+      }
       const newItem: InventoryItem = {
         ...action.item,
         id: generateId('inv'),
@@ -852,6 +882,9 @@ export function applyBookkeepingAction(
       }
 
       if (patchedStock !== undefined && patchedStock !== existing.stock) {
+        if (isMonthLocked(state, toDateInputValue())) {
+          return { state, feedback: { ok: false, tone: 'error', message: STOCK_LOCKED_MESSAGE } };
+        }
         const delta = patchedStock - existing.stock;
         const applied = applyStockChanges(
           state.inventory.map((i) => (i.id === action.id ? preparedItem : i)),
@@ -901,6 +934,9 @@ export function applyBookkeepingAction(
       }
       const date = action.date || toDateInputValue();
       const reason = action.reason || 'adjust';
+      if (isMonthLocked(state, date)) {
+        return { state, feedback: { ok: false, tone: 'error', message: STOCK_LOCKED_MESSAGE } };
+      }
       const stock = applyStockChanges(
         state.inventory,
         state.stockMovements,

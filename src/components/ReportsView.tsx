@@ -441,6 +441,11 @@ export function ReportsView({ tab, onTabChange }: ReportsViewProps) {
                     </p>
                   </div>
                 </div>
+                {(summary.linkedSalesIncome < 0 || summary.cogsTotal < 0) && (
+                  <p className="mt-3 text-xs text-[#5F6772]">
+                    Angka minus karena barang yang diretur bulan ini lebih besar daripada yang terjual bulan ini.
+                  </p>
+                )}
                 {summary.unlinkedRetailCount > 0 && (
                   <p className="mt-3 text-xs text-[#5F6772]">
                     Catatan: masih ada {summary.unlinkedRetailCount} transaksi penjualan retail

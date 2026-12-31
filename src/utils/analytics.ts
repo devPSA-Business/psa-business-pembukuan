@@ -1,4 +1,4 @@
-import { AppSubTab, BookkeepingState, Transaction } from '../types/bookkeeping';
+import { DebtItem, AppSubTab, BookkeepingState, Transaction } from '../types/bookkeeping';
 import {
   daysFromToday,
   formatRp,
@@ -138,8 +138,30 @@ export interface MonthlySummary {
 }
 
 /** Koreksi dari Cek Saldo: mengubah saldo, tetapi bukan pendapatan atau biaya usaha. */
-export function isCashAdjustment(tx: { reference?: string }): boolean {
-  return tx.reference === 'REKONSILIASI';
+export function isCashAdjustment(tx: { reference?: string; counterparty?: string; note?: string }): boolean {
+  // Nomor nota bisa diketik pengguna, jadi harus disertai salah satu teks yang diisi sistem.
+  return (
+    tx.reference === 'REKONSILIASI' &&
+    (tx.counterparty === 'Penyesuaian Cek Saldo' || !!tx.note?.startsWith('Koreksi saldo nyata:'))
+  );
+}
+
+export const isReturnTx = (tx: Pick<Transaction, 'kind' | 'isReturn' | 'category'>) =>
+  tx.kind === 'keluar' && (!!tx.isReturn || tx.category === 'Retur & Refund Pelanggan');
+
+export const getGoodsDebts = (debts: DebtItem[]) =>
+  new Map(debts.filter((d) => d.inventoryItemId && d.quantity).map((d) => [d.id, d]));
+
+/** Modal barang yang diakui satu transaksi: positif untuk penjualan, negatif untuk retur. */
+export function getTxCogs(tx: Transaction, goodsDebts: Map<string, DebtItem>): number | undefined {
+  if (isCashAdjustment(tx)) return undefined;
+  const linked = tx.inventoryItemId && tx.quantity && tx.unitCost !== undefined ? tx.unitCost * tx.quantity : undefined;
+  if (isReturnTx(tx)) return linked === undefined ? undefined : -linked;
+  if (tx.kind !== 'masuk') return undefined;
+  const goods = tx.debtId ? goodsDebts.get(tx.debtId) : undefined;
+  if (!goods) return linked;
+  // Pembayaran bon barang: modal diakui sebanding uang yang diterima.
+  return Math.round(((goods.unitCost ?? 0) * goods.quantity! * tx.amount) / goods.totalAmount) + (linked ?? 0);
 }
 
 export function getMonthlySummary(state: BookkeepingState, monthKey: string): MonthlySummary {
@@ -159,11 +181,13 @@ export function getMonthlySummary(state: BookkeepingState, monthKey: string): Mo
   let privateDrawings = 0;
   let transfersTotal = 0;
   let txCount = 0;
+  let returnedCogs = 0;
+  let returnedSales = 0;
 
   const expenseMap = new Map<string, number>();
   const incomeMap = new Map<string, number>();
 
-  const goodsDebts = new Map(state.debts.filter((d) => d.inventoryItemId && d.quantity).map((d) => [d.id, d]));
+  const goodsDebts = getGoodsDebts(state.debts);
 
   for (const tx of state.transactions) {
     if (tx.voided) continue;
@@ -175,12 +199,11 @@ export function getMonthlySummary(state: BookkeepingState, monthKey: string): Mo
     } else if (tx.kind === 'masuk') {
       incomeTotal += tx.amount;
       incomeMap.set(tx.category, (incomeMap.get(tx.category) || 0) + tx.amount);
-      // Pembayaran bon barang adalah penjualan; modalnya diakui sebanding uang yang diterima.
-      const goods = tx.debtId ? goodsDebts.get(tx.debtId) : undefined;
-      if (goods) {
+      cogsTotal += getTxCogs(tx, goodsDebts) ?? 0;
+      // Pembayaran bon barang adalah penjualan.
+      if (tx.debtId && goodsDebts.has(tx.debtId)) {
         retailIncome += tx.amount;
         linkedSalesIncome += tx.amount;
-        cogsTotal += Math.round(((goods.unitCost ?? 0) * goods.quantity! * tx.amount) / goods.totalAmount);
       } else if (tx.category.toLowerCase().includes('jasa')) {
         serviceIncome += tx.amount;
       } else if (tx.category.toLowerCase().includes('penjualan')) {
@@ -192,17 +215,16 @@ export function getMonthlySummary(state: BookkeepingState, monthKey: string): Mo
         otherIncome += tx.amount;
       }
       if (tx.inventoryItemId && tx.quantity && tx.unitCost !== undefined) {
-        cogsTotal += tx.unitCost * tx.quantity;
         linkedSalesIncome += tx.amount;
       }
     } else if (tx.kind === 'keluar') {
       expenseTotal += tx.amount;
       expenseMap.set(tx.category, (expenseMap.get(tx.category) || 0) + tx.amount);
-      if (tx.isReturn || tx.category === 'Retur & Refund Pelanggan') {
+      if (isReturnTx(tx)) {
         returnTotal += tx.amount;
         if (tx.inventoryItemId && tx.quantity && tx.unitCost !== undefined) {
-          cogsTotal = Math.max(0, cogsTotal - tx.unitCost * tx.quantity);
-          linkedSalesIncome = Math.max(0, linkedSalesIncome - tx.amount);
+          returnedCogs += tx.unitCost * tx.quantity;
+          returnedSales += tx.amount;
         }
       } else if (
         tx.category === 'Belanja Stok Barang' ||
@@ -224,6 +246,11 @@ export function getMonthlySummary(state: BookkeepingState, monthKey: string): Mo
     }
   }
 
+  // Dikurangkan setelah semua transaksi dijumlahkan, agar tidak bergantung urutan catatan.
+  // Retur mengurangi bulan saat retur (keputusan K3), sehingga bulan itu boleh minus.
+  cogsTotal -= returnedCogs;
+  linkedSalesIncome -= returnedSales;
+
   const topExpenses = Array.from(expenseMap.entries())
     .map(([category, amount]) => ({
       category,
@@ -238,7 +265,7 @@ export function getMonthlySummary(state: BookkeepingState, monthKey: string): Mo
 
   const grossProfitLinked = linkedSalesIncome - cogsTotal;
   const grossMarginPct =
-    linkedSalesIncome > 0 ? Math.round((grossProfitLinked / linkedSalesIncome) * 100) : null;
+    linkedSalesIncome > 0 && cogsTotal >= 0 ? Math.round((grossProfitLinked / linkedSalesIncome) * 100) : null;
 
   return {
     monthKey,
@@ -455,9 +482,9 @@ export function buildBusinessReminders(state: BookkeepingState): BusinessReminde
   }
 
   // Routine 3: Previous month not locked yet
-  const prevHasTx = state.transactions.some(
-    (t) => !t.voided && monthKeyOf(t.date) === prevMonth
-  );
+  const prevHasTx =
+    state.transactions.some((t) => !t.voided && monthKeyOf(t.date) === prevMonth) ||
+    getGoldLedger(state).some((g) => g.status === 'Aktif' && monthKeyOf(g.date) === prevMonth);
   const prevClosed = state.closedMonths.some(
     (m) => m.monthKey === prevMonth && isMonthClosedEntry(m)
   );
