@@ -100,7 +100,7 @@ export interface MonthlySummary {
   returnTotal: number;
   operatingExpense: number;
   /** Cash surplus/deficit (incomeTotal - expenseTotal). Does not separate COGS/HPP. */
-  netProfit: number;
+  cashSurplus: number;
   /** Operational cash surplus excluding stock purchases (incomeTotal - operatingExpense - returnTotal). */
   operatingCashSurplus: number;
   /** Income minus customer returns/refunds. */
@@ -247,7 +247,7 @@ export function getMonthlySummary(state: BookkeepingState, monthKey: string): Mo
     stockPurchaseExpense,
     returnTotal,
     operatingExpense,
-    netProfit: incomeTotal - expenseTotal,
+    cashSurplus: incomeTotal - expenseTotal,
     operatingCashSurplus: incomeTotal - operatingExpense - returnTotal,
     netSalesIncome: incomeTotal - returnTotal,
     cogsTotal,
