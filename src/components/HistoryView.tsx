@@ -17,6 +17,7 @@ import {
 } from '../utils/format';
 import { useModalA11y } from '../hooks/useModalA11y';
 import { CsvPeriod, monthCsvPeriod } from '../utils/csv';
+import { negativeBalanceWarning } from '../domain/bookkeeping/negativeBalance';
 
 interface HistoryViewProps {
   onOpenQuickEntry: (preset?: QuickEntryPreset) => void;
@@ -146,6 +147,10 @@ export function HistoryView({ onOpenQuickEntry, onOpenGold }: HistoryViewProps) 
     (kindFilter !== 'semua' ? 1 : 0) +
     (accountFilter !== 'semua' ? 1 : 0) +
     (showVoided ? 1 : 0);
+
+  const voidWarning = voidTarget
+    ? negativeBalanceWarning(state, { type: 'transaction/void', id: voidTarget.id, reason: '' })
+    : null;
 
   const confirmVoid = () => {
     if (!voidTarget) return;
@@ -527,6 +532,11 @@ export function HistoryView({ onOpenQuickEntry, onOpenGold }: HistoryViewProps) 
                   : accountName(voidTarget.accountId)}
               </p>
             </div>
+            {voidWarning && (
+              <p className="mt-3 rounded-lg border border-warning-line bg-warning-soft px-3 py-2 text-xs font-medium text-warning-ink">
+                {voidWarning}
+              </p>
+            )}
             <div className="mt-4">
               <label htmlFor="void-reason" className="block text-sm font-medium text-ink">
                 Alasan pembatalan

@@ -5,6 +5,7 @@ interface ConfirmDialogProps {
   open: boolean;
   title: string;
   description: string;
+  warning?: string | null;
   confirmLabel: string;
   cancelLabel?: string;
   destructive?: boolean;
@@ -17,6 +18,7 @@ export function ConfirmDialog({
   open,
   title,
   description,
+  warning,
   confirmLabel,
   cancelLabel = 'Batal',
   destructive = false,
@@ -56,6 +58,11 @@ export function ConfirmDialog({
           </button>
         </div>
         <p className="mt-2 text-sm leading-relaxed text-[#5A6169]">{description}</p>
+        {warning && (
+          <p className="mt-3 rounded-lg border border-warning-line bg-warning-soft px-3 py-2 text-xs font-medium text-warning-ink">
+            {warning}
+          </p>
+        )}
         <div className="mt-6 flex items-center justify-end gap-3">
           <button
             type="button"
