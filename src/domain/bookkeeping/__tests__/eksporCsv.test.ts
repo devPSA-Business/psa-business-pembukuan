@@ -35,6 +35,6 @@ describe('A8: CSV sama dengan angka layar', () => {
     expect(sum((r) => r.Kelompok === 'modal')).toBe(m.capitalAdded);
     expect(sum((r) => r.Kelompok === 'usaha', 'HPP Total')).toBe(m.cogsTotal);
     expect(sum((r) => r.Kelompok === 'emas')).toBe(500000);
-    expect(rows.find((r) => r.Kelompok === 'emas')?.['Pelanggan/Pemasok']).toBe('Rina');
+    expect(rows.find((r) => r.Kelompok === 'emas')?.['Pelanggan/Pemasok']).toBe('"Rina"');
   });
 });
