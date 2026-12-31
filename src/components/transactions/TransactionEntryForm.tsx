@@ -662,6 +662,27 @@ export function TransactionEntryForm({
             {form.subcategory ? ` → ${form.subcategory}` : ''}
           </strong>
         </p>
+        {!editTx && amountValue > 0 && (
+          <p className="mb-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold text-ink" aria-live="polite">
+            {form.kind === 'transfer' ? (
+              <span>
+                Pindah {formatRp(amountValue)} dari {form.accounts.find((a) => a.id === form.accountId)?.name || 'akun asal'}
+                {' '}ke {form.accounts.find((a) => a.id === form.toAccountId)?.name || 'akun tujuan'}
+              </span>
+            ) : (
+              <span>
+                Kas {form.kind === 'masuk' || form.kind === 'modal' ? '+' : '−'}{formatRp(amountValue)}
+                {' '}{form.kind === 'masuk' || form.kind === 'modal' ? 'ke' : 'dari'}{' '}
+                {form.accounts.find((a) => a.id === form.accountId)?.name || 'akun terpilih'}
+              </span>
+            )}
+            {form.canLinkStock && form.linkedInventoryItem && quantityValue > 0 && (
+              <span>
+                Stok {form.kind === 'masuk' ? '−' : '+'}{quantityValue} {form.linkedInventoryItem.unit}
+              </span>
+            )}
+          </p>
+        )}
         <div className="flex items-center gap-2.5">
           {onCancel && (
             <button
