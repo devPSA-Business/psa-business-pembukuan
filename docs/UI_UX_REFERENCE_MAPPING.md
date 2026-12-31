@@ -22,10 +22,10 @@ Status: baseline pemetaan sebelum implementasi UI/UX ke PSA Business Pembukuan.
 | Area referensi | Pemetaan pada PSA Business Pembukuan |
 | --- | --- |
 | Beranda | Beranda/ringkasan kas, kondisi usaha, pengingat, aktivitas terbaru |
-| Front Line / Workspace | Area kerja harian: Catat transaksi, Riwayat, Stok, Beli Emas |
+| Front Line / Workspace | Tombol Catat Transaksi dan kelompok Area Kerja: Riwayat, Stok, Beli Emas |
 | Back Office / Office | Pusat pengelolaan: Hutang & Piutang, Pelanggan & Pemasok, Kas & Rekening, Peralatan Usaha |
-| Eksekutif | Laporan, ringkasan periode, rekonsiliasi, tutup/buka buku |
-| Settings | Identitas usaha, PIN/kunci aplikasi, cadangan JSON, ekspor CSV, gabung/pulihkan cadangan, data contoh/reset |
+| Eksekutif | Laporan, ringkasan periode, rekonsiliasi, tutup/buka buku; ditempatkan sebagai kelompok tersendiri |
+| Settings | Pengaturan & Cadangan di sidebar dan kelompok Pengaturan & Keamanan di Menu: identitas usaha, PIN/kunci aplikasi, cadangan JSON, ekspor CSV, gabung/pulihkan cadangan, data contoh/reset |
 
 ## Menu tujuan yang dipertahankan
 
@@ -48,6 +48,12 @@ Status: baseline pemetaan sebelum implementasi UI/UX ke PSA Business Pembukuan.
 - UI boleh mengambil pola visual/interaksi dari referensi, tetapi aturan pembukuan, reducer, validasi stok, format data, penyimpanan lokal/offline-first, dan mekanisme backup/merge PSA Business Pembukuan tetap menjadi sumber kebenaran.
 - Perubahan istilah UI mengikuti baseline proyek: gunakan “Hutang & Piutang” dan “Kas & Rekening”; istilah teknis/domain internal tidak perlu diganti.
 - Tidak mengubah kebijakan stok atau perhitungan akuntansi sebagai bagian dari pekerjaan UI/UX.
+
+## Status implementasi navigasi
+
+- Sidebar desktop dan halaman Menu kini memakai pemisahan yang konsisten: Aktivitas Harian, Front Line / Area Kerja, Back Office, dan Eksekutif. Pengaturan tetap menjadi area tersendiri.
+- Catat Transaksi dipertahankan sebagai aksi utama yang menonjol, bukan disembunyikan di dalam kelompok menu.
+- Pada HP, navigasi bawah tetap ringkas; halaman Menu mengelompokkan tujuan Back Office, Eksekutif, dan Pengaturan.
 
 ## Tahapan implementasi yang disarankan
 
