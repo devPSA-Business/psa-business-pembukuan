@@ -399,3 +399,20 @@ Pemeriksaan konfigurasi GitHub Pages mengonfirmasi bahwa versi asli dan `/previe
 - Isolasi origin yang sesungguhnya masih memerlukan hostname berbeda (misalnya subdomain/domain khusus) atau akun Pages terpisah. Tidak ada konfigurasi DNS/hosting atau kredensial penerbitan yang tersedia di repo untuk menyelesaikannya dengan aman.
 - Karena itu migrasi skema 7 tetap ditahan. Jangan menganggap gerbang Tahap 0 selesai hanya karena CI otomatis lulus.
 - CI kode terakhir yang terverifikasi: run #214 pada commit `8bb2195` lulus. Dua perubahan dokumentasi keselamatan setelahnya memicu pemeriksaan CI baru dan harus ditunggu hasilnya.
+
+### 10.7 Perbaikan pesan konflik penggabungan (31 Desember 2026)
+
+Audit lanjutan dilakukan setelah PR #21 dirilis ke `main` dan branch `preview` diselaraskan kembali.
+
+- **Akses cadangan/gabung:** tombol cadangan dan `Gabungkan Cadangan` sudah tersedia pada Pengaturan > Cadangan Data. Beranda juga menyediakan aksi cepat membuat cadangan saat pengingat aktif. Tidak dibuat jalur gabung kedua di Beranda agar alur pemulihan/penggabungan tidak terduplikasi.
+- **Pembatalan transaksi:** `HistoryView.tsx` sudah memakai ikon `Ban`, label `Batalkan`, dan keterangan aksesibilitas bahwa riwayat tetap tersimpan. Tidak perlu perubahan ulang.
+- **Pesan konflik merge:** ditemukan sisa format teknis yang belum ramah pengguna: timestamp ISO, bulan `YYYY-MM`, serta ID internal pada sebagian galat integritas. Pesan sekarang memakai tanggal/waktu Indonesia, nama bulan Indonesia, tidak menampilkan ID internal, dan menjelaskan bahwa penggabungan diblokir serta file cadangan perlu diperiksa.
+- **Cakupan:** hanya teks peringatan; tidak mengubah algoritme merge, aturan konflik, saldo, stok, pengakuan akuntansi, atau skema data.
+
+Commit:
+- `4397461` — tes reproduksi untuk timestamp, bulan tertutup, dan pesan galat integritas. CI gagal pada 3 ekspektasi baru (211 dari 214 tes lulus), sesuai tujuan tes sebelum perbaikan.
+- `a239ca2` — perbaikan pesan peringatan penggabungan.
+
+**CI final:** run [Periksa #222](https://github.com/devPSA-Business/psa-business-pembukuan/actions/runs/52938141780) lulus: `npm ci`, `npm run lint`, seluruh 214 tes pada 37 berkas, dan `npm run build`.
+
+**Belum dilakukan:** pengujian alur pada HP fisik oleh pemilik, termasuk penggabungan dua perangkat. Isolasi origin pratinjau juga belum tersedia; gunakan hanya data percobaan dan jangan pulihkan cadangan produksi di `/preview/`. Migrasi skema 7 tetap ditahan.
