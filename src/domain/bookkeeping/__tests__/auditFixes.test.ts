@@ -29,3 +29,18 @@ describe('A1: retur pada bulan yang sama', () => {
     expect(getMonthlySummary(s, '2026-12')).toMatchObject({ linkedSalesIncome: 0, cogsTotal: 0, returnTotal: 100000 });
   });
 });
+
+describe('A6: pembayaran tagihan', () => {
+  it('menolak perubahan kategori atau jenis, tetapi catatan tetap bisa diubah', () => {
+    let s = run(createEmptyState(), {
+      type: 'debt/add',
+      input: { direction: 'piutang', counterparty: 'Ani', title: 'Sepuh', totalAmount: 200000, createdDate: '2026-12-28', dueDate: '2027-01-10' },
+    });
+    s = run(s, { type: 'debt/recordPayment', input: { debtId: s.debts[0].id, amount: 50000, date: '2026-12-28', accountId: s.accounts[0].id } });
+    const id = s.transactions[0].id;
+    for (const patch of [{ category: 'Jasa Perawatan' }, { kind: 'modal' as const }]) {
+      expect(applyBookkeepingAction(s, { type: 'transaction/update', id, patch }).feedback.ok).toBe(false);
+    }
+    expect(run(s, { type: 'transaction/update', id, patch: { note: 'ok' } }).transactions[0].note).toBe('ok');
+  });
+});

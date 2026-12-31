@@ -311,6 +311,20 @@ export function applyBookkeepingAction(
       if (!existing) {
         return { state, feedback: { ok: false, tone: 'error', message: 'Transaksi tidak ditemukan.' } };
       }
+      if (
+        existing.debtId &&
+        ((action.patch.category !== undefined && action.patch.category !== existing.category) ||
+          (action.patch.kind !== undefined && action.patch.kind !== existing.kind))
+      ) {
+        return {
+          state,
+          feedback: {
+            ok: false,
+            tone: 'error',
+            message: 'Jenis dan kategori pembayaran tagihan tidak bisa diubah. Kembalikan ke semula lalu simpan.',
+          },
+        };
+      }
       const merged: Omit<Transaction, 'id' | 'createdAt'> = {
         date: action.patch.date ?? existing.date,
         kind: action.patch.kind ?? existing.kind,
