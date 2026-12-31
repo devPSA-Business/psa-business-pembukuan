@@ -4,6 +4,7 @@ import { getAccountBalance, getTotalReceivables } from '../../../utils/analytics
 import { parseAndMigrateBookkeepingData } from '../migrations';
 import { applyBookkeepingAction } from '../reducer';
 import { mergeBackups } from '../merge';
+import { formatDateTimeID, formatMonthID } from '../../../utils/format';
 import { readBackupText } from '../backupPreview';
 
 function baseState(): BookkeepingState {
@@ -315,6 +316,9 @@ describe('Smart Merge (offline-first sync tanpa server)', () => {
 
     const res = mergeBackups(a, b, { nowIso: '2026-12-05T00:00:00.000Z' });
     expect(res.hasClockSkew).toBe(true);
+    const clockWarning = res.warnings.find((w) => w.code === 'clock_skew');
+    expect(clockWarning?.detail).toContain(formatDateTimeID('2026-12-10T00:00:00.000Z'));
+    expect(clockWarning?.detail).not.toContain('2026-12-10T');
     expect(res.warnings.some((w) => w.code === 'semantic_duplicate')).toBe(true);
     expect(res.warnings.some((w) => w.code === 'negative_stock')).toBe(true);
     expect(res.warnings.some((w) => w.code === 'dangling_ref')).toBe(true);
@@ -535,7 +539,9 @@ describe('Smart Merge (offline-first sync tanpa server)', () => {
 
     const res = mergeBackups(a, b, { nowIso: '2026-12-05T00:00:00.000Z' });
     expect(res.mergedState.transactions.some((t) => t.id === 'tx_late_nov')).toBe(true);
-    expect(res.warnings.some((w) => w.code === 'closed_month_tx')).toBe(true);
+    const closedMonthWarning = res.warnings.find((w) => w.code === 'closed_month_tx');
+    expect(closedMonthWarning?.title).toContain(formatMonthID('2026-11'));
+    expect(closedMonthWarning?.title).not.toContain('2026-11');
     expect(getAccountBalance(res.mergedState, 'acc_cash')).toBe(1_500_000);
   });
 
@@ -638,4 +644,47 @@ describe('Smart Merge (offline-first sync tanpa server)', () => {
     expect(res.warnings.some((w) => w.code === 'stock_corrected')).toBe(false);
     expect(res.mergedState.inventory[0].stock).toBe(10);
   });
+
+  it('17. pesan konflik integritas tidak membocorkan ID internal dan memberi langkah aman', () => {
+    const a = baseState();
+    a.debts = [
+      {
+        id: 'd_private',
+        direction: 'piutang',
+        counterparty: 'Ibu Sari',
+        title: 'Cincin pesanan',
+        totalAmount: 100_000,
+        createdDate: '2026-12-01',
+        dueDate: '2026-12-20',
+        payments: [
+          { id: 'p_private', date: '2026-12-02', amount: 50_000, accountId: 'acc_cash', transactionId: 'tx_private' },
+        ],
+      },
+    ];
+    const b = baseState();
+    b.transactions = [
+      {
+        id: 'tx_orphan',
+        date: '2026-12-03',
+        kind: 'masuk',
+        category: 'DP & Pelunasan',
+        amount: 25_000,
+        accountId: 'acc_cash',
+        debtId: 'd_missing',
+        createdAt: '2026-12-03T08:00:00.000Z',
+      },
+    ];
+
+    const res = mergeBackups(a, b, { nowIso: '2026-12-05T00:00:00.000Z' });
+    const integrityWarnings = res.warnings.filter((w) => w.code === 'integrity_error');
+
+    expect(res.hasErrors).toBe(true);
+    expect(integrityWarnings.length).toBeGreaterThanOrEqual(2);
+    for (const warning of integrityWarnings) {
+      const message = `${warning.title} ${warning.detail}`;
+      expect(message).not.toMatch(/d_private|p_private|tx_private|tx_orphan|d_missing/);
+      expect(message).toMatch(/penggabungan|cadangan|periksa/i);
+    }
+  });
+
 });
