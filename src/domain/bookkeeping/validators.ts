@@ -243,6 +243,14 @@ export function validateDebtCorrection(id: string, input: DebtCorrection, state:
   if (input.totalAmount < paid) {
     return { ok: false, error: `Total tidak boleh di bawah yang sudah dibayar (Rp ${paid.toLocaleString('id-ID')}).` };
   }
+  // Modal piutang barang diakui sebanding pembayaran / total, jadi mengubah total ikut mengubah HPP bulan pembayarannya.
+  if (
+    input.totalAmount !== debt.totalAmount &&
+    debt.inventoryItemId &&
+    state.transactions.some((t) => t.debtId === id && !t.voided && isMonthLocked(state, t.date))
+  ) {
+    return { ok: false, error: 'Ada pembayaran di bulan yang sudah dikunci, jadi total tidak bisa diubah. Buka kunci di menu Laporan terlebih dahulu.' };
+  }
   if (!isValidCalendarDate(input.dueDate)) return { ok: false, error: 'Tanggal jatuh tempo tidak valid.' };
   return { ok: true };
 }
