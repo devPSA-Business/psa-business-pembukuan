@@ -1,0 +1,37 @@
+import { CheckoutLine } from '../../domain/bookkeeping/reducer';
+import { Transaction } from '../../types/bookkeeping';
+
+export const RETAIL_CATEGORY = 'Penjualan Retail Perhiasan';
+export const SERVICE_CATEGORY = 'Jasa Perawatan & Peremajaan';
+
+export interface CartLine {
+  key: string;
+  label: string;
+  category: string;
+  subcategory: string;
+  /** Harga satuan; 0 = belum diisi. */
+  price: number;
+  qty: number;
+  inventoryItemId?: string;
+  note?: string;
+}
+
+export const cartTotal = (lines: CartLine[]) => lines.reduce((sum, l) => sum + l.price * l.qty, 0);
+
+export const toCheckoutLines = (lines: CartLine[]): CheckoutLine[] =>
+  lines.map((l) => ({
+    category: l.category,
+    subcategory: l.subcategory,
+    amount: l.price * l.qty,
+    inventoryItemId: l.inventoryItemId,
+    quantity: l.inventoryItemId ? l.qty : undefined,
+    note: l.note || undefined,
+  }));
+
+/** Jenis yang terakhir dipakai untuk barang ini; diambil dari catatan, bukan ditebak dari nama. */
+export function lastSubcategoryFor(transactions: Transaction[], itemId: string): string {
+  const latest = transactions
+    .filter((t) => !t.voided && t.kind === 'masuk' && t.inventoryItemId === itemId && t.subcategory)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  return latest?.subcategory ?? '';
+}

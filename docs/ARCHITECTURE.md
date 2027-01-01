@@ -57,6 +57,9 @@ Diagram ini menyederhanakan alur. Untuk perubahan nyata, telusuri import dan pem
 | Namespace | `src/utils/namespace.ts` | Semua kunci penyimpanan harus melalui `storageKey()` |
 | CSV | `src/utils/csv.ts` dan pembuat ekspor | Teks bebas harus melalui `csvText()` |
 
+Kasir (`components/cashier/`) mengirim satu aksi `sale/checkout`; reducer memecahnya menjadi
+`transaction/add` per baris dan menolak seluruh nota bila satu baris gagal.
+
 ## 4. Batas arsitektur yang harus dijaga
 
 1. Domain tidak boleh mengimpor React atau komponen UI.

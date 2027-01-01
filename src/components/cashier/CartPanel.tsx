@@ -1,0 +1,204 @@
+import { useEffect, useState } from 'react';
+import { Minus, Plus, Share2, Trash2 } from 'lucide-react';
+import { useBookkeeping } from '../../context/BookkeepingContext';
+import { useToast } from '../../context/ToastContext';
+import { CATEGORIES_BY_KIND } from '../../data/categories';
+import { formatInputDigits, formatRp, parseNumericInput, toDateInputValue } from '../../utils/format';
+import { buildSaleReceiptText, shareText } from '../../utils/receipt';
+import { CartLine, cartTotal, RETAIL_CATEGORY, toCheckoutLines } from './cart';
+
+const RETAIL_TYPES = CATEGORIES_BY_KIND.masuk.find((c) => c.name === RETAIL_CATEGORY)!.subcategories;
+const field = 'w-full rounded-lg border border-line-strong bg-surface px-3 py-2.5 text-base text-ink';
+
+interface CartPanelProps {
+  lines: CartLine[];
+  onLinesChange: (update: (lines: CartLine[]) => CartLine[]) => void;
+}
+
+interface Done {
+  reference: string;
+  total: number;
+  change: number;
+}
+
+export function CartPanel({ lines, onLinesChange }: CartPanelProps) {
+  const { state, dispatch } = useBookkeeping();
+  const { notify } = useToast();
+  const [accountId, setAccountId] = useState('');
+  const [customer, setCustomer] = useState('');
+  const [date, setDate] = useState('');
+  const [received, setReceived] = useState('');
+  const [error, setError] = useState('');
+  const [done, setDone] = useState<Done | null>(null);
+
+  // Setelah nota tersimpan, bawa kembalian dan tombol struk ke layar.
+  useEffect(() => {
+    if (done) document.getElementById('keranjang')?.scrollIntoView({ block: 'center' });
+  }, [done]);
+
+  const account = state.accounts.find((a) => a.id === accountId) ?? state.accounts[0];
+  const total = cartTotal(lines);
+  const cash = parseNumericInput(received);
+  const isCash = account?.type === 'tunai';
+  const short = isCash && received !== '' && cash < total;
+
+  const patch = (key: string, change: Partial<CartLine>) => {
+    setError('');
+    onLinesChange((current) => current.map((l) => (l.key === key ? { ...l, ...change } : l)));
+  };
+
+  const pay = () => {
+    const problem = lines.some((l) => !l.subcategory)
+      ? 'Pilih jenis barang pada setiap baris.'
+      : lines.some((l) => l.price <= 0)
+        ? 'Isi harga pada setiap baris.'
+        : short
+          ? 'Uang diterima kurang dari total.'
+          : '';
+    if (problem) return setError(problem);
+    const result = dispatch(
+      {
+        type: 'sale/checkout',
+        input: {
+          date: date || toDateInputValue(),
+          accountId: account.id,
+          counterparty: customer,
+          lines: toCheckoutLines(lines),
+        },
+      },
+      { silentError: true }
+    );
+    if (!result.ok) return setError(result.error ?? 'Nota tidak tersimpan.');
+    setDone({ reference: result.reference ?? '', total, change: isCash && cash > total ? cash - total : 0 });
+    onLinesChange(() => []);
+    setCustomer('');
+    setDate('');
+    setReceived('');
+    setError('');
+  };
+
+  const share = async () => {
+    const txs = state.transactions.filter((t) => t.reference === done!.reference);
+    const text = buildSaleReceiptText(txs, state.businessName, (id) => state.inventory.find((i) => i.id === id)?.name);
+    if (!text) return notify('Nota ini sudah dibatalkan.', 'error');
+    const result = await shareText(text);
+    if (result === 'disalin') notify('Bukti bayar disalin. Tempel di WhatsApp.');
+    if (result === 'gagal') notify('Bukti bayar tidak bisa dibagikan. Coba buka di Chrome.', 'error');
+  };
+
+  return (
+    <section id="keranjang" aria-label="Keranjang" className="scroll-mt-20 space-y-3 rounded-xl border border-line bg-surface p-4">
+      <h2 className="text-sm font-semibold text-ink">Keranjang</h2>
+
+      {done && lines.length === 0 && (
+        <div role="status" className="space-y-2 rounded-lg bg-accent-soft p-3 text-sm text-ink">
+          <p className="font-semibold">Nota {done.reference} tersimpan: {formatRp(done.total)}</p>
+          {done.change > 0 && <p className="num-tabular text-lg font-bold">Kembalian {formatRp(done.change)}</p>}
+          <button type="button" onClick={share} className="inline-flex items-center gap-1.5 rounded-lg border border-accent bg-surface px-3 py-2 text-sm font-semibold text-accent">
+            <Share2 className="h-4 w-4" /> Bagikan struk
+          </button>
+          <p className="text-xs text-ink-muted">Salah catat? Batalkan lewat Riwayat.</p>
+        </div>
+      )}
+
+      {lines.length === 0 ? (
+        <p className="py-4 text-center text-sm text-ink-muted">Pilih barang atau jasa untuk memulai nota.</p>
+      ) : (
+        <>
+          <ul className="divide-y divide-line">
+            {lines.map((line) => {
+              const stock = state.inventory.find((i) => i.id === line.inventoryItemId)?.stock;
+              return (
+                <li key={line.key} className="space-y-2 py-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="min-w-0 break-words text-sm font-medium text-ink">
+                      {line.label}
+                      {line.note && <span className="block text-xs font-normal text-ink-muted">{line.note}</span>}
+                    </p>
+                    <button type="button" aria-label={`Hapus ${line.label}`} onClick={() => onLinesChange((c) => c.filter((l) => l.key !== line.key))} className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-negative">
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                  {line.inventoryItemId && (
+                    <select aria-label={`Jenis ${line.label}`} value={line.subcategory} onChange={(e) => patch(line.key, { subcategory: e.target.value })} className={field}>
+                      <option value="">Pilih jenis barang</option>
+                      {RETAIL_TYPES.map((t) => <option key={t}>{t}</option>)}
+                    </select>
+                  )}
+                  <div className="flex items-center gap-2">
+                    <input
+                      aria-label={`Harga satuan ${line.label}`}
+                      inputMode="numeric"
+                      placeholder="Harga"
+                      value={line.price ? line.price.toLocaleString('id-ID') : ''}
+                      onChange={(e) => patch(line.key, { price: parseNumericInput(formatInputDigits(e.target.value)) })}
+                      className={`${field} num-tabular min-w-0 flex-1`}
+                    />
+                    <button type="button" aria-label={`Kurangi ${line.label}`} disabled={line.qty <= 1} onClick={() => patch(line.key, { qty: line.qty - 1 })} className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-line-strong disabled:opacity-40">
+                      <Minus className="h-4 w-4" />
+                    </button>
+                    <span className="num-tabular w-6 text-center text-sm font-semibold">{line.qty}</span>
+                    <button type="button" aria-label={`Tambah ${line.label}`} disabled={stock !== undefined && line.qty >= stock} onClick={() => patch(line.key, { qty: line.qty + 1 })} className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-line-strong disabled:opacity-40">
+                      <Plus className="h-4 w-4" />
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+
+          <div className="flex items-baseline justify-between border-t border-line pt-3">
+            <span className="text-sm font-medium text-ink-muted">Total</span>
+            <span className="num-tabular text-2xl font-bold text-ink">{formatRp(total)}</span>
+          </div>
+
+          <div role="radiogroup" aria-label="Uang masuk ke" className="flex flex-wrap gap-2">
+            {state.accounts.map((a) => (
+              <button
+                key={a.id}
+                type="button"
+                role="radio"
+                aria-checked={a.id === account.id}
+                onClick={() => setAccountId(a.id)}
+                className={`rounded-lg border px-3 py-2.5 text-sm font-medium ${
+                  a.id === account.id ? 'border-accent bg-accent-soft text-accent' : 'border-line-strong bg-surface text-ink'
+                }`}
+              >
+                {a.name}
+              </button>
+            ))}
+          </div>
+
+          {isCash && (
+            <label className="block text-xs font-medium text-ink-muted">
+              Uang diterima (boleh kosong)
+              <input inputMode="numeric" value={received} onChange={(e) => { setReceived(formatInputDigits(e.target.value)); setError(''); }} className={`${field} num-tabular mt-1`} />
+              {received !== '' && (
+                <span className={`num-tabular mt-1 block text-sm font-semibold ${short ? 'text-negative' : 'text-ink'}`}>
+                  {short ? `Kurang ${formatRp(total - cash)}` : `Kembalian ${formatRp(cash - total)}`}
+                </span>
+              )}
+            </label>
+          )}
+
+          <label className="block text-xs font-medium text-ink-muted">
+            Pelanggan (boleh kosong)
+            <input value={customer} list="kasir-pelanggan" onChange={(e) => setCustomer(e.target.value)} className={`${field} mt-1`} />
+            <datalist id="kasir-pelanggan">
+              {state.contacts.filter((c) => !c.deletedAt).map((c) => <option key={c.id} value={c.name} />)}
+            </datalist>
+          </label>
+          <label className="block text-xs font-medium text-ink-muted">
+            Tanggal
+            <input type="date" value={date || toDateInputValue()} max={toDateInputValue()} onChange={(e) => setDate(e.target.value)} className={`${field} mt-1`} />
+          </label>
+
+          {error && <p role="alert" className="text-sm font-medium text-negative">{error}</p>}
+          <button type="button" onClick={pay} className="w-full rounded-xl bg-accent py-3.5 text-base font-semibold text-white hover:bg-accent-hover">
+            Simpan {formatRp(total)} ke {account.name}
+          </button>
+        </>
+      )}
+    </section>
+  );
+}

@@ -41,7 +41,7 @@ Jangan menyimpan nominal yang sudah diformat seperti `Rp 1.000` ke field angka.
 | `amount` | Nominal rupiah positif |
 | `accountId`, `toAccountId` | Akun asal dan, untuk transfer, akun tujuan |
 | `counterparty` | Pelanggan/pemasok |
-| `reference` | Nomor nota/bukti |
+| `reference` | Nomor nota/bukti. Nota kasir: `KSR-YYMMDD-XXXXXX`, sama untuk semua baris satu nota; hanya pengelompokan struk, bukan dasar aturan |
 | `debtId` | Relasi opsional ke tagihan |
 | `inventoryItemId`, `quantity` | Relasi barang dan kuantitas |
 | `unitCost` | Snapshot modal satuan saat kejadian |

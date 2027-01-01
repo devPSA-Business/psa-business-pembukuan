@@ -16,7 +16,7 @@ import {
   toDateInputValue,
 } from '../utils/format';
 import { useModalA11y } from '../hooks/useModalA11y';
-import { buildReceiptText, canShareReceipt } from '../utils/receipt';
+import { buildReceiptText, canShareReceipt, shareText } from '../utils/receipt';
 import { useToast } from '../context/ToastContext';
 import { CsvPeriod, monthCsvPeriod } from '../utils/csv';
 import { negativeBalanceWarning } from '../domain/bookkeeping/negativeBalance';
@@ -172,18 +172,9 @@ export function HistoryView({ onOpenQuickEntry, onOpenGold }: HistoryViewProps) 
   const shareReceipt = async (tx: Transaction) => {
     const item = state.inventory.find((i) => i.id === tx.inventoryItemId);
     const text = buildReceiptText(tx, state.businessName, item?.name);
-    try {
-      if (typeof navigator.share === 'function') {
-        await navigator.share({ text });
-      } else {
-        await navigator.clipboard.writeText(text);
-        notify('Bukti bayar disalin. Tempel di WhatsApp.');
-      }
-    } catch (error) {
-      // Menutup lembar bagikan bukan kegagalan.
-      if ((error as Error)?.name === 'AbortError') return;
-      notify('Bukti bayar tidak bisa dibagikan. Coba buka di Chrome.', 'error');
-    }
+    const result = await shareText(text);
+    if (result === 'disalin') notify('Bukti bayar disalin. Tempel di WhatsApp.');
+    if (result === 'gagal') notify('Bukti bayar tidak bisa dibagikan. Coba buka di Chrome.', 'error');
   };
 
   return (

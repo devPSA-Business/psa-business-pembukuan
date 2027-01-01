@@ -218,3 +218,16 @@ Catatan: Cocokkan Kas tidak memerlukan peringatan minus tambahan untuk penyesuai
 | Langkah | Hasil yang diharapkan |
 |---|---|
 | Di HP, dengan minimal satu barang menipis, buka Beranda dan lihat navigasi bawah | Ada titik kuning pada **Area Kerja** |
+
+## Kasir (1 Januari 2027)
+
+Catatan uang masuk/keluar lewat formulir lama sekarang ada di **Kasir > Lainnya**.
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Kasir > Jual: ketuk 1 barang stok. Kasir > Jasa: tambah Poles. Simpan ke Tunai dengan uang diterima lebih | Kembalian tampil; Riwayat berisi 2 catatan bernomor nota sama; stok berkurang |
+| Tekan **Bagikan struk** | Lembar bagikan HP terbuka, berisi 2 baris dan total |
+| Isi keranjang, pindah ke Beranda, kembali ke Kasir | Keranjang masih ada |
+| Tambah barang melebihi stok | Tombol tambah mati atau barang tertulis "Habis" |
+| Barang tanpa stok: pilih jenis, isi harga, Tambah, Simpan | Masuk Riwayat tanpa mengubah stok |
+| Kasir > Beli Emas: catat 1 pembelian | Saldo berkurang; Selisih Kas tidak berubah |

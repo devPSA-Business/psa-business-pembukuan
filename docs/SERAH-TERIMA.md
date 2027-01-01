@@ -503,3 +503,14 @@ Kondisi saat mulai: `main` `5c5d0ea` (PR #24), PR #27 terbuka dari `preview`; li
 - Belum diuji: HP asli, GitHub Pages pratinjau.
 - Tetap tertunda: uji HP, pemisahan alamat pratinjau, skema 7 (A4, A2). Perapian 3.5 sengaja tidak dikerjakan di PR ini agar PR yang menunggu rilis tidak membesar.
 
+## Kasir (1 Januari 2027)
+
+Permintaan pemilik: pencatatan utama seperti kasir (penjualan, jasa, buyback emas), transaksi lain tetap bisa dicatat. Acuan pola: halaman kasir PSA Business Suite.
+
+- Tombol tengah menjadi **Kasir**: Jual, Jasa, Beli Emas (layar emas yang ada), Lainnya (formulir lama).
+- Satu nota banyak baris lewat aksi `sale/checkout`; semua baris tersimpan atau tidak sama sekali. Tanpa perubahan skema atau rumus.
+- Uang diterima dan kembalian hanya tampilan, tidak disimpan.
+- Tidak ditiru: shift, tahan keranjang, pembayaran pecah, poin, printer USB, kas kecil.
+- Batas: jasa/barang belum lunas atau DP tetap lewat Tagihan; keranjang hilang bila aplikasi ditutup; tidak ada "Urungkan" satu nota (batalkan per baris di Riwayat).
+- Jenis barang untuk barang stok diisi dari catatan terakhir barang itu; pengguna perlu memeriksanya.
+- Diuji: lint, tes, build; peramban 360 px. Belum diuji: HP asli, lembar bagikan, layar desktop.
