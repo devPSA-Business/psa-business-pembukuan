@@ -542,4 +542,4 @@ Permintaan pemilik: pencatatan utama seperti kasir (penjualan, jasa, buyback ema
 - Diuji: CI `Periksa` pada `c71b75a` lulus (lint, 258 tes, build). Belum diuji di HP dan di 360 px.
 - Koreksi catatan: commit `9755a54` gagal di CI pada lint (field wajib `InventoryItem` hilang di tes baru) walau tertulis lulus; diperbaiki di `c71b75a`.
 - Skema 7 ada di branch `feat/pesanan-jasa`, **belum** digabung ke `preview`/`main`. Catatan di branch itu: disetujui pemilik 1 Jan 2027. Jangan dikerjakan ulang. Syarat sebelum gabung: pratinjau dipisah alamatnya dan kedua HP dicadangkan.
-- Menunggu keputusan pemilik: belanja stok secara utang, piutang tak tertagih, peralatan ikut nonaktif saat transaksinya dibatalkan, retur wajib merujuk penjualan asal.
+- Disetujui pemilik 1 Januari 2027 (K-1 sampai K-4, `ATURAN-BISNIS.md` 4.3): **belum dikerjakan**. Urutan: PR #28 diuji dan digabung; alamat pratinjau dipisah; kedua HP dicadangkan; lalu migrasi (dikoordinasikan dengan skema 7 di `feat/pesanan-jasa`).

@@ -83,6 +83,17 @@ Dokumen pendamping:
 
 Matriks ini menjelaskan perilaku skema 6 yang terlihat di validator dan reducer. Bila aturan produk hendak diperketat (misalnya mengunci seluruh perubahan peralatan), itu perubahan kebijakan terpisah, bukan bagian refaktor teknis.
 
+### 4.3 Keputusan pemilik 1 Januari 2027
+
+Disetujui pemilik. **Belum diimplementasikan**: kode saat ini masih berperilaku lama, jadi perbedaannya dicatat sebagai Cacat. Pelaksanaannya menyentuh struktur data dan wajib lewat migrasi dan tes.
+
+| Kode | Aturan | Status |
+|---|---|---|
+| K-1 | Membatalkan transaksi beli peralatan ikut menonaktifkan peralatannya, dengan dialog konfirmasi | Berlaku (kode: Cacat; baru ada peringatan) |
+| K-2 | Belanja stok secara utang: tagihan ditautkan ke barang, stok dan modal naik saat barang diterima, pembayarannya dihitung belanja stok (bukan biaya operasional) | Berlaku (kode: Cacat) |
+| K-3 | Piutang barang tak tertagih: aksi "Hapus piutang", sisa modal diakui sebagai kerugian pada bulan penghapusan | Berlaku (kode: Cacat) |
+| K-4 | Retur barang wajib merujuk penjualan asal; modal memakai `unitCost` asal dan jumlah retur tidak boleh melebihi yang terjual | Berlaku (kode: Cacat) |
+
 ## 5. Peta modul
 | Ubah | Berkas | Ikut diperiksa |
 |---|---|---|

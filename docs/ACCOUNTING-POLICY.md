@@ -87,6 +87,15 @@ Jangan mengubah periode pengakuan retur sebagai bagian dari refaktor teknis.
 - Perubahan nama dan harga barang tetap diizinkan sesuai kebijakan yang tercatat.
 - Perubahan data master yang dapat mengubah histori perlu diperiksa dampaknya, walaupun bukan perubahan nominal langsung.
 
+### 9.1 Disetujui 1 Januari 2027, belum diimplementasikan
+
+Rincian di `ATURAN-BISNIS.md` bagian 4.3. Angka di aplikasi belum mengikuti aturan ini.
+
+- Beli peralatan dibatalkan: peralatan keluar dari kekayaan bersih.
+- Pembayaran utang belanja stok: belanja stok, bukan biaya operasional; stok dan modal naik saat barang diterima.
+- Piutang barang dihapus: sisa modal menjadi kerugian pada bulan penghapusan.
+- Retur barang: memakai modal penjualan asal.
+
 ## 10. Daftar keputusan bisnis yang masih terbuka
 
 Sebelum implementasi, pemilik harus menetapkan hasil yang diharapkan untuk:
