@@ -45,3 +45,21 @@ describe('koreksi total piutang barang vs bulan terkunci', () => {
     run(s, correct(200_000));
   });
 });
+
+describe('ganti barang lewat transaction/update', () => {
+  it('memakai modal barang baru', () => {
+    let s = addItem(addItem(createEmptyState(), 'A', 10_000), 'B', 90_000);
+    const a = s.inventory.find((i) => i.name === 'A')!;
+    const b = s.inventory.find((i) => i.name === 'B')!;
+    s = run(s, {
+      type: 'transaction/add',
+      input: {
+        date: '2026-12-01', kind: 'masuk', category: 'Penjualan', amount: 100_000,
+        accountId: s.accounts[0].id, inventoryItemId: a.id, quantity: 1,
+      },
+    });
+    const id = s.transactions[0].id;
+    s = run(s, { type: 'transaction/update', id, patch: { inventoryItemId: b.id } });
+    expect(s.transactions.find((t) => t.id === id)!.unitCost).toBe(90_000);
+  });
+});
