@@ -539,6 +539,7 @@ Permintaan pemilik: pencatatan utama seperti kasir (penjualan, jasa, buyback ema
 ## Audit 1 Januari 2027: perbaikan tanpa ubah skema (branch preview)
 
 - Diperbaiki: total piutang barang tidak bisa diubah bila pembayarannya ada di bulan terkunci; koreksi ganti barang memakai modal barang baru; dialog batal Beli Peralatan mengingatkan bahwa peralatan tidak ikut terhapus (tautan transaksi-aset belum ada).
-- Diuji: lint, tes, build. Belum diuji di HP dan di 360 px.
+- Diuji: CI `Periksa` pada `c71b75a` lulus (lint, 258 tes, build). Belum diuji di HP dan di 360 px.
+- Koreksi catatan: commit `9755a54` gagal di CI pada lint (field wajib `InventoryItem` hilang di tes baru) walau tertulis lulus; diperbaiki di `c71b75a`.
 - Skema 7 ada di branch `feat/pesanan-jasa`, **belum** digabung ke `preview`/`main`. Catatan di branch itu: disetujui pemilik 1 Jan 2027. Jangan dikerjakan ulang. Syarat sebelum gabung: pratinjau dipisah alamatnya dan kedua HP dicadangkan.
 - Menunggu keputusan pemilik: belanja stok secara utang, piutang tak tertagih, peralatan ikut nonaktif saat transaksinya dibatalkan, retur wajib merujuk penjualan asal.
