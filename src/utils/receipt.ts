@@ -55,6 +55,23 @@ export function buildSaleReceiptText(
     .join('\n');
 }
 
+/** Nomor nota buatan Kasir. Nota ketikan sendiri bisa sama antar transaksi, jadi tidak digabung. */
+const CASHIER_REFERENCE = /^KSR-\d{6}-/;
+
+/** Struk dari Riwayat: baris nota Kasir menghasilkan struk seluruh nota. */
+export function buildReceiptFor(
+  tx: Transaction,
+  all: Transaction[],
+  businessName: string,
+  itemName: (id: string) => string | undefined
+): string {
+  if (tx.reference && CASHIER_REFERENCE.test(tx.reference)) {
+    const lines = all.filter((t) => t.reference === tx.reference && canShareReceipt(t));
+    return buildSaleReceiptText(lines, businessName, itemName);
+  }
+  return buildReceiptText(tx, businessName, tx.inventoryItemId ? itemName(tx.inventoryItemId) : undefined);
+}
+
 /** Bagikan lewat lembar bagikan HP; bila tidak ada, salin. Mengembalikan 'batal' bila pengguna menutupnya. */
 export async function shareText(text: string): Promise<'dibagikan' | 'disalin' | 'batal' | 'gagal'> {
   try {

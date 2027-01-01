@@ -16,7 +16,7 @@ import {
   toDateInputValue,
 } from '../utils/format';
 import { useModalA11y } from '../hooks/useModalA11y';
-import { buildReceiptText, canShareReceipt, shareText } from '../utils/receipt';
+import { buildReceiptFor, canShareReceipt, shareText } from '../utils/receipt';
 import { useToast } from '../context/ToastContext';
 import { CsvPeriod, monthCsvPeriod } from '../utils/csv';
 import { negativeBalanceWarning } from '../domain/bookkeeping/negativeBalance';
@@ -170,8 +170,7 @@ export function HistoryView({ onOpenQuickEntry, onOpenGold }: HistoryViewProps) 
 
 
   const shareReceipt = async (tx: Transaction) => {
-    const item = state.inventory.find((i) => i.id === tx.inventoryItemId);
-    const text = buildReceiptText(tx, state.businessName, item?.name);
+    const text = buildReceiptFor(tx, state.transactions, state.businessName, (id) => state.inventory.find((i) => i.id === id)?.name);
     const result = await shareText(text);
     if (result === 'disalin') notify('Bukti bayar disalin. Tempel di WhatsApp.');
     if (result === 'gagal') notify('Bukti bayar tidak bisa dibagikan. Coba buka di Chrome.', 'error');

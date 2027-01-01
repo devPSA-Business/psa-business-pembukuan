@@ -236,3 +236,10 @@ Catatan uang masuk/keluar lewat formulir lama sekarang ada di **Kasir > Lainnya*
 
 1. Kasir: ketuk **Riwayat** dan **Kas Keluar**. Pada Kas Keluar, pilih kategori sebelum simpan (bawaan: Belanja Stok).
 2. Isi keranjang, pilih kas tunai, ketuk **Uang pas** atau nominal lain; periksa kembalian.
+
+## Struk nota Kasir dari Riwayat
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Kasir: simpan satu nota berisi 2 baris. Riwayat: ketuk **Struk** pada salah satu baris | Struk memuat kedua baris dan total seluruh nota |
+| Batalkan satu baris, lalu ketuk **Struk** pada baris lain | Baris batal tidak ikut; total berkurang |

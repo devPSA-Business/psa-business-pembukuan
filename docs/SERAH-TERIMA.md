@@ -514,3 +514,12 @@ Permintaan pemilik: pencatatan utama seperti kasir (penjualan, jasa, buyback ema
 - Batas: jasa/barang belum lunas atau DP tetap lewat Tagihan; keranjang hilang bila aplikasi ditutup; tidak ada "Urungkan" satu nota (batalkan per baris di Riwayat).
 - Jenis barang untuk barang stok diisi dari catatan terakhir barang itu; pengguna perlu memeriksanya.
 - Diuji: lint, tes, build; peramban 360 px. Belum diuji: HP asli, lembar bagikan, layar desktop.
+
+### Audit layar Kasir sebelum rilis (1 Januari 2027)
+
+- Review otomatis Codex untuk `9fcb571` gagal dijalankan, jadi kode Kasir diperiksa manual (komponen, `sale/checkout`, struk).
+- Diperbaiki: **Struk** dari Riwayat pada nota Kasir berisi beberapa baris hanya memuat satu baris. Sekarang memuat seluruh nota yang masih berlaku. 243 tes, lint, dan build lulus. Layar dan HP **belum diuji**.
+- Belum diubah (perlu keputusan pemilik):
+  - Batas Rp 50 juta berlaku per baris, bukan per nota.
+  - Jasa atau barang tanpa stok dengan jumlah lebih dari 1 disimpan sebagai total; jumlahnya tidak tercatat dan tidak tampil di struk.
+- P3 dan P4 tetap menunggu PR #27 dirilis dan alamat pratinjau dipisah.
