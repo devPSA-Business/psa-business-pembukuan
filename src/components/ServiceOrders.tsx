@@ -2,6 +2,7 @@ import { FormEvent, useState } from 'react';
 import { useBookkeeping } from '../context/BookkeepingContext';
 import { ORDER_STATUSES } from '../domain/bookkeeping/orders';
 import type { OrderType, ServiceOrder } from '../types/bookkeeping';
+import { whatsappLink } from '../utils/contacts';
 import { formatDateID, formatRp, toDateInputValue } from '../utils/format';
 
 const LABEL = { diterima: 'Diterima', dikerjakan: 'Dikerjakan', selesai: 'Selesai', diambil: 'Diambil' };
@@ -10,10 +11,10 @@ const INPUT = 'mt-1 w-full rounded-lg border border-line-strong bg-surface px-3 
 const BUTTON = 'min-h-11 rounded-lg border border-line-strong px-3 text-sm font-semibold text-ink';
 const EMPTY = { customerName: '', phone: '', type: 'reparasi' as OrderType, item: '', dueDate: '', cost: '' };
 
-function waLink(order: ServiceOrder): string {
-  const phone = (order.phone || '').replace(/\D/g, '').replace(/^0/, '62');
+function waLink(order: ServiceOrder): string | null {
+  const base = whatsappLink(order.phone || '');
   const text = `Halo${order.customerName ? ` ${order.customerName}` : ''}, pesanan ${order.item} sudah selesai dan bisa diambil di toko. Terima kasih.`;
-  return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+  return base && `${base}?text=${encodeURIComponent(text)}`;
 }
 
 export function ServiceOrders() {
@@ -99,8 +100,8 @@ export function ServiceOrders() {
                   </button>
                 )}
                 {prev && <button type="button" className={BUTTON} onClick={() => setOrderStatus(o.id, prev)}>Kembali ke {LABEL[prev]}</button>}
-                {o.status === 'selesai' && o.phone && (
-                  <a className={`${BUTTON} inline-flex items-center`} href={waLink(o)} target="_blank" rel="noreferrer">Kabari via WA</a>
+                {o.status === 'selesai' && waLink(o) && (
+                  <a className={`${BUTTON} inline-flex items-center`} href={waLink(o)!} target="_blank" rel="noreferrer">Kabari via WA</a>
                 )}
                 {o.status !== 'diambil' && (
                   <button type="button" className={BUTTON} onClick={() => window.confirm(`Batalkan pesanan ${o.customerName || o.item}?`) && cancelOrder(o.id)}>Batalkan</button>
