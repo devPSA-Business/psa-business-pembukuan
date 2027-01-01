@@ -231,3 +231,8 @@ Catatan uang masuk/keluar lewat formulir lama sekarang ada di **Kasir > Lainnya*
 | Tambah barang melebihi stok | Tombol tambah mati atau barang tertulis "Habis" |
 | Barang tanpa stok: pilih jenis, isi harga, Tambah, Simpan | Masuk Riwayat tanpa mengubah stok |
 | Kasir > Beli Emas: catat 1 pembelian | Saldo berkurang; Selisih Kas tidak berubah |
+
+## Kasir (1 Januari 2027)
+
+1. Kasir: ketuk **Riwayat** dan **Kas Keluar**. Pada Kas Keluar, pilih kategori sebelum simpan (bawaan: Belanja Stok).
+2. Isi keranjang, pilih kas tunai, ketuk **Uang pas** atau nominal lain; periksa kembalian.
