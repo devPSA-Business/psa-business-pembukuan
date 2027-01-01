@@ -529,3 +529,9 @@ Permintaan pemilik: pencatatan utama seperti kasir (penjualan, jasa, buyback ema
 - Disetujui pemilik. Nota ditahan disimpan di perangkat lewat `storageKey('nota_ditahan')`, maksimal 10.
 - Bukan data pembukuan: tidak memesan stok, tidak ikut cadangan atau gabung dua HP, dan tetap ada setelah buku diganti.
 - Diuji: tes; peramban 360 px (tahan, muat ulang, lanjutkan). Belum diuji di HP.
+
+### Perbaikan Tahan nota (1 Januari 2027)
+
+- Cacat: **Lanjutkan** langsung menghapus salinan (nota hilang bila aplikasi ditutup sebelum disimpan); tanggal nota tidak ikut ditahan; isian pembayaran (akun, pelanggan, tanggal) kembali ke bawaan setelah pindah halaman.
+- Perbaikan: salinan dihapus hanya setelah nota tersimpan; ditahan lagi memperbarui salinan yang sama; tanggal ikut ditahan; isian disimpan di `App` bersama keranjang. Tanpa perubahan skema atau rumus.
+- Diketahui: bila semua baris nota yang dibuka dihapus, salinan tahannya tetap ada (hapus manual bila tidak dipakai).

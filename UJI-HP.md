@@ -251,3 +251,12 @@ Catatan uang masuk/keluar lewat formulir lama sekarang ada di **Kasir > Lainnya*
 | Kasir: isi keranjang, ketuk **Tahan nota** | Keranjang kosong; nota tampil di **Nota ditahan**; saldo dan stok tidak berubah |
 | Tutup aplikasi, buka lagi, ketuk **Lanjutkan** | Baris, harga, dan nama pelanggan kembali |
 | Saat keranjang terisi, lihat nota ditahan lain | Tombol **Lanjutkan** mati |
+
+## Tahan nota: tidak hilang dan tanggal tetap
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Kasir: isi keranjang, ubah **Tanggal** ke kemarin, **Tahan nota** | Daftar menampilkan tanggal nota |
+| **Lanjutkan**, jangan simpan. Tutup aplikasi sepenuhnya, buka lagi | Nota masih ada di **Nota ditahan** |
+| **Lanjutkan**, pindah ke Beranda, kembali ke Kasir | Tanggal kemarin, pelanggan, dan kas pilihan tetap |
+| **Simpan** nota itu | Riwayat bertanggal kemarin; nota hilang dari daftar tahan |

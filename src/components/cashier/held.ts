@@ -7,6 +7,8 @@ export interface HeldCart {
   id: string;
   heldAt: string;
   customer: string;
+  /** Hanya diisi bila tanggal nota bukan hari saat ditahan. */
+  date?: string;
   lines: CartLine[];
 }
 
@@ -28,10 +30,12 @@ export function readHeldCarts(): HeldCart[] {
   try {
     const raw: unknown = JSON.parse(localStorage.getItem(KEY) || '[]');
     if (!Array.isArray(raw)) return [];
-    return raw.filter(
+    const carts = raw.filter(
       (h): h is HeldCart =>
         !!h && typeof h.id === 'string' && typeof h.customer === 'string' && Array.isArray(h.lines) && h.lines.length > 0 && h.lines.every(isLine)
     );
+    // Tanggal rusak diabaikan; notanya tetap dipakai.
+    return carts.map((h) => (h.date === undefined || /^\d{4}-\d{2}-\d{2}$/.test(h.date) ? h : { ...h, date: undefined }));
   } catch {
     return [];
   }
@@ -47,10 +51,19 @@ function write(carts: HeldCart[]): boolean {
   }
 }
 
-export function holdCart(lines: CartLine[], customer: string): boolean {
+/** `id` diisi bila nota yang sudah ditahan dibuka lalu ditahan lagi: diperbarui, bukan digandakan. */
+export function holdCart(lines: CartLine[], customer: string, date?: string, id?: string): boolean {
   const carts = readHeldCarts();
-  if (lines.length === 0 || carts.length >= HELD_LIMIT) return false;
-  return write([...carts, { id: generateId('held'), heldAt: new Date().toISOString(), customer: customer.trim(), lines }]);
+  const existing = carts.some((h) => h.id === id);
+  if (lines.length === 0 || (!existing && carts.length >= HELD_LIMIT)) return false;
+  const cart: HeldCart = {
+    id: existing ? id! : generateId('held'),
+    heldAt: new Date().toISOString(),
+    customer: customer.trim(),
+    date: date || undefined,
+    lines,
+  };
+  return write(existing ? carts.map((h) => (h.id === id ? cart : h)) : [...carts, cart]);
 }
 
 export const removeHeldCart = (id: string): boolean => write(readHeldCarts().filter((h) => h.id !== id));

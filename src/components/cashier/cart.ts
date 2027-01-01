@@ -16,6 +16,19 @@ export interface CartLine {
   note?: string;
 }
 
+/** Isian pembayaran. Disimpan di App bersama keranjang agar tidak hilang saat pindah halaman. */
+export interface CheckoutDraft {
+  accountId: string;
+  customer: string;
+  /** Kosong = hari ini. */
+  date: string;
+  received: string;
+  /** Nota ditahan yang sedang dibuka; salinannya baru dihapus setelah pembayaran tersimpan. */
+  heldId?: string;
+}
+
+export const EMPTY_DRAFT: CheckoutDraft = { accountId: '', customer: '', date: '', received: '' };
+
 export const cartTotal = (lines: CartLine[]) => lines.reduce((sum, l) => sum + l.price * l.qty, 0);
 
 export const toCheckoutLines = (lines: CartLine[]): CheckoutLine[] =>
