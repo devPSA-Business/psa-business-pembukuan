@@ -260,3 +260,11 @@ Catatan uang masuk/keluar lewat formulir lama sekarang ada di **Kasir > Lainnya*
 | **Lanjutkan**, jangan simpan. Tutup aplikasi sepenuhnya, buka lagi | Nota masih ada di **Nota ditahan** |
 | **Lanjutkan**, pindah ke Beranda, kembali ke Kasir | Tanggal kemarin, pelanggan, dan kas pilihan tetap |
 | **Simpan** nota itu | Riwayat bertanggal kemarin; nota hilang dari daftar tahan |
+
+## Perbaikan audit 1 Januari 2027 (kunci bulan dan peralatan)
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Tagihan > Catat Piutang berbarang, lalu **Bayar / Cicil**. Tagihan dibuat dua bulan lalu, cicilannya bulan lalu. Kunci bulan lalu saja, lalu **Koreksi** total | Ditolak dengan pesan; ubah keterangan saja tetap bisa |
+| Riwayat > **Koreksi** penjualan barang A, ganti ke barang B yang modalnya berbeda | Laporan memakai modal barang B |
+| Riwayat > **Batalkan** catatan Beli Peralatan | Dialog mengingatkan bahwa peralatan tidak ikut terhapus |

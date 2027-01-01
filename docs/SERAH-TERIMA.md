@@ -535,3 +535,10 @@ Permintaan pemilik: pencatatan utama seperti kasir (penjualan, jasa, buyback ema
 - Cacat: **Lanjutkan** langsung menghapus salinan (nota hilang bila aplikasi ditutup sebelum disimpan); tanggal nota tidak ikut ditahan; isian pembayaran (akun, pelanggan, tanggal) kembali ke bawaan setelah pindah halaman.
 - Perbaikan: salinan dihapus hanya setelah nota tersimpan; ditahan lagi memperbarui salinan yang sama; tanggal ikut ditahan; isian disimpan di `App` bersama keranjang. Tanpa perubahan skema atau rumus.
 - Diketahui: bila semua baris nota yang dibuka dihapus, salinan tahannya tetap ada (hapus manual bila tidak dipakai).
+
+## Audit 1 Januari 2027: perbaikan tanpa ubah skema (branch preview)
+
+- Diperbaiki: total piutang barang tidak bisa diubah bila pembayarannya ada di bulan terkunci; koreksi ganti barang memakai modal barang baru; dialog batal Beli Peralatan mengingatkan bahwa peralatan tidak ikut terhapus (tautan transaksi-aset belum ada).
+- Diuji: lint, tes, build. Belum diuji di HP dan di 360 px.
+- Skema 7 ada di branch `feat/pesanan-jasa`, **belum** digabung ke `preview`/`main`. Catatan di branch itu: disetujui pemilik 1 Jan 2027. Jangan dikerjakan ulang. Syarat sebelum gabung: pratinjau dipisah alamatnya dan kedua HP dicadangkan.
+- Menunggu keputusan pemilik: belanja stok secara utang, piutang tak tertagih, peralatan ikut nonaktif saat transaksinya dibatalkan, retur wajib merujuk penjualan asal.
