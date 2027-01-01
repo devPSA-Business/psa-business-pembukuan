@@ -28,7 +28,7 @@ import { HistoryView } from './components/HistoryView';
 import { QUICK_PRESETS } from './data/quickPresets';
 import { RecordView } from './components/RecordView';
 import { CashierTab, cashierTabFor, CashierView } from './components/cashier/CashierView';
-import { CartLine } from './components/cashier/cart';
+import { CartLine, CheckoutDraft, EMPTY_DRAFT } from './components/cashier/cart';
 import { AssetsView, AssetTab } from './components/AssetsView';
 import { GoldView } from './components/GoldView';
 import { MenuView } from './components/MenuView';
@@ -215,6 +215,7 @@ function AppShell() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   // Keranjang dan tab kasir disimpan di sini agar tidak hilang saat pindah halaman.
   const [cart, setCart] = useState<CartLine[]>([]);
+  const [checkoutDraft, setCheckoutDraft] = useState<CheckoutDraft>(EMPTY_DRAFT);
   const [cashierTab, setCashierTab] = useState<CashierTab>('jual');
 
   const countForTab = (id: RealTab): number => {
@@ -553,6 +554,8 @@ function AppShell() {
               onTabChange={setCashierTab}
               lines={cart}
               onLinesChange={setCart}
+              draft={checkoutDraft}
+              onDraftChange={setCheckoutDraft}
               onExpense={() => startRecord(QUICK_PRESETS.pengeluaran)}
               onHistory={() => navigate('riwayat')}
               other={

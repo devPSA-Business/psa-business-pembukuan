@@ -3,9 +3,9 @@ import { Minus, Plus, Share2, Trash2 } from 'lucide-react';
 import { useBookkeeping } from '../../context/BookkeepingContext';
 import { useToast } from '../../context/ToastContext';
 import { CATEGORIES_BY_KIND } from '../../data/categories';
-import { formatInputDigits, formatRp, formatTimeID, parseNumericInput, toDateInputValue } from '../../utils/format';
+import { formatDateID, formatInputDigits, formatRp, formatTimeID, parseNumericInput, toDateInputValue } from '../../utils/format';
 import { buildSaleReceiptText, shareText } from '../../utils/receipt';
-import { CartLine, cartTotal, quickCashOptions, RETAIL_CATEGORY, toCheckoutLines } from './cart';
+import { CartLine, cartTotal, CheckoutDraft, EMPTY_DRAFT, quickCashOptions, RETAIL_CATEGORY, toCheckoutLines } from './cart';
 import { holdCart, readHeldCarts, removeHeldCart, HeldCart } from './held';
 
 const RETAIL_TYPES = CATEGORIES_BY_KIND.masuk.find((c) => c.name === RETAIL_CATEGORY)!.subcategories;
@@ -14,6 +14,8 @@ const field = 'w-full rounded-lg border border-line-strong bg-surface px-3 py-2.
 interface CartPanelProps {
   lines: CartLine[];
   onLinesChange: (update: (lines: CartLine[]) => CartLine[]) => void;
+  draft: CheckoutDraft;
+  onDraftChange: (update: (draft: CheckoutDraft) => CheckoutDraft) => void;
 }
 
 interface Done {
@@ -22,13 +24,15 @@ interface Done {
   change: number;
 }
 
-export function CartPanel({ lines, onLinesChange }: CartPanelProps) {
+export function CartPanel({ lines, onLinesChange, draft, onDraftChange }: CartPanelProps) {
   const { state, dispatch } = useBookkeeping();
   const { notify } = useToast();
-  const [accountId, setAccountId] = useState('');
-  const [customer, setCustomer] = useState('');
-  const [date, setDate] = useState('');
-  const [received, setReceived] = useState('');
+  const { accountId, customer, date, received } = draft;
+  const set = (change: Partial<CheckoutDraft>) => onDraftChange((d) => ({ ...d, ...change }));
+  const setAccountId = (value: string) => set({ accountId: value });
+  const setCustomer = (value: string) => set({ customer: value });
+  const setDate = (value: string) => set({ date: value });
+  const setReceived = (value: string) => set({ received: value });
   const [error, setError] = useState('');
   const [done, setDone] = useState<Done | null>(null);
   const [held, setHeld] = useState<HeldCart[]>(readHeldCarts);
@@ -72,31 +76,36 @@ export function CartPanel({ lines, onLinesChange }: CartPanelProps) {
     );
     if (!result.ok) return setError(result.error ?? 'Nota tidak tersimpan.');
     setDone({ reference: result.reference ?? '', total, change: isCash && cash > total ? cash - total : 0 });
+    if (draft.heldId) {
+      if (!removeHeldCart(draft.heldId)) {
+        notify('Nota tersimpan, tetapi salinan tahannya tidak terhapus. Hapus dari Nota ditahan agar tidak tercatat dua kali.', 'error');
+      }
+      setHeld(readHeldCarts());
+    }
     onLinesChange(() => []);
     resetForm();
   };
 
+  // Akun pilihan dipertahankan untuk nota berikutnya.
   const resetForm = () => {
-    setCustomer('');
-    setDate('');
-    setReceived('');
+    onDraftChange((d) => ({ ...EMPTY_DRAFT, accountId: d.accountId }));
     setError('');
   };
 
   const hold = () => {
-    if (!holdCart(lines, customer)) return setError('Nota tidak bisa ditahan. Selesaikan atau hapus nota yang sudah ditahan.');
+    const heldDate = date === toDateInputValue() ? '' : date;
+    if (!holdCart(lines, customer, heldDate, draft.heldId)) return setError('Nota tidak bisa ditahan. Selesaikan atau hapus nota yang sudah ditahan.');
     setHeld(readHeldCarts());
     setDone(null);
     onLinesChange(() => []);
     resetForm();
   };
 
+  // Salinan tidak dihapus di sini: bila aplikasi ditutup sebelum dibayar, nota masih ada.
   const resume = (cart: HeldCart) => {
-    if (!removeHeldCart(cart.id)) return notify('Nota tidak bisa dibuka.', 'error');
-    setHeld(readHeldCarts());
     setDone(null);
-    resetForm();
-    setCustomer(cart.customer);
+    setError('');
+    set({ customer: cart.customer, date: cart.date ?? '', received: '', heldId: cart.id });
     onLinesChange(() => cart.lines);
   };
 
@@ -105,6 +114,15 @@ export function CartPanel({ lines, onLinesChange }: CartPanelProps) {
     removeHeldCart(cart.id);
     setHeld(readHeldCarts());
   };
+
+  const removeLine = (key: string) => {
+    // Keranjang jadi kosong: isian nota ini tidak boleh terbawa ke nota berikutnya.
+    if (lines.length === 1) resetForm();
+    onLinesChange((current) => current.filter((l) => l.key !== key));
+  };
+
+  // Nota yang sedang terbuka di keranjang tidak ditampilkan di daftar.
+  const waiting = held.filter((h) => lines.length === 0 || h.id !== draft.heldId);
 
   const share = async () => {
     const txs = state.transactions.filter((t) => t.reference === done!.reference);
@@ -144,7 +162,7 @@ export function CartPanel({ lines, onLinesChange }: CartPanelProps) {
                       {line.label}
                       {line.note && <span className="block text-xs font-normal text-ink-muted">{line.note}</span>}
                     </p>
-                    <button type="button" aria-label={`Hapus ${line.label}`} onClick={() => onLinesChange((c) => c.filter((l) => l.key !== line.key))} className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-negative">
+                    <button type="button" aria-label={`Hapus ${line.label}`} onClick={() => removeLine(line.key)} className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-negative">
                       <Trash2 className="h-4 w-4" />
                     </button>
                   </div>
@@ -248,17 +266,17 @@ export function CartPanel({ lines, onLinesChange }: CartPanelProps) {
         </>
       )}
 
-      {held.length > 0 && (
+      {waiting.length > 0 && (
         <div className="border-t border-line pt-3">
-          <h3 className="text-xs font-semibold text-ink">Nota ditahan ({held.length})</h3>
+          <h3 className="text-xs font-semibold text-ink">Nota ditahan ({waiting.length})</h3>
           {lines.length > 0 && <p className="text-xs text-ink-muted">Simpan atau tahan nota ini dulu untuk membuka yang lain.</p>}
           <ul className="divide-y divide-line">
-            {held.map((cart) => (
+            {waiting.map((cart) => (
               <li key={cart.id} className="flex flex-wrap items-center gap-2 py-2">
                 <p className="min-w-0 flex-1 break-words text-sm text-ink">
                   {cart.customer || cart.lines[0].label}
                   <span className="num-tabular block text-xs text-ink-muted">
-                    {formatTimeID(cart.heldAt)} · {cart.lines.length} baris · {formatRp(cartTotal(cart.lines))}
+                    {formatTimeID(cart.heldAt)}{cart.date ? ` · tgl nota ${formatDateID(cart.date)}` : ''} · {cart.lines.length} baris · {formatRp(cartTotal(cart.lines))}
                   </span>
                 </p>
                 <button type="button" disabled={lines.length > 0} onClick={() => resume(cart)} className="rounded-lg border border-accent px-3 py-2 text-sm font-semibold text-accent disabled:opacity-40">

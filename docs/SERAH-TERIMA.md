@@ -540,3 +540,9 @@ Skema naik v6 -> v7. Disetujui pemilik 1 Jan 2027. Belum diuji di HP; tampilan 3
 - A4 (`DebtItem.saleType`) dan A2 sisa (`source: 'cek_saldo'`) masuk migrasi v7 yang sama.
 - Belum digabung ke `preview`: rilis PR #27 dulu dan pisahkan alamat pratinjau. Belum diuji di HP.
 - Belum ada: mengubah jenis pada tagihan lama; menautkan pesanan ke DP atau pelunasan.
+
+### Perbaikan Tahan nota (1 Januari 2027)
+
+- Cacat: **Lanjutkan** langsung menghapus salinan (nota hilang bila aplikasi ditutup sebelum disimpan); tanggal nota tidak ikut ditahan; isian pembayaran (akun, pelanggan, tanggal) kembali ke bawaan setelah pindah halaman.
+- Perbaikan: salinan dihapus hanya setelah nota tersimpan; ditahan lagi memperbarui salinan yang sama; tanggal ikut ditahan; isian disimpan di `App` bersama keranjang. Tanpa perubahan skema atau rumus.
+- Diketahui: bila semua baris nota yang dibuka dihapus, salinan tahannya tetap ada (hapus manual bila tidak dipakai).

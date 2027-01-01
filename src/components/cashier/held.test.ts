@@ -23,6 +23,19 @@ describe('nota ditahan', () => {
     expect(holdCart([line], '')).toBe(false);
   });
 
+  it('menyimpan tanggal nota dan membuang tanggal yang rusak', () => {
+    holdCart([line], '', '2020-03-04');
+    expect(readHeldCarts()[0].date).toBe('2020-03-04');
+    localStorage.setItem(storageKey('nota_ditahan'), JSON.stringify([{ id: 'x', customer: '', date: 5, lines: [line] }]));
+    expect(readHeldCarts()[0].date).toBeUndefined();
+  });
+
+  it('nota yang sudah ditahan bisa diperbarui walau daftar penuh', () => {
+    for (let i = 0; i < HELD_LIMIT; i++) holdCart([line], '');
+    expect(holdCart([line], 'Baru', undefined, readHeldCarts()[0].id)).toBe(true);
+    expect(readHeldCarts()).toHaveLength(HELD_LIMIT);
+  });
+
   it('mengabaikan isi penyimpanan yang rusak', () => {
     localStorage.setItem(storageKey('nota_ditahan'), '{bukan json');
     expect(readHeldCarts()).toEqual([]);

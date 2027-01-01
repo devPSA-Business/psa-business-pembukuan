@@ -7,7 +7,7 @@ import { formatRp, toDateInputValue } from '../../utils/format';
 import { useBookkeeping } from '../../context/BookkeepingContext';
 import { getDayCash } from '../../utils/analytics';
 import { TodayCashLine } from '../TodayCashLine';
-import { CartLine, cartTotal, RETAIL_CATEGORY, SERVICE_CATEGORY } from './cart';
+import { CartLine, cartTotal, CheckoutDraft, RETAIL_CATEGORY, SERVICE_CATEGORY } from './cart';
 import { ProductPicker } from './ProductPicker';
 import { ServicePicker } from './ServicePicker';
 
@@ -34,13 +34,15 @@ interface CashierViewProps {
   onTabChange: (tab: CashierTab) => void;
   lines: CartLine[];
   onLinesChange: (update: (lines: CartLine[]) => CartLine[]) => void;
+  draft: CheckoutDraft;
+  onDraftChange: (update: (draft: CheckoutDraft) => CheckoutDraft) => void;
   /** Formulir pencatatan biasa untuk tab "Lainnya". */
   other: React.ReactNode;
   onExpense: () => void;
   onHistory: () => void;
 }
 
-export function CashierView({ tab, onTabChange, lines, onLinesChange, other, onExpense, onHistory }: CashierViewProps) {
+export function CashierView({ tab, onTabChange, lines, onLinesChange, draft, onDraftChange, other, onExpense, onHistory }: CashierViewProps) {
   const { state } = useBookkeeping();
   const [added, setAdded] = useState('');
   const add = (line: CartLine) => {
@@ -108,7 +110,7 @@ export function CashierView({ tab, onTabChange, lines, onLinesChange, other, onE
           {tab === 'jasa' && <ServicePicker onAdd={add} />}
         </div>
         <div className="min-w-0 lg:col-span-5">
-          <CartPanel lines={lines} onLinesChange={onLinesChange} />
+          <CartPanel lines={lines} onLinesChange={onLinesChange} draft={draft} onDraftChange={onDraftChange} />
         </div>
       </div>
 

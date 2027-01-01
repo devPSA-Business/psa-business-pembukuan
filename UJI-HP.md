@@ -262,3 +262,12 @@ Cadangkan kedua HP ke luar HP sebelum membuka versi ini di data asli.
 | 2 HP: HP A batalkan pesanan, HP B ubah statusnya; gabungkan | Pesanan tetap batal |
 | Tagihan > Catat Piutang, Jenis Tagihan **Jasa**, isi DP | Laporan menghitung DP sebagai jasa |
 | Cocokkan Kas dengan selisih, lalu Koreksi catatan penyesuaiannya | Tetap tercatat sebagai Penyesuaian Kas |
+
+## Tahan nota: tidak hilang dan tanggal tetap
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Kasir: isi keranjang, ubah **Tanggal** ke kemarin, **Tahan nota** | Daftar menampilkan tanggal nota |
+| **Lanjutkan**, jangan simpan. Tutup aplikasi sepenuhnya, buka lagi | Nota masih ada di **Nota ditahan** |
+| **Lanjutkan**, pindah ke Beranda, kembali ke Kasir | Tanggal kemarin, pelanggan, dan kas pilihan tetap |
+| **Simpan** nota itu | Riwayat bertanggal kemarin; nota hilang dari daftar tahan |
