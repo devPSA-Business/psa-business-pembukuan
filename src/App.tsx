@@ -614,7 +614,7 @@ function AppShell() {
                     <span className="sr-only">Cadangan perlu dibuat</span>
                   </span>
                 )}
-                {id === 'stok' && derived.lowStockCount > 0 && (
+                {id === 'kerja' && derived.lowStockCount > 0 && (
                   <span className="absolute right-2.5 top-0.5 h-2 w-2 rounded-full bg-warning">
                     <span className="sr-only">Ada stok menipis</span>
                   </span>
