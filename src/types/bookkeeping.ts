@@ -13,6 +13,8 @@ export interface Account {
 export type TransactionKind = 'masuk' | 'keluar' | 'transfer' | 'modal' | 'prive';
 
 export interface Transaction {
+  /** Diisi sistem (bukan pengguna) untuk penyesuaian dari Cocokkan Kas. */
+  source?: 'cek_saldo';
   id: string;
   date: string; // YYYY-MM-DD
   kind: TransactionKind;
@@ -68,7 +70,11 @@ export interface DebtPayment {
   deviceId?: string;
 }
 
+/** Jenis piutang, agar uangnya masuk kelompok laporan yang benar. */
+export type SaleType = 'jasa' | 'barang';
+
 export interface DebtItem {
+  saleType?: SaleType;
   id: string;
   direction: DebtDirection;
   counterparty: string;

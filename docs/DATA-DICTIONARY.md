@@ -127,3 +127,8 @@ Saat menambah atau mengubah field:
 ## Pesanan jasa (skema v7)
 
 `serviceOrders`: pelanggan, no. HP, jenis (sepuh/patri/reparasi/custom), barang, janji selesai, perkiraan biaya, status (diterima, dikerjakan, selesai, diambil), `cancelledAt`. Tidak memengaruhi kas atau laporan. Gabung cadangan: ID sama, `updatedAt` terbaru menang.
+
+## Jenis tagihan dan penanda cek saldo (skema v7)
+
+- `DebtItem.saleType`: `jasa` atau `barang`, opsional, hanya piutang tanpa barang stok. Tagihan lama kosong.
+- `Transaction.source`: `cek_saldo`, diisi sistem pada penyesuaian Cocokkan Kas.

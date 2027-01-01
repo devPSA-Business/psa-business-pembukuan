@@ -116,6 +116,7 @@ export function useRestorePicker(onRestored?: () => void, options: RestorePicker
       parts.push(`${summary.goldHeld} emas disimpan`);
       if (summary.goldSales > 0) parts.push(`${summary.goldSales} penjualan emas`);
     }
+    if (summary.orders > 0) parts.push(`${summary.orders} pesanan jasa`);
     const last = summary.lastDate ? `, terakhir ${formatDateID(summary.lastDate)}` : '';
     return `${parts.join(', ')}${last}`;
   };

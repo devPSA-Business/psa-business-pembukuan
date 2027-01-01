@@ -46,13 +46,13 @@ export function isStockIncreaseTransaction(
   return tx.kind === 'keluar' && (isReturnTransaction(tx) || isStockPurchaseCategory(tx.category));
 }
 
-/**
- * Penanda rekonsiliasi skema 6. Skema 7 akan menggantinya dengan source terstruktur.
- * Nomor nota saja tidak cukup karena dapat diketik oleh pengguna.
- */
-export function isCashAdjustment(
-  tx: Pick<Transaction, 'reference' | 'counterparty' | 'note'>
-): boolean {
+/** Penyesuaian dari Cocokkan Kas; dikenali dari penanda sistem, bukan teks isian. */
+export function isCashAdjustment(tx: Pick<Transaction, 'source'>): boolean {
+  return tx.source === 'cek_saldo';
+}
+
+/** Aturan skema 6 berbasis teks. Hanya untuk migrasi v7; jangan dipakai menghitung laporan. */
+export function isLegacyCashAdjustment(tx: Pick<Transaction, 'reference' | 'counterparty' | 'note'>): boolean {
   return (
     tx.reference === 'REKONSILIASI' &&
     (tx.counterparty === 'Penyesuaian Cek Saldo' || Boolean(tx.note?.startsWith('Koreksi saldo nyata:')))

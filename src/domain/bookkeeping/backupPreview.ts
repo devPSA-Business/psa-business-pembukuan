@@ -10,6 +10,8 @@ export interface BackupSummary {
   goldSales: number;
   /** Jumlah catatan emas (barang + penjualan), termasuk yang batal. 0 berarti cadangan tidak memuat emas. */
   goldNotes: number;
+  /** Pesanan jasa yang tidak dibatalkan. */
+  orders: number;
   /** Tanggal terakhir dari transaksi aktif maupun catatan emas yang dihitung. */
   lastDate: string | null;
 }
@@ -29,6 +31,7 @@ export function summarize(state: BookkeepingState): BackupSummary {
     goldHeld: gold.held.length,
     goldSales: gold.validSales.length,
     goldNotes: goldItems.length + goldSales.length,
+    orders: (state.serviceOrders ?? []).filter((o) => !o.cancelledAt).length,
     lastDate: dates.reduce<string | null>((max, d) => (!max || d > max ? d : max), null),
   };
 }

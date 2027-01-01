@@ -12,7 +12,7 @@ const EMPTY = { customerName: '', phone: '', type: 'reparasi' as OrderType, item
 
 function waLink(order: ServiceOrder): string {
   const phone = (order.phone || '').replace(/\D/g, '').replace(/^0/, '62');
-  const text = `Halo ${order.customerName}, pesanan ${order.item} sudah selesai dan bisa diambil di toko. Terima kasih.`;
+  const text = `Halo${order.customerName ? ` ${order.customerName}` : ''}, pesanan ${order.item} sudah selesai dan bisa diambil di toko. Terima kasih.`;
   return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
 }
 
@@ -55,7 +55,7 @@ export function ServiceOrders() {
 
       {open && (
         <form onSubmit={submit} className="mt-3 space-y-3">
-          {field('customerName', 'Nama pelanggan', { required: true })}
+          {field('customerName', 'Nama pelanggan (opsional)')}
           {field('phone', 'No. HP (opsional)', { type: 'tel' })}
           <label className="block text-xs font-medium text-ink-muted">
             Jenis
@@ -79,7 +79,7 @@ export function ServiceOrders() {
           const late = !!o.dueDate && o.dueDate < today && (o.status === 'diterima' || o.status === 'dikerjakan');
           return (
             <li key={o.id} className="py-3">
-              <p className="break-words text-sm font-semibold text-ink">{o.customerName} · {o.item}</p>
+              <p className="break-words text-sm font-semibold text-ink">{o.customerName ? `${o.customerName} · ${o.item}` : o.item}</p>
               <p className={`text-xs ${late ? 'font-medium text-warning' : 'text-ink-muted'}`}>
                 {LABEL[o.status]} · {o.type}
                 {o.dueDate ? ` · janji ${formatDateID(o.dueDate)}${late ? ' (terlambat)' : ''}` : ''}
@@ -91,7 +91,7 @@ export function ServiceOrders() {
                     type="button"
                     className={BUTTON}
                     onClick={() => {
-                      if (next === 'diambil' && !window.confirm('Tandai diambil? Uang belum tercatat otomatis: pastikan pelunasan sudah dicatat di Catat atau Tagihan.')) return;
+                      if (next === 'diambil' && !window.confirm('Tandai diambil? Uang belum tercatat otomatis: pastikan pelunasan sudah dicatat di Kasir atau Tagihan.')) return;
                       setOrderStatus(o.id, next);
                     }}
                   >
@@ -103,7 +103,7 @@ export function ServiceOrders() {
                   <a className={`${BUTTON} inline-flex items-center`} href={waLink(o)} target="_blank" rel="noreferrer">Kabari via WA</a>
                 )}
                 {o.status !== 'diambil' && (
-                  <button type="button" className={BUTTON} onClick={() => window.confirm(`Batalkan pesanan ${o.customerName}?`) && cancelOrder(o.id)}>Batalkan</button>
+                  <button type="button" className={BUTTON} onClick={() => window.confirm(`Batalkan pesanan ${o.customerName || o.item}?`) && cancelOrder(o.id)}>Batalkan</button>
                 )}
               </div>
             </li>

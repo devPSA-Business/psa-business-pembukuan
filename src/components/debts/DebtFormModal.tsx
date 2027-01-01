@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
-import { Account, DebtDirection, InventoryItem } from '../../types/bookkeeping';
+import { Account, DebtDirection, SaleType, InventoryItem } from '../../types/bookkeeping';
 import { addDays, formatInputDigits, formatRp, parseNumericInput, toDateInputValue } from '../../utils/format';
 import { AddDebtInput } from '../../domain/bookkeeping/validators';
 import { suggestAmount } from '../../utils/suggestAmount';
@@ -39,6 +39,7 @@ export function DebtFormModal({
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
   const [itemId, setItemId] = useState('');
+  const [saleType, setSaleType] = useState<SaleType | ''>('');
   const [qtyInput, setQtyInput] = useState('1');
   // Dasar saran terakhir; tetap berlaku saat kolom jumlah kosong sesaat.
   const lastQtyRef = useRef(1);
@@ -107,6 +108,7 @@ export function DebtFormModal({
       note,
       inventoryItemId: direction === 'piutang' && itemId ? itemId : undefined,
       quantity: direction === 'piutang' && itemId ? Number(qtyInput) : undefined,
+      saleType: direction === 'piutang' && !itemId && saleType ? saleType : undefined,
       initialPayment: dp > 0 ? dp : undefined,
       initialAccountId: dp > 0 ? dpAccountId : undefined,
     });
@@ -220,6 +222,24 @@ export function DebtFormModal({
                   />
                 </div>
               )}
+            </div>
+          )}
+
+          {direction === 'piutang' && !itemId && (
+            <div>
+              <label htmlFor="debt-type" className="block text-sm font-medium text-ink">
+                Jenis Tagihan <span className="font-normal text-ink-muted">(untuk laporan)</span>
+              </label>
+              <select
+                id="debt-type"
+                value={saleType}
+                onChange={(e) => setSaleType(e.target.value as SaleType | '')}
+                className="mt-1.5 w-full rounded-lg border border-line-strong bg-white px-3 py-2 text-sm"
+              >
+                <option value="">Belum ditentukan</option>
+                <option value="jasa">Jasa atau pesanan</option>
+                <option value="barang">Barang</option>
+              </select>
             </div>
           )}
 

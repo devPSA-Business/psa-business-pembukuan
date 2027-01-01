@@ -251,3 +251,14 @@ Catatan uang masuk/keluar lewat formulir lama sekarang ada di **Kasir > Lainnya*
 | Kasir: isi keranjang, ketuk **Tahan nota** | Keranjang kosong; nota tampil di **Nota ditahan**; saldo dan stok tidak berubah |
 | Tutup aplikasi, buka lagi, ketuk **Lanjutkan** | Baris, harga, dan nama pelanggan kembali |
 | Saat keranjang terisi, lihat nota ditahan lain | Tombol **Lanjutkan** mati |
+
+## Pesanan jasa, jenis tagihan, cek saldo (skema v7)
+
+Cadangkan kedua HP ke luar HP sebelum membuka versi ini di data asli.
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Area Kerja > Pesanan baru, isi barang saja | Tersimpan tanpa nama; saldo tidak berubah |
+| 2 HP: HP A batalkan pesanan, HP B ubah statusnya; gabungkan | Pesanan tetap batal |
+| Tagihan > Catat Piutang, Jenis Tagihan **Jasa**, isi DP | Laporan menghitung DP sebagai jasa |
+| Cocokkan Kas dengan selisih, lalu Koreksi catatan penyesuaiannya | Tetap tercatat sebagai Penyesuaian Kas |

@@ -684,6 +684,7 @@ export function applyBookkeepingAction(
       const newDebt: DebtItem = {
         ...(soldItem ? { inventoryItemId: soldItem.id, quantity: input.quantity, unitCost: soldItem.costPrice } : {}),
         id: debtId,
+        saleType: input.direction === 'piutang' && !soldItem ? input.saleType : undefined,
         direction: input.direction,
         counterparty: input.counterparty.trim(),
         title: input.title.trim(),
@@ -1183,6 +1184,7 @@ export function applyBookkeepingAction(
           accountId,
           counterparty: 'Penyesuaian Cek Saldo',
           reference: 'REKONSILIASI',
+          source: 'cek_saldo',
           note: `Koreksi saldo nyata: ${reason.trim() || 'Penyesuaian fisik'}`,
           createdAt: nowIso,
           updatedAt: nowIso,

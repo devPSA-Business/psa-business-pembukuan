@@ -1,3 +1,4 @@
+import { isLegacyCashAdjustment } from '../accounting/classify';
 import { z } from 'zod';
 import {
   BookkeepingState,
@@ -74,6 +75,7 @@ export const transactionSchema = z
     createdAt: z.string().min(1),
     updatedAt: optionalIso,
     deviceId: optionalIso,
+    source: z.literal('cek_saldo').optional(),
   })
   .superRefine((tx, ctx) => {
     if (tx.kind === 'transfer') {
@@ -127,6 +129,7 @@ export const debtItemSchema = z.object({
   updatedAt: optionalIso,
   deletedAt: optionalIso,
   deviceId: optionalIso,
+  saleType: z.enum(['jasa', 'barang']).optional(),
 });
 
 export const inventoryItemSchema = z.object({
@@ -223,7 +226,7 @@ const rupiah = safeRupiahPositive;
 
 export const serviceOrderSchema = z.object({
   id: z.string().min(1),
-  customerName: z.string().min(1),
+  customerName: z.string(),
   phone: z.string().optional(),
   type: z.enum(['sepuh', 'patri', 'reparasi', 'custom']),
   item: z.string().min(1),
@@ -472,6 +475,19 @@ function migrateV3ToV4(v3: BookkeepingState): { state: BookkeepingState; warning
   };
 }
 
+/** v7: tandai penyesuaian cek saldo lama, dari penanda v6 atau riwayat cek saldo. */
+function markCashAdjustments(state: BookkeepingState): BookkeepingState {
+  const logged = new Set(state.reconciliations.map((r) => r.adjustmentTxId));
+  return {
+    ...state,
+    transactions: state.transactions.map((t) =>
+      logged.has(t.id) || isLegacyCashAdjustment(t)
+        ? { ...t, source: 'cek_saldo' as const }
+        : t
+    ),
+  };
+}
+
 export function parseAndMigrateBookkeepingData(raw: unknown): ParseMigrationResult {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return {
@@ -570,7 +586,8 @@ export function parseAndMigrateBookkeepingData(raw: unknown): ParseMigrationResu
       warnings.push('Data diperbarui otomatis ke format v6 (modal rata-rata & penjualan bon).');
     }
     if (detectedVersion < 7) {
-      warnings.push('Data diperbarui otomatis ke format v7 (status pesanan jasa).');
+      validatedState = markCashAdjustments(validatedState);
+      warnings.push('Data diperbarui otomatis ke format v7 (pesanan jasa, jenis tagihan, penanda cek saldo).');
     }
   }
 

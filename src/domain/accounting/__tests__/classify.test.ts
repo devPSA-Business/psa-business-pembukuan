@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  isCashAdjustment,
+  isLegacyCashAdjustment,
   isRetailCategory,
   isReturnTransaction,
   isServiceCategory,
@@ -39,7 +39,7 @@ describe('klasifikasi kategori terstruktur', () => {
       category: 'Belanja Stok Barang',
       isReturn: false,
     })).toBe(true);
-    expect(isCashAdjustment({
+    expect(isLegacyCashAdjustment({
       reference: 'REKONSILIASI',
       counterparty: 'Penyesuaian Cek Saldo',
       note: 'Koreksi saldo nyata: hitung fisik',

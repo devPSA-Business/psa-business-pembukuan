@@ -533,3 +533,10 @@ Permintaan pemilik: pencatatan utama seperti kasir (penjualan, jasa, buyback ema
 ## Pesanan jasa (branch feat/pesanan-jasa)
 
 Skema naik v6 -> v7. Disetujui pemilik 1 Jan 2027. Belum diuji di HP; tampilan 360 px belum diperiksa. Cadangkan kedua HP sebelum rilis.
+
+## Skema 7 lengkap (1 Januari 2027, branch feat/pesanan-jasa)
+
+- Pesanan jasa: nama pelanggan tidak lagi wajib; pembatalan menang saat gabung; ikut pengingat cadangan dan ringkasan pulihkan.
+- A4 (`DebtItem.saleType`) dan A2 sisa (`source: 'cek_saldo'`) masuk migrasi v7 yang sama.
+- Belum digabung ke `preview`: rilis PR #27 dulu dan pisahkan alamat pratinjau. Belum diuji di HP.
+- Belum ada: mengubah jenis pada tagihan lama; menautkan pesanan ke DP atau pelunasan.

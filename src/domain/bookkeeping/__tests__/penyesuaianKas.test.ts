@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isCashAdjustment } from '../../../utils/analytics';
+import { isLegacyCashAdjustment as isCashAdjustment } from '../../accounting/classify';
 
 describe('Penyesuaian Kas tidak boleh ditentukan oleh nomor nota saja', () => {
   const ref = 'REKONSILIASI';

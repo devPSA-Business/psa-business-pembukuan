@@ -1,4 +1,5 @@
 import {
+  SaleType,
   Account,
   DebtItem, BookkeepingState,
   Contact,
@@ -171,6 +172,8 @@ export interface AddDebtInput {
   /** Hanya piutang: barang yang dibawa pelanggan. */
   inventoryItemId?: string;
   quantity?: number;
+  /** Hanya piutang tanpa barang stok. */
+  saleType?: SaleType;
 }
 
 export function validateDebtInput(input: AddDebtInput, state: BookkeepingState): ValidationResult {

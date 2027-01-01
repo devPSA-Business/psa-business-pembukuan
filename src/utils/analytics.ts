@@ -163,6 +163,7 @@ export function getMonthlySummary(state: BookkeepingState, monthKey: string): Mo
   const incomeMap = new Map<string, number>();
 
   const goodsDebts = getGoodsDebts(state.debts);
+  const saleTypes = new Map(state.debts.map((d) => [d.id, d.saleType]));
 
   for (const tx of state.transactions) {
     if (tx.voided) continue;
@@ -175,11 +176,15 @@ export function getMonthlySummary(state: BookkeepingState, monthKey: string): Mo
       incomeTotal += tx.amount;
       incomeMap.set(tx.category, (incomeMap.get(tx.category) || 0) + tx.amount);
       cogsTotal += getTxCogs(tx, goodsDebts) ?? 0;
+      const saleType = tx.debtId ? saleTypes.get(tx.debtId) : undefined;
       // Pembayaran bon barang adalah penjualan.
       if (tx.debtId && goodsDebts.has(tx.debtId)) {
         retailIncome += tx.amount;
         linkedSalesIncome += tx.amount;
-      } else if (isServiceCategory(tx.category)) {
+      } else if (saleType === 'barang') {
+        retailIncome += tx.amount;
+        unlinkedRetailCount++;
+      } else if (saleType === 'jasa' || isServiceCategory(tx.category)) {
         serviceIncome += tx.amount;
       } else if (isRetailCategory(tx.category)) {
         retailIncome += tx.amount;
@@ -615,7 +620,8 @@ export function needsBackupReminder(state: BookkeepingState, lastBackupDay: stri
     state.transactions.length === 0 &&
     state.goldItems.length === 0 &&
     state.inventory.length === 0 &&
-    state.fixedAssets.length === 0
+    state.fixedAssets.length === 0 &&
+    !state.serviceOrders?.length
   ) return false;
   return !lastBackupDay || daysFromToday(lastBackupDay) <= -3;
 }

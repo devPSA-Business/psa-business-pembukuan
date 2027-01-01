@@ -23,7 +23,7 @@ export function applyOrderAction(state: BookkeepingState, action: OrderAction, n
     const { order } = action;
     const customerName = order.customerName.trim();
     const item = order.item.trim();
-    if (!customerName || !item) return fail('Nama pelanggan dan barang wajib diisi.');
+    if (!item) return fail('Barang dan pekerjaan wajib diisi.');
     if (order.dueDate && !isValidCalendarDate(order.dueDate)) return fail('Tanggal janji selesai tidak valid.');
     const cost = order.estimatedCost;
     if (cost !== undefined && (!Number.isSafeInteger(cost) || cost < 0)) return fail('Perkiraan biaya tidak valid.');
@@ -38,7 +38,7 @@ export function applyOrderAction(state: BookkeepingState, action: OrderAction, n
       updatedAt: nowIso,
       deviceId,
     };
-    return done([next, ...orders], `Pesanan ${customerName} diterima.`);
+    return done([next, ...orders], `Pesanan ${customerName || item} diterima.`);
   }
 
   const target = orders.find((o) => o.id === action.id && !o.cancelledAt);

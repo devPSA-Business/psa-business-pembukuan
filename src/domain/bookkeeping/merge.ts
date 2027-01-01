@@ -562,9 +562,12 @@ export function mergeBackups(
       summary.newOrders++;
       continue;
     }
-    const res = pickLww(cur, inc, warnings, `pesanan "${cur.customerName}"`);
-    if (res.changed) {
-      orderMap.set(inc.id, { ...res.winner });
+    const res = pickLww(cur, inc, warnings, `pesanan "${cur.customerName || cur.item}"`);
+    // Pembatalan selalu menang, agar pesanan batal tidak hidup lagi dari HP yang belum tahu.
+    const cancelledAt = cur.cancelledAt ?? inc.cancelledAt;
+    const winner = { ...res.winner, ...(cancelledAt ? { cancelledAt } : {}) };
+    if (res.changed || winner.cancelledAt !== cur.cancelledAt) {
+      orderMap.set(inc.id, winner);
       summary.updatedOrders++;
     }
   }

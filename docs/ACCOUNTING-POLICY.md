@@ -110,3 +110,8 @@ Agen AI boleh menyusun opsi dan dampak, tetapi tidak boleh memilih kebijakan aku
 - Tambahkan tes untuk kasus normal, batas, pembatalan, dan data lama.
 - Pastikan layar dan CSV memakai sumber hitung yang sama.
 - Perbarui dokumen ini bila kebijakan berubah.
+
+## Pembayaran tagihan dan penyesuaian (skema v7)
+
+- Pembayaran piutang berjenis `jasa` masuk pendapatan jasa; `barang` masuk retail tanpa stok; tanpa jenis tetap pendapatan lain. Jenis tidak ditebak dari judul.
+- Penyesuaian kas dikenali dari `source: 'cek_saldo'`, bukan dari teks nota atau catatan.
