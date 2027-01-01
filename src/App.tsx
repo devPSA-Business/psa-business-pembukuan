@@ -25,7 +25,10 @@ import { LockProvider, useLock } from './context/LockContext';
 import { AppSubTab, QuickEntryPreset, ReportTab, ViewTab } from './types/bookkeeping';
 import { OverviewView } from './components/OverviewView';
 import { HistoryView } from './components/HistoryView';
+import { QUICK_PRESETS } from './data/quickPresets';
 import { RecordView } from './components/RecordView';
+import { CashierTab, cashierTabFor, CashierView } from './components/cashier/CashierView';
+import { CartLine } from './components/cashier/cart';
 import { AssetsView, AssetTab } from './components/AssetsView';
 import { GoldView } from './components/GoldView';
 import { MenuView } from './components/MenuView';
@@ -74,9 +77,9 @@ const NAV: Record<RealTab, NavItem> = {
   },
   catat: {
     id: 'catat',
-    label: 'Catat',
+    label: 'Kasir',
     icon: Plus,
-    subtitle: 'Masukkan nominal, pilih jenisnya, simpan',
+    subtitle: 'Jual, jasa, beli emas, dan catatan harian lainnya',
   },
   stok: {
     id: 'stok',
@@ -210,6 +213,9 @@ function AppShell() {
   const [editPreset, setEditPreset] = useState<QuickEntryPreset | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  // Keranjang dan tab kasir disimpan di sini agar tidak hilang saat pindah halaman.
+  const [cart, setCart] = useState<CartLine[]>([]);
+  const [cashierTab, setCashierTab] = useState<CashierTab>('jual');
 
   const countForTab = (id: RealTab): number => {
     if (id === 'beranda') return derived.urgentRemindersCount;
@@ -239,6 +245,7 @@ function AppShell() {
 
   const startRecord = useCallback((preset?: QuickEntryPreset) => {
     setRecordPreset(preset || null);
+    setCashierTab(cashierTabFor(preset));
     goToTab('catat');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [goToTab]);
@@ -325,7 +332,7 @@ function AppShell() {
           <button
             type="button"
             onClick={() => pick(() => navigate('catat'))}
-            title="Catat Transaksi (tombol N)"
+            title="Kasir (tombol N)"
             className={`flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 py-2.5 text-sm font-semibold text-white transition-colors ${
               activeTab === 'catat'
                 ? 'bg-[#0B473B] ring-2 ring-[#0F5C4D]/25'
@@ -333,7 +340,7 @@ function AppShell() {
             }`}
           >
             <Plus className="h-4 w-4 shrink-0" />
-            <span>Catat Transaksi</span>
+            <span>Kasir</span>
           </button>
         </div>
 
@@ -409,7 +416,7 @@ function AppShell() {
 
   return (
     <div className="min-h-screen bg-[#F6F6F3] text-[#14171A] lg:flex">
-      {/* Sidebar desktop: tombol Catat di atas, menu dikelompokkan */}
+      {/* Sidebar desktop: tombol Kasir di atas, menu dikelompokkan */}
       <aside className="hidden w-[256px] shrink-0 flex-col border-r border-[#E4E2DA] bg-white lg:sticky lg:top-0 lg:flex lg:h-screen">
         <div className="border-b border-[#E4E2DA] px-6 py-5">
           <button type="button" onClick={() => navigate('beranda')} className="text-left">
@@ -463,7 +470,7 @@ function AppShell() {
                   </button>
                 )}
                 <h1 className="truncate font-display text-lg font-bold tracking-tight text-ink">
-                  {activeTab === 'catat' ? 'Catat Transaksi' : activeNav.label}
+                  {activeNav.label}
                 </h1>
               </>
             )}
@@ -526,7 +533,7 @@ function AppShell() {
 
           <div className="mb-6 hidden lg:block">
             <h1 className="text-2xl font-bold tracking-tight text-ink">
-              {activeTab === 'catat' ? 'Catat Transaksi' : activeNav.label}
+              {activeNav.label}
             </h1>
             <p className="mt-1 text-sm text-ink-muted">{activeNav.subtitle}</p>
           </div>
@@ -541,12 +548,22 @@ function AppShell() {
           {activeTab === 'kerja' && <WorkView onNavigate={navigate} onStartRecord={startRecord} />}
           {activeTab === 'riwayat' && <HistoryView onOpenQuickEntry={handleHistoryAction} onOpenGold={() => navigate('emas')} />}
           {activeTab === 'catat' && (
-            <RecordView
-              preset={recordPreset}
-              onClearPreset={clearRecordPreset}
-              onNavigate={navigate}
-              onOpenSettings={() => setSettingsOpen(true)}
-              keyboardOpen={keyboardOpen}
+            <CashierView
+              tab={cashierTab}
+              onTabChange={setCashierTab}
+              lines={cart}
+              onLinesChange={setCart}
+              onExpense={() => startRecord(QUICK_PRESETS.pengeluaran)}
+              onHistory={() => navigate('riwayat')}
+              other={
+                <RecordView
+                  preset={recordPreset}
+                  onClearPreset={clearRecordPreset}
+                  onNavigate={navigate}
+                  onOpenSettings={() => setSettingsOpen(true)}
+                  keyboardOpen={keyboardOpen}
+                />
+              }
             />
           )}
           {section && <AssetsView key={section} section={section} onNavigate={navigate} />}
@@ -578,7 +595,7 @@ function AppShell() {
                 key={id}
                 type="button"
                 onClick={() => navigate('catat')}
-                aria-label="Catat transaksi"
+                aria-label="Kasir: catat transaksi"
                 className="flex flex-col items-center justify-center gap-0.5 py-0.5"
               >
                 <span
@@ -614,7 +631,7 @@ function AppShell() {
                     <span className="sr-only">Cadangan perlu dibuat</span>
                   </span>
                 )}
-                {id === 'stok' && derived.lowStockCount > 0 && (
+                {id === 'kerja' && derived.lowStockCount > 0 && (
                   <span className="absolute right-2.5 top-0.5 h-2 w-2 rounded-full bg-warning">
                     <span className="sr-only">Ada stok menipis</span>
                   </span>

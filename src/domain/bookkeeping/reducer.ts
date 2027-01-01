@@ -1,7 +1,7 @@
 import { applyOrderAction, NewOrder } from './orders';
 import type { OrderStatus } from '../../types/bookkeeping';
 import { isMonthLocked } from './validators';
-import { isStockIncreaseTransaction } from '../accounting/classify';
+import { isRetailCategory, isServiceCategory, isStockIncreaseTransaction } from '../accounting/classify';
 import {
   Account,
   BookkeepingState,
@@ -158,7 +158,24 @@ function applyStockChanges(
 const STOCK_LOCKED_MESSAGE =
   'Bulan ini sudah dikunci, jadi jumlah stok tidak bisa diubah. Buka kunci di menu Laporan terlebih dahulu.';
 
+export interface CheckoutLine {
+  category: string;
+  subcategory: string;
+  amount: number;
+  inventoryItemId?: string;
+  quantity?: number;
+  note?: string;
+}
+
+export interface CheckoutInput {
+  date: string;
+  accountId: string;
+  counterparty?: string;
+  lines: CheckoutLine[];
+}
+
 export type BookkeepingAction =
+  | { type: 'sale/checkout'; input: CheckoutInput }
   | { type: 'order/add'; order: NewOrder }
   | { type: 'order/status'; id: string; status: OrderStatus }
   | { type: 'order/cancel'; id: string }
@@ -197,6 +214,8 @@ export type BookkeepingAction =
   | { type: 'contact/delete'; id: string };
 
 export interface ActionFeedback {
+  /** Nomor nota kasir. */
+  reference?: string;
   ok: boolean;
   tone: 'success' | 'warning' | 'error';
   message?: string;
@@ -256,6 +275,30 @@ export function applyBookkeepingAction(
         state: { ...state, businessName: action.name.trim() || 'PSA-Business' },
         feedback: { ok: true, tone: 'success', message: 'Nama usaha berhasil diperbarui.' },
       };
+
+    case 'sale/checkout': {
+      const { lines, ...header } = action.input;
+      const fail = (message: string) => ({ state, feedback: { ok: false, tone: 'error' as const, message } });
+      if (lines.length === 0) return fail('Keranjang masih kosong.');
+      if (lines.some((l) => !isRetailCategory(l.category) && !isServiceCategory(l.category))) {
+        return fail('Kasir hanya untuk penjualan dan jasa.');
+      }
+      if (lines.some((l) => !l.subcategory)) return fail('Pilih jenis barang atau jasa pada setiap baris.');
+      const reference = `KSR-${action.input.date.replace(/-/g, '').slice(2)}-${generateId('n').slice(-6).toUpperCase()}`;
+      // Semua baris berhasil atau tidak sama sekali: state asli dipakai bila ada yang ditolak.
+      let next = state;
+      let createdId: string | undefined;
+      for (const line of lines) {
+        const result = applyBookkeepingAction(next, {
+          type: 'transaction/add',
+          input: { ...header, ...line, kind: 'masuk', reference },
+        });
+        if (!result.feedback.ok) return { state, feedback: result.feedback };
+        next = result.state;
+        createdId ??= result.feedback.createdId;
+      }
+      return { state: next, feedback: { ok: true, tone: 'success', createdId, reference } };
+    }
 
     case 'transaction/add': {
       const check = validateTransactionInput(action.input, state);

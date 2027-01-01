@@ -13,7 +13,7 @@ Diperbarui: 31 Desember 2026, setelah penambahan paket dokumentasi fondasi. Untu
 
 Label keyakinan: **[Tinggi]** diverifikasi lewat tes atau dijalankan; **[Sedang]** dibaca dari kode atau diuji sebagian; **[Rendah]** perlu verifikasi.
 
-> **Kondisi terbaru ada di bagian 14.** Tabel di atas dan bagian 3 ditulis sebelum PR #21 dan #22 digabung.
+> **Kondisi terbaru ada di bagian paling akhir (PR #27).** Tabel di atas dan bagian 3 ditulis sebelum PR #21 dan #22 digabung.
 
 ## 0. Mulai di sini
 
@@ -492,6 +492,43 @@ Kondisi saat mulai: PR #24 terbuka; `main` `743d118` (PR #25) belum ada di `prev
 - Stok: tombol "Hanya yang menipis".
 - Tanpa perubahan data, skema, atau rumus.
 - Diuji: lint, tes, build; peramban 360 px (struk lewat salin teks). Belum diuji: lembar bagikan di HP asli.
+
+## Pemeriksaan PR #27 (1 Januari 2027)
+
+Kondisi saat mulai: `main` `5c5d0ea` (PR #24), PR #27 terbuka dari `preview`; lint, 236 tes, build lulus.
+
+- Temuan review PR #27 benar: titik stok menipis masih menunjuk tab `stok` yang tidak lagi ada di navigasi bawah. Diperbaiki ke **Area Kerja**; tes `navStokMenipis.test.tsx` gagal sebelum perbaikan.
+- Catatan "Perlu keputusan pemilik" soal label di bagian 14 sudah usang: istilah **Tagihan** dan **utang** dipakai di layar.
+- Lokal: lint, 237 tes, build lulus; peramban 360 px (titik, menu geser, tombol Kembali, filter menipis) tanpa galat konsol.
+- Belum diuji: HP asli, GitHub Pages pratinjau.
+- Tetap tertunda: uji HP, pemisahan alamat pratinjau, skema 7 (A4, A2). Perapian 3.5 sengaja tidak dikerjakan di PR ini agar PR yang menunggu rilis tidak membesar.
+
+## Kasir (1 Januari 2027)
+
+Permintaan pemilik: pencatatan utama seperti kasir (penjualan, jasa, buyback emas), transaksi lain tetap bisa dicatat. Acuan pola: halaman kasir PSA Business Suite.
+
+- Tombol tengah menjadi **Kasir**: Jual, Jasa, Beli Emas (layar emas yang ada), Lainnya (formulir lama).
+- Satu nota banyak baris lewat aksi `sale/checkout`; semua baris tersimpan atau tidak sama sekali. Tanpa perubahan skema atau rumus.
+- Uang diterima dan kembalian hanya tampilan, tidak disimpan.
+- Tidak ditiru: shift, tahan keranjang, pembayaran pecah, poin, printer USB, kas kecil.
+- Batas: jasa/barang belum lunas atau DP tetap lewat Tagihan; keranjang hilang bila aplikasi ditutup; tidak ada "Urungkan" satu nota (batalkan per baris di Riwayat).
+- Jenis barang untuk barang stok diisi dari catatan terakhir barang itu; pengguna perlu memeriksanya.
+- Diuji: lint, tes, build; peramban 360 px. Belum diuji: HP asli, lembar bagikan, layar desktop.
+
+### Audit layar Kasir sebelum rilis (1 Januari 2027)
+
+- Review otomatis Codex untuk `9fcb571` gagal dijalankan, jadi kode Kasir diperiksa manual (komponen, `sale/checkout`, struk).
+- Diperbaiki: **Struk** dari Riwayat pada nota Kasir berisi beberapa baris hanya memuat satu baris. Sekarang memuat seluruh nota yang masih berlaku. 243 tes, lint, dan build lulus. Layar dan HP **belum diuji**.
+- Belum diubah (perlu keputusan pemilik):
+  - Batas Rp 50 juta berlaku per baris, bukan per nota.
+  - Jasa atau barang tanpa stok dengan jumlah lebih dari 1 disimpan sebagai total; jumlahnya tidak tercatat dan tidak tampil di struk.
+- P3 dan P4 tetap menunggu PR #27 dirilis dan alamat pratinjau dipisah.
+
+### Tahan nota (1 Januari 2027)
+
+- Disetujui pemilik. Nota ditahan disimpan di perangkat lewat `storageKey('nota_ditahan')`, maksimal 10.
+- Bukan data pembukuan: tidak memesan stok, tidak ikut cadangan atau gabung dua HP, dan tetap ada setelah buku diganti.
+- Diuji: tes; peramban 360 px (tahan, muat ulang, lanjutkan). Belum diuji di HP.
 
 ## Pesanan jasa (branch feat/pesanan-jasa)
 

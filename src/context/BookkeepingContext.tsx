@@ -94,7 +94,7 @@ interface BookkeepingContextValue {
   isFirstRun: boolean;
   lastBackupAt: string | null;
   lastMergeAt: string | null;
-  dispatch: (action: BookkeepingAction, options?: { silentError?: boolean }) => { ok: boolean; error?: string; createdId?: string };
+  dispatch: (action: BookkeepingAction, options?: { silentError?: boolean }) => { ok: boolean; error?: string; createdId?: string; reference?: string };
   notify: (text: string, tone?: 'success' | 'warning' | 'error', action?: ToastAction) => void;
   isMonthClosed: (monthKey: string) => boolean;
   completeOnboarding: (options: OnboardingOptions) => void;
@@ -264,7 +264,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
   }, []);
 
   const dispatch = useCallback(
-    (action: BookkeepingAction, options?: { silentError?: boolean }): { ok: boolean; error?: string; createdId?: string } => {
+    (action: BookkeepingAction, options?: { silentError?: boolean }): { ok: boolean; error?: string; createdId?: string; reference?: string } => {
       // Jangan pernah menyatakan "tersimpan" bila penyimpanan sedang dihentikan.
       if (externalChangeRef.current) {
         if (!options?.silentError) notify(STALE_MESSAGE, 'error');
@@ -287,6 +287,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
         ok: result.feedback.ok,
         error: result.feedback.ok ? undefined : result.feedback.message,
         createdId: result.feedback.createdId,
+        reference: result.feedback.reference,
       };
     },
     [notify]
