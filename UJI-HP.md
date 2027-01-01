@@ -212,3 +212,9 @@ Catatan: Cocokkan Kas tidak memerlukan peringatan minus tambahan untuk penyesuai
 1. Riwayat: pada penjualan, jasa, atau DP/pelunasan, ketuk **Struk**. Pilih WhatsApp; periksa nama usaha, barang, dan total.
 2. Pastikan catatan uang keluar dan catatan yang dibatalkan tidak punya tombol Struk.
 3. Kantor → Stok: ketuk **Hanya yang menipis**; jumlahnya sama dengan angka di ubin Stok. Ketuk lagi untuk menampilkan semua.
+
+## Titik stok menipis (1 Januari 2027)
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Di HP, dengan minimal satu barang menipis, buka Beranda dan lihat navigasi bawah | Ada titik kuning pada **Area Kerja** |
