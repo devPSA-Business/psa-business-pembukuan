@@ -12,7 +12,10 @@ const run = (s: BookkeepingState, a: BookkeepingAction) => {
 const addItem = (s: BookkeepingState, name: string, costPrice: number) =>
   run(s, {
     type: 'inventory/add',
-    item: { name, stock: 10, minStock: 1, costPrice, sellPrice: costPrice * 2 },
+    item: {
+      name, group: 'barang_dagangan', stock: 10, unit: 'pcs', minStock: 1,
+      costPrice, sellPrice: costPrice * 2, lastMovedDate: '2026-10-01',
+    },
   });
 
 describe('koreksi total piutang barang vs bulan terkunci', () => {
