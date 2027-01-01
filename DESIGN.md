@@ -51,7 +51,10 @@ Notifikasi di bawah header pada layar < 1024 px; saat dialog terbuka notifikasi 
 - **Tagihan**: nama item di tab Menu (isi: piutang dan utang).
 - **Piutang**: pelanggan berutang ke kita.
 - **Utang**: kita berutang ke pemasok. Ejaan baku "utang", bukan "hutang".
-- **Pelanggan & Pemasok**; nama tab sekunder **Menu** (bukan "Lainnya").
+- **Pelanggan & Pemasok**.
+- Navigasi HP (usulan, berlaku bila pemilik menggabungkan): **Beranda · Area Kerja · Kasir · Kantor · Laporan**.
+  **Kasir** berisi tab Jual · Jasa · Beli Emas · Lainnya (formulir catat biasa).
+  **Kantor** menggantikan tab "Menu"; menu geser ☰ memuat semua halaman.
 - Gunakan **Beli Emas** untuk nama menu/tombol beli, dan **Beli/Jual Emas** bila merujuk ringkasan dua arah (riwayat/laporan).
 - Nama aksi sama di tombol, notifikasi, dan riwayat: "Beli Emas", "Jual Emas", "Batalkan",
   "Simpan pembelian", "Catat Pembayaran", "Bayar / Cicil".

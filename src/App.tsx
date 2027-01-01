@@ -2,10 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   BookOpen,
+  Building2,
   ChevronLeft,
   FileBarChart2,
   Home,
-  LayoutGrid,
+  LayoutDashboard,
+  Menu,
   Lock,
   Package,
   Plus,
@@ -23,10 +25,15 @@ import { LockProvider, useLock } from './context/LockContext';
 import { AppSubTab, QuickEntryPreset, ReportTab, ViewTab } from './types/bookkeeping';
 import { OverviewView } from './components/OverviewView';
 import { HistoryView } from './components/HistoryView';
+import { QUICK_PRESETS } from './data/quickPresets';
 import { RecordView } from './components/RecordView';
+import { CashierTab, cashierTabFor, CashierView } from './components/cashier/CashierView';
+import { CartLine, CheckoutDraft, EMPTY_DRAFT } from './components/cashier/cart';
 import { AssetsView, AssetTab } from './components/AssetsView';
 import { GoldView } from './components/GoldView';
 import { MenuView } from './components/MenuView';
+import { WorkView } from './components/WorkView';
+import { MenuDrawer } from './components/MenuDrawer';
 import { ReportsView } from './components/ReportsView';
 import { TransactionModal } from './components/TransactionModal';
 import { SettingsModal } from './components/SettingsModal';
@@ -56,6 +63,12 @@ const NAV: Record<RealTab, NavItem> = {
     icon: Home,
     subtitle: 'Uang saya, yang perlu ditindak hari ini, dan catatan terakhir',
   },
+  kerja: {
+    id: 'kerja',
+    label: 'Area Kerja',
+    icon: LayoutDashboard,
+    subtitle: 'Catat cepat, cek barang, dan catatan terakhir',
+  },
   riwayat: {
     id: 'riwayat',
     label: 'Riwayat',
@@ -64,9 +77,9 @@ const NAV: Record<RealTab, NavItem> = {
   },
   catat: {
     id: 'catat',
-    label: 'Catat',
+    label: 'Kasir',
     icon: Plus,
-    subtitle: 'Masukkan nominal, pilih jenisnya, simpan',
+    subtitle: 'Jual, jasa, beli emas, dan catatan harian lainnya',
   },
   stok: {
     id: 'stok',
@@ -76,7 +89,7 @@ const NAV: Record<RealTab, NavItem> = {
   },
   tagihan: {
     id: 'tagihan',
-    label: 'Hutang & Piutang',
+    label: 'Tagihan',
     icon: Receipt,
     subtitle: 'Uang pelanggan yang belum dibayar dan kewajiban ke pemasok',
   },
@@ -112,23 +125,26 @@ const NAV: Record<RealTab, NavItem> = {
   },
   lainnya: {
     id: 'lainnya',
-    label: 'Menu',
-    icon: LayoutGrid,
+    label: 'Kantor',
+    icon: Building2,
     subtitle: 'Pusat pengelolaan, laporan, dan pengaturan usaha',
   },
 };
 
-/** Halaman yang di HP hanya bisa dicapai lewat menu "Menu". */
-const INSIDE_MORE: RealTab[] = ['tagihan', 'laporan', 'kontak', 'kas', 'peralatan', 'emas', 'lainnya'];
-
 const SIDEBAR_GROUPS: { title: string; ids: RealTab[] }[] = [
-  { title: 'Aktivitas Harian', ids: ['beranda', 'riwayat'] },
-  { title: 'Front Line / Area Kerja', ids: ['stok', 'emas'] },
-  { title: 'Back Office', ids: ['tagihan', 'kontak', 'kas', 'peralatan'] },
+  { title: 'Utama', ids: ['beranda'] },
+  { title: 'Area Kerja', ids: ['kerja', 'riwayat', 'stok', 'emas'] },
+  { title: 'Kantor', ids: ['lainnya', 'tagihan', 'kontak', 'kas', 'peralatan'] },
   { title: 'Eksekutif', ids: ['laporan'] },
 ];
 
-const MOBILE_NAV: RealTab[] = ['beranda', 'riwayat', 'catat', 'stok', 'lainnya'];
+const MOBILE_NAV: RealTab[] = ['beranda', 'kerja', 'catat', 'lainnya', 'laporan'];
+
+/** Halaman turunan yang menyalakan tab induknya di navigasi bawah. */
+const MOBILE_CHILDREN: Partial<Record<RealTab, RealTab[]>> = {
+  kerja: ['riwayat', 'emas'],
+  lainnya: ['stok', 'tagihan', 'kontak', 'kas', 'peralatan'],
+};
 
 const LEGACY_SUBTAB_TO_TAB: Record<AssetTab, RealTab> = {
   stok: 'stok',
@@ -196,10 +212,15 @@ function AppShell() {
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [editPreset, setEditPreset] = useState<QuickEntryPreset | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  // Keranjang dan tab kasir disimpan di sini agar tidak hilang saat pindah halaman.
+  const [cart, setCart] = useState<CartLine[]>([]);
+  const [checkoutDraft, setCheckoutDraft] = useState<CheckoutDraft>(EMPTY_DRAFT);
+  const [cashierTab, setCashierTab] = useState<CashierTab>('jual');
 
   const countForTab = (id: RealTab): number => {
     if (id === 'beranda') return derived.urgentRemindersCount;
-    if (id === 'stok') return derived.lowStockCount;
+    if (id === 'stok' || id === 'kerja') return derived.lowStockCount;
     if (id === 'tagihan') return derived.dueDebtsCount;
     if (id === 'lainnya') return derived.dueDebtsCount;
     return 0;
@@ -225,6 +246,7 @@ function AppShell() {
 
   const startRecord = useCallback((preset?: QuickEntryPreset) => {
     setRecordPreset(preset || null);
+    setCashierTab(cashierTabFor(preset));
     goToTab('catat');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [goToTab]);
@@ -247,7 +269,7 @@ function AppShell() {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key.toLowerCase() !== 'n' || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (editModalOpen || settingsOpen || isFirstRun) return;
+      if (editModalOpen || settingsOpen || drawerOpen || isFirstRun) return;
       const target = e.target as HTMLElement | null;
       if (
         target &&
@@ -263,7 +285,7 @@ function AppShell() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [editModalOpen, settingsOpen, isFirstRun, navigate]);
+  }, [editModalOpen, settingsOpen, drawerOpen, isFirstRun, navigate]);
 
   // Di HP toast berada tepat di bawah header; saat dialog terbuka ia naik ke atas layar
   // dan dialog diberi ruang setinggi toast agar tombol X tidak tertutup (lihat index.css).
@@ -293,31 +315,25 @@ function AppShell() {
 
   const activeNav = NAV[activeTab];
   const mobileHighlight = (id: RealTab) =>
-    id === 'lainnya' ? INSIDE_MORE.includes(activeTab) : activeTab === id;
+    activeTab === id || Boolean(MOBILE_CHILDREN[id]?.includes(activeTab));
   const previousTab = trail.length > 0 ? trail[trail.length - 1] : null;
   // Panah kembali hanya di layar turunan; tab di navigasi bawah adalah akar.
   // Tombol Kembali HP tetap mengikuti jejak halaman (useBackLayer di atas).
   const showTrailBack = Boolean(previousTab && !MOBILE_NAV.includes(activeTab));
   const section = SECTION_BY_TAB[activeTab];
 
-  return (
-    <div className="min-h-screen bg-[#F6F6F3] text-[#14171A] lg:flex">
-      {/* Sidebar desktop: tombol Catat di atas, menu dikelompokkan */}
-      <aside className="hidden w-[256px] shrink-0 flex-col border-r border-[#E4E2DA] bg-white lg:sticky lg:top-0 lg:flex lg:h-screen">
-        <div className="border-b border-[#E4E2DA] px-6 py-5">
-          <button type="button" onClick={() => navigate('beranda')} className="text-left">
-            <span className="block font-display text-lg font-bold tracking-tight text-[#14171A]">
-              {state.businessName}
-            </span>
-          </button>
-          <p className="mt-1 text-xs text-[#5A6169]">Retail &amp; Perawatan Perhiasan</p>
-        </div>
-
+  // Isi menu yang sama untuk sidebar desktop dan menu geser HP.
+  const pick = (action: () => void) => {
+    setDrawerOpen(false);
+    action();
+  };
+  const menuPanel = (
+    <>
         <div className="px-3 pt-4">
           <button
             type="button"
-            onClick={() => navigate('catat')}
-            title="Catat Transaksi (tombol N)"
+            onClick={() => pick(() => navigate('catat'))}
+            title="Kasir (tombol N)"
             className={`flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 py-2.5 text-sm font-semibold text-white transition-colors ${
               activeTab === 'catat'
                 ? 'bg-[#0B473B] ring-2 ring-[#0F5C4D]/25'
@@ -325,7 +341,7 @@ function AppShell() {
             }`}
           >
             <Plus className="h-4 w-4 shrink-0" />
-            <span>Catat Transaksi</span>
+            <span>Kasir</span>
           </button>
         </div>
 
@@ -345,7 +361,7 @@ function AppShell() {
                     <button
                       key={id}
                       type="button"
-                      onClick={() => navigate(id)}
+                      onClick={() => pick(() => navigate(id))}
                       aria-current={active ? 'page' : undefined}
                       className={`flex w-full items-center justify-between gap-2 whitespace-nowrap rounded-lg px-3.5 py-2.5 text-sm font-medium transition-colors ${
                         active
@@ -378,7 +394,7 @@ function AppShell() {
         <div className="space-y-1 border-t border-[#E4E2DA] px-3 py-3">
           <button
             type="button"
-            onClick={() => setSettingsOpen(true)}
+            onClick={() => pick(() => setSettingsOpen(true))}
             className="flex w-full items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium text-[#5A6169] hover:bg-[#F6F6F3] hover:text-[#14171A]"
           >
             <Settings className="h-4 w-4" />
@@ -387,7 +403,7 @@ function AppShell() {
           {pinEnabled && (
             <button
               type="button"
-              onClick={lockNow}
+              onClick={() => pick(lockNow)}
               className="flex w-full items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium text-[#5A6169] hover:bg-[#F6F6F3] hover:text-[#14171A]"
             >
               <Lock className="h-4 w-4" />
@@ -396,13 +412,44 @@ function AppShell() {
           )}
           <p className="px-3.5 pt-2 text-xs leading-relaxed text-[#5A6169]">Tersimpan otomatis di perangkat ini.</p>
         </div>
+    </>
+  );
+
+  return (
+    <div className="min-h-screen bg-[#F6F6F3] text-[#14171A] lg:flex">
+      {/* Sidebar desktop: tombol Kasir di atas, menu dikelompokkan */}
+      <aside className="hidden w-[256px] shrink-0 flex-col border-r border-[#E4E2DA] bg-white lg:sticky lg:top-0 lg:flex lg:h-screen">
+        <div className="border-b border-[#E4E2DA] px-6 py-5">
+          <button type="button" onClick={() => navigate('beranda')} className="text-left">
+            <span className="block font-display text-lg font-bold tracking-tight text-[#14171A]">
+              {state.businessName}
+            </span>
+          </button>
+          <p className="mt-1 text-xs text-[#5A6169]">Retail &amp; Perawatan Perhiasan</p>
+        </div>
+
+        {menuPanel}
       </aside>
+
+      <MenuDrawer open={drawerOpen} title={state.businessName} onClose={() => setDrawerOpen(false)}>
+        {menuPanel}
+      </MenuDrawer>
 
       {/* Area utama */}
       <div className={`flex min-w-0 flex-1 flex-col lg:pb-10 ${keyboardOpen ? 'pb-4' : 'pb-28'}`}>
         <header ref={headerRef} className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-line bg-canvas/95 px-4 py-2 backdrop-blur-sm sm:px-8 lg:py-3.5">
           {/* Header HP: 1 baris (Beranda tampil nama usaha; layar lain tampil kembali + judul) */}
           <div className="flex min-w-0 items-center gap-1.5 lg:hidden">
+            {!showTrailBack && (
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(true)}
+                aria-label="Buka menu"
+                className="-ml-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-ink hover:bg-surface-muted"
+              >
+                <Menu className="h-5 w-5" />
+              </button>
+            )}
             {activeTab === 'beranda' ? (
               <span className="truncate font-display text-base font-bold tracking-tight text-ink">
                 {state.businessName}
@@ -424,7 +471,7 @@ function AppShell() {
                   </button>
                 )}
                 <h1 className="truncate font-display text-lg font-bold tracking-tight text-ink">
-                  {activeTab === 'catat' ? 'Catat Transaksi' : activeNav.label}
+                  {activeNav.label}
                 </h1>
               </>
             )}
@@ -487,7 +534,7 @@ function AppShell() {
 
           <div className="mb-6 hidden lg:block">
             <h1 className="text-2xl font-bold tracking-tight text-ink">
-              {activeTab === 'catat' ? 'Catat Transaksi' : activeNav.label}
+              {activeNav.label}
             </h1>
             <p className="mt-1 text-sm text-ink-muted">{activeNav.subtitle}</p>
           </div>
@@ -499,14 +546,27 @@ function AppShell() {
               onOpenSettings={() => setSettingsOpen(true)}
             />
           )}
+          {activeTab === 'kerja' && <WorkView onNavigate={navigate} onStartRecord={startRecord} />}
           {activeTab === 'riwayat' && <HistoryView onOpenQuickEntry={handleHistoryAction} onOpenGold={() => navigate('emas')} />}
           {activeTab === 'catat' && (
-            <RecordView
-              preset={recordPreset}
-              onClearPreset={clearRecordPreset}
-              onNavigate={navigate}
-              onOpenSettings={() => setSettingsOpen(true)}
-              keyboardOpen={keyboardOpen}
+            <CashierView
+              tab={cashierTab}
+              onTabChange={setCashierTab}
+              lines={cart}
+              onLinesChange={setCart}
+              draft={checkoutDraft}
+              onDraftChange={setCheckoutDraft}
+              onExpense={() => startRecord(QUICK_PRESETS.pengeluaran)}
+              onHistory={() => navigate('riwayat')}
+              other={
+                <RecordView
+                  preset={recordPreset}
+                  onClearPreset={clearRecordPreset}
+                  onNavigate={navigate}
+                  onOpenSettings={() => setSettingsOpen(true)}
+                  keyboardOpen={keyboardOpen}
+                />
+              }
             />
           )}
           {section && <AssetsView key={section} section={section} onNavigate={navigate} />}
@@ -538,7 +598,7 @@ function AppShell() {
                 key={id}
                 type="button"
                 onClick={() => navigate('catat')}
-                aria-label="Catat transaksi"
+                aria-label="Kasir: catat transaksi"
                 className="flex flex-col items-center justify-center gap-0.5 py-0.5"
               >
                 <span
@@ -574,7 +634,7 @@ function AppShell() {
                     <span className="sr-only">Cadangan perlu dibuat</span>
                   </span>
                 )}
-                {id === 'stok' && derived.lowStockCount > 0 && (
+                {id === 'kerja' && derived.lowStockCount > 0 && (
                   <span className="absolute right-2.5 top-0.5 h-2 w-2 rounded-full bg-warning">
                     <span className="sr-only">Ada stok menipis</span>
                   </span>

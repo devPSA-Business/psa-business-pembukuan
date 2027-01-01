@@ -206,3 +206,57 @@ Catatan: Cocokkan Kas tidak memerlukan peringatan minus tambahan untuk penyesuai
 |---|---|
 | Buku Kosong. Catat uang masuk 100.000. Dalam 10 detik notifikasinya jangan ditutup: catat uang keluar 100.000, lalu ketuk **Urungkan** pada notifikasi uang masuk | Muncul "Saldo sekarang minus: …" (bila notifikasi pertama sudah hilang, ulangi lebih cepat) |
 | Stok 2 buah, jual 2. Riwayat > **Koreksi**, ubah jumlah ke 1 | Tidak ada pesan "Stok tidak cukup"; tersimpan; stok jadi 1 |
+
+## Struk dan filter stok (1 Januari 2027)
+
+1. Riwayat: pada penjualan, jasa, atau DP/pelunasan, ketuk **Struk**. Pilih WhatsApp; periksa nama usaha, barang, dan total.
+2. Pastikan catatan uang keluar dan catatan yang dibatalkan tidak punya tombol Struk.
+3. Kantor → Stok: ketuk **Hanya yang menipis**; jumlahnya sama dengan angka di ubin Stok. Ketuk lagi untuk menampilkan semua.
+
+## Titik stok menipis (1 Januari 2027)
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Di HP, dengan minimal satu barang menipis, buka Beranda dan lihat navigasi bawah | Ada titik kuning pada **Area Kerja** |
+
+## Kasir (1 Januari 2027)
+
+Catatan uang masuk/keluar lewat formulir lama sekarang ada di **Kasir > Lainnya**.
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Kasir > Jual: ketuk 1 barang stok. Kasir > Jasa: tambah Poles. Simpan ke Tunai dengan uang diterima lebih | Kembalian tampil; Riwayat berisi 2 catatan bernomor nota sama; stok berkurang |
+| Tekan **Bagikan struk** | Lembar bagikan HP terbuka, berisi 2 baris dan total |
+| Isi keranjang, pindah ke Beranda, kembali ke Kasir | Keranjang masih ada |
+| Tambah barang melebihi stok | Tombol tambah mati atau barang tertulis "Habis" |
+| Barang tanpa stok: pilih jenis, isi harga, Tambah, Simpan | Masuk Riwayat tanpa mengubah stok |
+| Kasir > Beli Emas: catat 1 pembelian | Saldo berkurang; Selisih Kas tidak berubah |
+
+## Kasir (1 Januari 2027)
+
+1. Kasir: ketuk **Riwayat** dan **Kas Keluar**. Pada Kas Keluar, pilih kategori sebelum simpan (bawaan: Belanja Stok).
+2. Isi keranjang, pilih kas tunai, ketuk **Uang pas** atau nominal lain; periksa kembalian.
+
+## Struk nota Kasir dari Riwayat
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Kasir: simpan satu nota berisi 2 baris. Riwayat: ketuk **Struk** pada salah satu baris | Struk memuat kedua baris dan total seluruh nota |
+| Batalkan satu baris, lalu ketuk **Struk** pada baris lain | Baris batal tidak ikut; total berkurang |
+
+## Tahan nota
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Kasir: isi keranjang, ketuk **Tahan nota** | Keranjang kosong; nota tampil di **Nota ditahan**; saldo dan stok tidak berubah |
+| Tutup aplikasi, buka lagi, ketuk **Lanjutkan** | Baris, harga, dan nama pelanggan kembali |
+| Saat keranjang terisi, lihat nota ditahan lain | Tombol **Lanjutkan** mati |
+
+## Tahan nota: tidak hilang dan tanggal tetap
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Kasir: isi keranjang, ubah **Tanggal** ke kemarin, **Tahan nota** | Daftar menampilkan tanggal nota |
+| **Lanjutkan**, jangan simpan. Tutup aplikasi sepenuhnya, buka lagi | Nota masih ada di **Nota ditahan** |
+| **Lanjutkan**, pindah ke Beranda, kembali ke Kasir | Tanggal kemarin, pelanggan, dan kas pilihan tetap |
+| **Simpan** nota itu | Riwayat bertanggal kemarin; nota hilang dari daftar tahan |

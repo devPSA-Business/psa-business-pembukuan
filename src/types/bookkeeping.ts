@@ -234,6 +234,7 @@ export interface PersistedBookkeepingData {
 
 export type ViewTab =
   | 'beranda'
+  | 'kerja'
   | 'riwayat'
   | 'catat'
   | 'stok'
