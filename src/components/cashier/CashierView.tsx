@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Coins, MoreHorizontal, ShoppingBag, Sparkles } from 'lucide-react';
+import { BookOpen, Coins, MoreHorizontal, Receipt, ShoppingBag, Sparkles } from 'lucide-react';
 import { QuickEntryPreset } from '../../types/bookkeeping';
 import { GoldView } from '../GoldView';
 import { CartPanel } from './CartPanel';
-import { formatRp } from '../../utils/format';
+import { formatRp, toDateInputValue } from '../../utils/format';
+import { useBookkeeping } from '../../context/BookkeepingContext';
+import { getDayCash } from '../../utils/analytics';
+import { TodayCashLine } from '../TodayCashLine';
 import { CartLine, cartTotal, RETAIL_CATEGORY, SERVICE_CATEGORY } from './cart';
 import { ProductPicker } from './ProductPicker';
 import { ServicePicker } from './ServicePicker';
@@ -33,9 +36,12 @@ interface CashierViewProps {
   onLinesChange: (update: (lines: CartLine[]) => CartLine[]) => void;
   /** Formulir pencatatan biasa untuk tab "Lainnya". */
   other: React.ReactNode;
+  onExpense: () => void;
+  onHistory: () => void;
 }
 
-export function CashierView({ tab, onTabChange, lines, onLinesChange, other }: CashierViewProps) {
+export function CashierView({ tab, onTabChange, lines, onLinesChange, other, onExpense, onHistory }: CashierViewProps) {
+  const { state } = useBookkeeping();
   const [added, setAdded] = useState('');
   const add = (line: CartLine) => {
     onLinesChange((current) => {
@@ -61,6 +67,18 @@ export function CashierView({ tab, onTabChange, lines, onLinesChange, other }: C
 
   return (
     <div className="space-y-4" data-component-id="cashier">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface p-3">
+        <TodayCashLine today={getDayCash(state, toDateInputValue())} className="min-w-0" />
+        <div className="flex gap-2">
+          <button type="button" onClick={onExpense} className="inline-flex items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 py-2 text-xs font-semibold text-ink">
+            <Receipt className="h-4 w-4" /> Kas Keluar
+          </button>
+          <button type="button" onClick={onHistory} className="inline-flex items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 py-2 text-xs font-semibold text-ink">
+            <BookOpen className="h-4 w-4" /> Riwayat
+          </button>
+        </div>
+      </div>
+
       <div role="tablist" aria-label="Jenis catatan" className="grid grid-cols-4 gap-1 rounded-xl bg-surface-muted p-1">
         {TABS.map(({ id, label, icon: Icon }) => (
           <button

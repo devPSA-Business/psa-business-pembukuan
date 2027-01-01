@@ -25,6 +25,7 @@ import { LockProvider, useLock } from './context/LockContext';
 import { AppSubTab, QuickEntryPreset, ReportTab, ViewTab } from './types/bookkeeping';
 import { OverviewView } from './components/OverviewView';
 import { HistoryView } from './components/HistoryView';
+import { QUICK_PRESETS } from './data/quickPresets';
 import { RecordView } from './components/RecordView';
 import { CashierTab, cashierTabFor, CashierView } from './components/cashier/CashierView';
 import { CartLine } from './components/cashier/cart';
@@ -552,6 +553,8 @@ function AppShell() {
               onTabChange={setCashierTab}
               lines={cart}
               onLinesChange={setCart}
+              onExpense={() => startRecord(QUICK_PRESETS.pengeluaran)}
+              onHistory={() => navigate('riwayat')}
               other={
                 <RecordView
                   preset={recordPreset}

@@ -35,3 +35,10 @@ export function lastSubcategoryFor(transactions: Transaction[], itemId: string):
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
   return latest?.subcategory ?? '';
 }
+
+/** Pilihan cepat "uang diterima": uang pas, lalu dibulatkan ke pecahan yang umum. */
+export function quickCashOptions(total: number): number[] {
+  if (total <= 0) return [];
+  const rounded = [20_000, 50_000, 100_000].map((note) => Math.ceil(total / note) * note);
+  return [...new Set([total, ...rounded])];
+}

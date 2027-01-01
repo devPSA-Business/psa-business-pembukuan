@@ -5,7 +5,7 @@ import { useToast } from '../../context/ToastContext';
 import { CATEGORIES_BY_KIND } from '../../data/categories';
 import { formatInputDigits, formatRp, parseNumericInput, toDateInputValue } from '../../utils/format';
 import { buildSaleReceiptText, shareText } from '../../utils/receipt';
-import { CartLine, cartTotal, RETAIL_CATEGORY, toCheckoutLines } from './cart';
+import { CartLine, cartTotal, quickCashOptions, RETAIL_CATEGORY, toCheckoutLines } from './cart';
 
 const RETAIL_TYPES = CATEGORIES_BY_KIND.masuk.find((c) => c.name === RETAIL_CATEGORY)!.subcategories;
 const field = 'w-full rounded-lg border border-line-strong bg-surface px-3 py-2.5 text-base text-ink';
@@ -168,6 +168,22 @@ export function CartPanel({ lines, onLinesChange }: CartPanelProps) {
               </button>
             ))}
           </div>
+
+          {isCash && total > 0 && (
+            <div role="group" aria-label="Pilihan cepat uang diterima" className="flex flex-wrap gap-2">
+              {quickCashOptions(total).map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={cash === value}
+                  onClick={() => { setReceived(formatInputDigits(String(value))); setError(''); }}
+                  className="num-tabular rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm font-medium text-ink aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent"
+                >
+                  {value === total ? 'Uang pas' : formatRp(value)}
+                </button>
+              ))}
+            </div>
+          )}
 
           {isCash && (
             <label className="block text-xs font-medium text-ink-muted">
