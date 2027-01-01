@@ -243,3 +243,11 @@ Catatan uang masuk/keluar lewat formulir lama sekarang ada di **Kasir > Lainnya*
 |---|---|
 | Kasir: simpan satu nota berisi 2 baris. Riwayat: ketuk **Struk** pada salah satu baris | Struk memuat kedua baris dan total seluruh nota |
 | Batalkan satu baris, lalu ketuk **Struk** pada baris lain | Baris batal tidak ikut; total berkurang |
+
+## Tahan nota
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Kasir: isi keranjang, ketuk **Tahan nota** | Keranjang kosong; nota tampil di **Nota ditahan**; saldo dan stok tidak berubah |
+| Tutup aplikasi, buka lagi, ketuk **Lanjutkan** | Baris, harga, dan nama pelanggan kembali |
+| Saat keranjang terisi, lihat nota ditahan lain | Tombol **Lanjutkan** mati |

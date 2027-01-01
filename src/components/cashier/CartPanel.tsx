@@ -3,9 +3,10 @@ import { Minus, Plus, Share2, Trash2 } from 'lucide-react';
 import { useBookkeeping } from '../../context/BookkeepingContext';
 import { useToast } from '../../context/ToastContext';
 import { CATEGORIES_BY_KIND } from '../../data/categories';
-import { formatInputDigits, formatRp, parseNumericInput, toDateInputValue } from '../../utils/format';
+import { formatInputDigits, formatRp, formatTimeID, parseNumericInput, toDateInputValue } from '../../utils/format';
 import { buildSaleReceiptText, shareText } from '../../utils/receipt';
 import { CartLine, cartTotal, quickCashOptions, RETAIL_CATEGORY, toCheckoutLines } from './cart';
+import { holdCart, readHeldCarts, removeHeldCart, HeldCart } from './held';
 
 const RETAIL_TYPES = CATEGORIES_BY_KIND.masuk.find((c) => c.name === RETAIL_CATEGORY)!.subcategories;
 const field = 'w-full rounded-lg border border-line-strong bg-surface px-3 py-2.5 text-base text-ink';
@@ -30,6 +31,7 @@ export function CartPanel({ lines, onLinesChange }: CartPanelProps) {
   const [received, setReceived] = useState('');
   const [error, setError] = useState('');
   const [done, setDone] = useState<Done | null>(null);
+  const [held, setHeld] = useState<HeldCart[]>(readHeldCarts);
 
   // Setelah nota tersimpan, bawa kembalian dan tombol struk ke layar.
   useEffect(() => {
@@ -71,10 +73,37 @@ export function CartPanel({ lines, onLinesChange }: CartPanelProps) {
     if (!result.ok) return setError(result.error ?? 'Nota tidak tersimpan.');
     setDone({ reference: result.reference ?? '', total, change: isCash && cash > total ? cash - total : 0 });
     onLinesChange(() => []);
+    resetForm();
+  };
+
+  const resetForm = () => {
     setCustomer('');
     setDate('');
     setReceived('');
     setError('');
+  };
+
+  const hold = () => {
+    if (!holdCart(lines, customer)) return setError('Nota tidak bisa ditahan. Selesaikan atau hapus nota yang sudah ditahan.');
+    setHeld(readHeldCarts());
+    setDone(null);
+    onLinesChange(() => []);
+    resetForm();
+  };
+
+  const resume = (cart: HeldCart) => {
+    if (!removeHeldCart(cart.id)) return notify('Nota tidak bisa dibuka.', 'error');
+    setHeld(readHeldCarts());
+    setDone(null);
+    resetForm();
+    setCustomer(cart.customer);
+    onLinesChange(() => cart.lines);
+  };
+
+  const discard = (cart: HeldCart) => {
+    if (!window.confirm(`Hapus nota ditahan senilai ${formatRp(cartTotal(cart.lines))}?`)) return;
+    removeHeldCart(cart.id);
+    setHeld(readHeldCarts());
   };
 
   const share = async () => {
@@ -213,7 +242,35 @@ export function CartPanel({ lines, onLinesChange }: CartPanelProps) {
           <button type="button" onClick={pay} className="w-full rounded-xl bg-accent py-3.5 text-base font-semibold text-white hover:bg-accent-hover">
             Simpan {formatRp(total)} ke {account.name}
           </button>
+          <button type="button" onClick={hold} className="w-full rounded-xl border border-line-strong bg-surface py-3 text-sm font-semibold text-ink">
+            Tahan nota
+          </button>
         </>
+      )}
+
+      {held.length > 0 && (
+        <div className="border-t border-line pt-3">
+          <h3 className="text-xs font-semibold text-ink">Nota ditahan ({held.length})</h3>
+          {lines.length > 0 && <p className="text-xs text-ink-muted">Simpan atau tahan nota ini dulu untuk membuka yang lain.</p>}
+          <ul className="divide-y divide-line">
+            {held.map((cart) => (
+              <li key={cart.id} className="flex flex-wrap items-center gap-2 py-2">
+                <p className="min-w-0 flex-1 break-words text-sm text-ink">
+                  {cart.customer || cart.lines[0].label}
+                  <span className="num-tabular block text-xs text-ink-muted">
+                    {formatTimeID(cart.heldAt)} · {cart.lines.length} baris · {formatRp(cartTotal(cart.lines))}
+                  </span>
+                </p>
+                <button type="button" disabled={lines.length > 0} onClick={() => resume(cart)} className="rounded-lg border border-accent px-3 py-2 text-sm font-semibold text-accent disabled:opacity-40">
+                  Lanjutkan
+                </button>
+                <button type="button" onClick={() => discard(cart)} className="rounded-lg px-3 py-2 text-sm font-semibold text-negative">
+                  Hapus
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </section>
   );

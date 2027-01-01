@@ -523,3 +523,9 @@ Permintaan pemilik: pencatatan utama seperti kasir (penjualan, jasa, buyback ema
   - Batas Rp 50 juta berlaku per baris, bukan per nota.
   - Jasa atau barang tanpa stok dengan jumlah lebih dari 1 disimpan sebagai total; jumlahnya tidak tercatat dan tidak tampil di struk.
 - P3 dan P4 tetap menunggu PR #27 dirilis dan alamat pratinjau dipisah.
+
+### Tahan nota (1 Januari 2027)
+
+- Disetujui pemilik. Nota ditahan disimpan di perangkat lewat `storageKey('nota_ditahan')`, maksimal 10.
+- Bukan data pembukuan: tidak memesan stok, tidak ikut cadangan atau gabung dua HP, dan tetap ada setelah buku diganti.
+- Diuji: tes; peramban 360 px (tahan, muat ulang, lanjutkan). Belum diuji di HP.
