@@ -20,6 +20,7 @@ import { buildReceiptFor, canShareReceipt, shareText } from '../utils/receipt';
 import { useToast } from '../context/ToastContext';
 import { CsvPeriod, monthCsvPeriod } from '../utils/csv';
 import { negativeBalanceWarning } from '../domain/bookkeeping/negativeBalance';
+import { voidNotice } from '../domain/bookkeeping/voidNotice';
 
 interface HistoryViewProps {
   onOpenQuickEntry: (preset?: QuickEntryPreset) => void;
@@ -554,6 +555,11 @@ export function HistoryView({ onOpenQuickEntry, onOpenGold }: HistoryViewProps) 
                   : accountName(voidTarget.accountId)}
               </p>
             </div>
+            {voidNotice(voidTarget) && (
+              <p className="mt-3 rounded-lg border border-warning-line bg-warning-soft px-3 py-2 text-xs font-medium text-warning-ink">
+                {voidNotice(voidTarget)}
+              </p>
+            )}
             {voidWarning && (
               <p className="mt-3 rounded-lg border border-warning-line bg-warning-soft px-3 py-2 text-xs font-medium text-warning-ink">
                 {voidWarning}
