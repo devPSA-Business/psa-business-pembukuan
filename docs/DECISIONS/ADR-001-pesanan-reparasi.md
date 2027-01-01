@@ -7,6 +7,7 @@ Tahu barang pelanggan mana yang sedang dipegang toko, kapan dijanjikan, dan suda
 
 ## Usulan
 - Catatan `pesanan`: pelanggan, barang, pekerjaan, tanggal terima, tanggal janji, perkiraan biaya, status.
+- Nama pelanggan dan nomor HP **tidak wajib** (keputusan pemilik, 1 Januari 2027).
 - Status: `diterima` -> `dikerjakan` -> `siap` -> `diambil`; atau `batal`.
 - Pesanan tidak menghitung uang sendiri. DP dan pelunasan tetap transaksi biasa yang ditautkan lewat id, agar tidak terhitung dua kali.
 - Pesanan `diambil` dengan sisa bayar: peringatkan, tawarkan catat pelunasan atau piutang.
