@@ -47,7 +47,7 @@ Dokumen kebijakan menjelaskan apa yang seharusnya terjadi; kode menjelaskan apa 
 
 ## Audit dan rencana perbaikan
 
-- `AUDIT-MASTER-2027-01-02.md` — audit risiko dan rencana perbaikan; memisahkan bukti, temuan awal, inferensi, dan rekomendasi. Dokumen ini **bukan** pengganti kebijakan bisnis dan tidak menyatakan temuan selesai tanpa bukti.
+- `AUDIT-MASTER-2027-01-02.md` — audit risiko dan rencana perbaikan dengan ringkasan satu halaman untuk pemilik; memisahkan SEC-01A (risiko build), SEC-01B (risiko runtime/origin), T-01 (commit dan retry aman), keputusan K-1–K-4, bukti, dan rekomendasi. Dokumen ini **bukan** pengganti kebijakan bisnis dan tidak menyatakan temuan selesai tanpa bukti.
 
 ## Dokumen terkait
 
