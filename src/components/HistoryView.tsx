@@ -1,7 +1,8 @@
 import { GoldHistory } from './GoldHistory';
+import { EmptyState } from './EmptyState';
 import { isCashAdjustment } from '../utils/analytics';
 import { useMemo, useState } from 'react';
-import { Ban, Download, Lock, Pencil, Plus, Search, Share2, SlidersHorizontal, X } from 'lucide-react';
+import { Ban, BookOpen, Download, Lock, Pencil, Plus, Search, Share2, SlidersHorizontal, X } from 'lucide-react';
 import { useBookkeeping } from '../context/BookkeepingContext';
 import { filterGoldLedger, getGoldLedger } from '../domain/bookkeeping/gold';
 import { KIND_LABELS } from '../data/categories';
@@ -363,22 +364,12 @@ export function HistoryView({ onOpenQuickEntry, onOpenGold }: HistoryViewProps) 
       /* Ledger list */
       <div className="overflow-hidden rounded-xl border border-line bg-surface">
         {filtered.length === 0 ? (
-          <div className="px-6 py-14 text-center">
-            <p className="text-sm font-medium text-ink">
-              Tidak ada transaksi yang cocok
-            </p>
-            <p className="mt-1 text-xs text-ink-muted">
-              Ubah filter atau catat transaksi baru.
-            </p>
-            <button
-              type="button"
-              onClick={() => onOpenQuickEntry({ kind: 'masuk' })}
-              className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-xs font-medium text-white hover:bg-accent-hover"
-            >
-              <Plus className="h-4 w-4" />
-              Catat Transaksi
-            </button>
-          </div>
+          <EmptyState
+            icon={BookOpen}
+            title="Tidak ada transaksi yang cocok"
+            hint="Ubah filter atau catat transaksi baru."
+            action={{ label: 'Catat Transaksi', onClick: () => onOpenQuickEntry({ kind: 'masuk' }) }}
+          />
         ) : (
           <div className="overflow-x-auto">
             <table className="kartu-hp kartu-riwayat w-full min-w-[620px] border-collapse text-left">
