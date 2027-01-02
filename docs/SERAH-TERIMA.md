@@ -543,3 +543,12 @@ Permintaan pemilik: pencatatan utama seperti kasir (penjualan, jasa, buyback ema
 - Koreksi catatan: commit `9755a54` gagal di CI pada lint (field wajib `InventoryItem` hilang di tes baru) walau tertulis lulus; diperbaiki di `c71b75a`.
 - Skema 7 ada di branch `feat/pesanan-jasa`, **belum** digabung ke `preview`/`main`. Catatan di branch itu: disetujui pemilik 1 Jan 2027. Jangan dikerjakan ulang. Syarat sebelum gabung: pratinjau dipisah alamatnya dan kedua HP dicadangkan.
 - Disetujui pemilik 1 Januari 2027 (K-1 sampai K-4, `ATURAN-BISNIS.md` 4.3): **belum dikerjakan**. Urutan: PR #28 diuji dan digabung; alamat pratinjau dipisah; kedua HP dicadangkan; lalu migrasi (dikoordinasikan dengan skema 7 di `feat/pesanan-jasa`).
+
+## Tampilan hidup Tahap A (2 Januari 2027)
+
+- Dikerjakan: umpan balik tekan; centang pada notifikasi berhasil dan panel selesai Kasir, Kembalian diperbesar; gerak masuk menu geser, dialog, dan notifikasi. Blur latar dialog dihapus agar animasi ringan di HP murah. Tanpa pustaka, skema, atau rumus baru.
+- Tidak dikerjakan: getar (perlu pengaturan baru dan hanya andal di Android); animasi `InfoHint`.
+- Diuji: lint, 258 tes, build; peramban Chromium 360 px (gerak aktif dan "kurangi gerakan", Kembali sekali tekan pada menu dan Pengaturan, ketuk ganda Simpan Kasir = 1 catatan). JS 189,13 → 189,21 KB gzip.
+- Belum diuji: HP Android asli, keyboard HP, angka layar dibanding CSV.
+- Tahap B (pindah halaman, tab aktif, sorotan keranjang) menunggu hasil uji HP Tahap A.
+- Rilis: perubahan ini ikut PR #28 bersama perbaikan audit; commit terpisah sehingga bisa di-revert sendiri.

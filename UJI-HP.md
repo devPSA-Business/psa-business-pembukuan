@@ -268,3 +268,15 @@ Catatan uang masuk/keluar lewat formulir lama sekarang ada di **Kasir > Lainnya*
 | Tagihan > Catat Piutang berbarang, lalu **Bayar / Cicil**. Tagihan dibuat dua bulan lalu, cicilannya bulan lalu. Kunci bulan lalu saja, lalu **Koreksi** total | Ditolak dengan pesan; ubah keterangan saja tetap bisa |
 | Riwayat > **Koreksi** penjualan barang A, ganti ke barang B yang modalnya berbeda | Laporan memakai modal barang B |
 | Riwayat > **Batalkan** catatan Beli Peralatan | Dialog mengingatkan bahwa peralatan tidak ikut terhapus |
+
+## Tampilan hidup Tahap A (2 Januari 2027)
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Ketuk Kasir, ubin Kantor, dan navigasi bawah | Tombol meredup dan mengecil sedikit; tombol mati tetap diam |
+| Gulir daftar panjang dengan jari di atas tombol | Tidak terasa seperti menekan dan tidak ada aksi |
+| Buka menu ☰, lalu tekan tombol Kembali HP | Menu meluncur dari kiri; sekali tekan tertutup |
+| Buka Pengaturan, Batalkan, dan Koreksi; ketuk isian sampai keyboard muncul | Dialog muncul halus; isian tidak tertutup; Kembali sekali tekan menutup |
+| Kasir: simpan nota tunai dengan uang lebih, ketuk **Simpan** dua kali cepat | Hanya satu catatan; tanda centang dan Kembalian besar |
+| Simpan yang ditolak (mis. stok kurang) | Tidak ada tanda centang |
+| Aktifkan "Hapus animasi" di Android, ulangi simpan dan buka dialog | Tanpa gerak, semua tetap berfungsi |
