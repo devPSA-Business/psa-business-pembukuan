@@ -98,13 +98,13 @@ export function CashflowChart({ data }: CashflowChartProps) {
               </span>
               <div className="flex h-36 w-full max-w-[54px] items-end justify-center gap-1.5 sm:h-40">
                 <div
-                  className={`w-1/2 rounded-t-[3px] transition-opacity ${
+                  className={`batang-tumbuh w-1/2 origin-bottom rounded-t-[3px] transition-opacity ${
                     isSelected ? 'bg-[#0F5C4D]' : 'bg-[#0F5C4D]/70 group-hover:bg-[#0F5C4D]'
                   }`}
                   style={{ height: `${point.income > 0 ? Math.max(4, incomePct) : 2}%` }}
                 />
                 <div
-                  className={`w-1/2 rounded-t-[3px] transition-opacity ${
+                  className={`batang-tumbuh w-1/2 origin-bottom rounded-t-[3px] transition-opacity ${
                     isSelected ? 'bg-[#9E998B]' : 'bg-[#D3D0C5] group-hover:bg-[#9E998B]'
                   }`}
                   style={{ height: `${point.expense > 0 ? Math.max(4, expensePct) : 2}%` }}

@@ -98,7 +98,11 @@ button:not(:disabled, .fixed):active {
 @keyframes denyut-sekali {
   50% { transform: scale(1.06); }
 }
+@keyframes tumbuh-batang {
+  from { transform: scaleY(0); }
+}
 @media (prefers-reduced-motion: no-preference) {
+  .batang-tumbuh { animation: tumbuh-batang 200ms ease-out; }
   .sorot { animation: sorot-baris 800ms ease-in; }
   .denyut { animation: denyut-sekali 200ms ease-out; }
   .lapisan-dialog, .laci-latar { animation: muncul-pudar 150ms ease-out; }
