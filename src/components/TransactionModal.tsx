@@ -18,7 +18,7 @@ export function TransactionModal({ open, preset, onClose }: TransactionModalProp
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[#14171A]/40 p-0 backdrop-blur-[1px] sm:items-center sm:p-4"
+      className="lapisan-dialog fixed inset-0 z-50 flex items-end justify-center bg-[#14171A]/40 p-0 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="tx-modal-title"

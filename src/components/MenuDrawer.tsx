@@ -16,14 +16,14 @@ export function MenuDrawer({ open, title, onClose, children }: MenuDrawerProps) 
 
   return (
     <div className="fixed inset-0 z-50 lg:hidden">
-      <div className="absolute inset-0 bg-ink/50" aria-hidden="true" onClick={onClose} />
+      <div className="laci-latar absolute inset-0 bg-ink/50" aria-hidden="true" onClick={onClose} />
       <div
         ref={ref}
         role="dialog"
         aria-modal="true"
         aria-label="Semua menu"
         tabIndex={-1}
-        className="absolute inset-y-0 left-0 flex w-[85%] max-w-xs flex-col bg-surface shadow-2xl"
+        className="laci-panel absolute inset-y-0 left-0 flex w-[85%] max-w-xs flex-col bg-surface shadow-2xl"
       >
         <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-2">
           <p className="truncate font-display text-base font-bold text-ink">{title}</p>
