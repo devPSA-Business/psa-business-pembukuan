@@ -24,6 +24,7 @@ interface Done {
   reference: string;
   total: number;
   change: number;
+  at: number;
 }
 
 export function CartPanel({ flash, onFlashEnd, lines, onLinesChange, draft, onDraftChange }: CartPanelProps) {
@@ -77,7 +78,7 @@ export function CartPanel({ flash, onFlashEnd, lines, onLinesChange, draft, onDr
       { silentError: true }
     );
     if (!result.ok) return setError(result.error ?? 'Nota tidak tersimpan.');
-    setDone({ reference: result.reference ?? '', total, change: isCash && cash > total ? cash - total : 0 });
+    setDone({ reference: result.reference ?? '', total, change: isCash && cash > total ? cash - total : 0, at: Date.now() });
     if (draft.heldId) {
       if (!removeHeldCart(draft.heldId)) {
         notify('Nota tersimpan, tetapi salinan tahannya tidak terhapus. Hapus dari Nota ditahan agar tidak tercatat dua kali.', 'error');
@@ -127,6 +128,8 @@ export function CartPanel({ flash, onFlashEnd, lines, onLinesChange, draft, onDr
   const waiting = held.filter((h) => lines.length === 0 || h.id !== draft.heldId);
 
   const share = async () => {
+    // Tombol ini muncul di tempat Simpan: abaikan ketukan kedua dari ketuk ganda.
+    if (Date.now() - done!.at < 600) return;
     const txs = state.transactions.filter((t) => t.reference === done!.reference);
     const text = buildSaleReceiptText(txs, state.businessName, (id) => state.inventory.find((i) => i.id === id)?.name);
     if (!text) return notify('Nota ini sudah dibatalkan.', 'error');
