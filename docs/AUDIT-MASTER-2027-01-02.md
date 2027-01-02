@@ -31,6 +31,31 @@ Dokumen ini memisahkan empat hal yang sebelumnya berisiko tercampur:
 
 ---
 
+## Ringkasan satu halaman untuk pemilik
+
+**Keputusan utama:** jangan gunakan preview pada browser/profil yang menyimpan data produksi. Jangan menganggap catatan berhasil tersimpan sebelum commit persisten selesai. Jangan mengubah aturan pembukuan selain keputusan yang sudah disetujui.
+
+### Tiga risiko yang perlu perhatian segera
+
+| Risiko | Mengapa penting | Tindakan |
+|---|---|---|
+| **SEC-01A — Build** | Kode preview pernah dijalankan dalam job build produksi; kode preview yang tidak tepercaya dapat memengaruhi proses build. | Pisahkan job/workflow. Job build hanya memiliki `contents: read`; izin deploy hanya pada job deploy. |
+| **SEC-01B — Runtime** | Selama preview berada di `/preview/` pada origin yang sama, kode preview berpotensi mengakses penyimpanan origin produksi. | Pindahkan preview ke origin berbeda. Sampai itu terbukti, jangan buka preview di profil browser produksi. |
+| **T-01 — Commit simpan** | State UI dapat berubah sebelum data persisten berhasil ditulis. Retry naif dapat membuat transaksi ganda. | Jalur simpan khusus: hitung hasil → commit → baru ubah state UI. Kunci mutasi selama commit dan cegah retry duplikat. |
+
+### Urutan kerja
+
+1. **Isolasi preview:** siapkan alamat pada origin berbeda dan uji aksesnya. Setelah alamat baru terbukti, hapus seluruh langkah preview dari workflow Pages produksi. Artefak preview yang disalin ke produksi hanya boleh menjadi mitigasi transisi, bukan desain akhir.
+2. **Perbaiki T-01:** gunakan jalur simpan yang menunggu commit, menolak mutasi bersamaan, dan aman terhadap retry/klik ganda.
+3. **Implementasikan K-1 sampai K-4:** ikuti keputusan pemilik yang sudah berstatus Berlaku; jangan menganggap A4 sudah disetujui.
+4. **Buktikan cadangan/pemulihan dan uji pada dua HP.**
+
+### Status saat ini
+
+Dokumen ini adalah audit dan rencana kerja, bukan bukti bahwa risiko telah ditutup. Pemeriksaan kode, tes penyimpanan gagal, uji origin preview, uji Android, dan penerimaan pemilik tetap harus dibuktikan secara terpisah. PR #29 hanya mengubah dokumentasi dan tidak boleh dianggap sebagai perbaikan teknis.
+
+--- 
+
 ## 1. Putusan eksekutif
 
 ### Putusan
@@ -115,7 +140,8 @@ Target waktu adalah sasaran pengelolaan, bukan janji bahwa semua pekerjaan dapat
 
 | ID | Temuan | Risiko | Prioritas | Status bukti |
 |---|---|---:|---:|---|
-| K-01 | Kode `preview` dijalankan dalam workflow build produksi dan preview berada pada origin yang sama | Kritis | **P0** | A untuk workflow; B/C untuk dampak |
+| SEC-01A | Kode `preview` dijalankan dalam job build produksi | Kritis | **P0** | A untuk konfigurasi; C untuk dampak eksploit |
+| SEC-01B | Preview `/preview/` berbagi origin dengan aplikasi produksi | Kritis | **P0** | A untuk konfigurasi; C untuk dampak akses storage |
 | T-01 | Pesan sukses berpotensi muncul sebelum commit penyimpanan selesai | Tinggi | **P1** | B/C; perlu reproduksi |
 | T-02 | Implementasi belum mengikuti empat keputusan pembukuan K-1–K-4 | Tinggi | **P1** | A untuk keputusan terdokumentasi; B untuk status implementasi |
 | T-03 | Ketahanan data bergantung pada cadangan manual dan pemulihan yang belum dibuktikan rutin | Tinggi | **P1** | B/C |
@@ -136,69 +162,85 @@ Target waktu adalah sasaran pengelolaan, bukan janji bahwa semua pekerjaan dapat
 
 ## 4. Temuan rinci dan tindakan yang direkomendasikan
 
-### K-01 — Jalur preview dapat memengaruhi produksi
+### SEC-01A — Eksekusi kode preview dalam job build produksi
 
-**Prioritas: P0 — Kritis**
+**Prioritas: P0 — Kritis | Status: risiko build terbuka sampai job dipisahkan**
 
 **Bukti konfigurasi yang diperiksa ulang (A):**
 - `.github/workflows/pages.yml` dipicu oleh push ke `main`, penyelesaian workflow `Periksa` pada branch `preview`, dan `workflow_dispatch`.
-- Job `build` melakukan checkout `main`, memasang dependensi, menjalankan lint/test/build produksi.
-- Dalam job yang sama, workflow kemudian checkout branch `preview` ke direktori `pratinjau`, menjalankan `npm ci`, menjalankan Vite dari branch itu, dan menyalin hasilnya ke `dist/preview`.
-- `pages: write` dan `id-token: write` didefinisikan pada tingkat workflow, sehingga cakupan izin tidak dibatasi secara eksplisit hanya pada job deployment.
-- `docs/PRATINJAU-TERPISAH.md` masih berstatus usulan; dokumen itu sebelumnya mengusulkan organisasi GitHub terpisah. Revisi ini **tidak menjadikan pembuatan organisasi terpisah sebagai syarat**.
+- Job build melakukan checkout `main`, memasang dependensi, menjalankan pemeriksaan/build produksi, lalu checkout branch `preview`, menjalankan `npm ci` dan Vite dari branch itu, kemudian menyalin hasilnya ke `dist/preview`.
+- Dengan demikian, kode sumber preview dan skrip/dependensinya dieksekusi dalam job yang sama dengan proses persiapan hasil produksi.
 
-**Jalur risiko A — saat build:**
+**Jalur risiko:** konfigurasi Vite, skrip package, lifecycle scripts, atau dependensi yang dikendalikan branch preview dapat berjalan di runner yang juga memegang workspace build produksi. Kode tersebut berpotensi membaca/mengubah file workspace atau memanfaatkan kredensial yang tersedia di job. Eksploit dan penyalahgunaan token belum diuji; ini adalah analisis batas kepercayaan, bukan bukti insiden.
 
-Kode dari `preview` (termasuk konfigurasi Vite, skrip package, dan dependensi yang dipasang) dieksekusi dalam job yang juga menyiapkan hasil build produksi. Karena itu, kode preview yang berbahaya atau kompromi dependensi dapat berusaha memengaruhi file kerja job tersebut. Eksploit tidak dijalankan dalam audit; ini adalah analisis jalur kepercayaan.
+**Perbaikan yang diwajibkan:**
+1. Jalankan build preview di job/workflow terpisah.
+2. Job build preview dan job build produksi hanya diberi `contents: read`; jangan berikan `pages: write` atau `id-token: write` pada tingkat workflow.
+3. Pindahkan `pages: write` dan `id-token: write` ke job deploy saja. Job deploy menerima hasil build statis yang diperlukan, bukan checkout atau eksekusi source preview.
+4. Pada checkout job build, gunakan `persist-credentials: false` bila kredensial Git tidak diperlukan setelah checkout. Ini lapisan tambahan, bukan pengganti izin minimum.
+5. Bila artefak preview masih disalin ke situs produksi selama masa transisi, perlakukan artefak sebagai input tidak tepercaya: validasi asal run, nama, dan path; hanya salin file statis; jangan menjalankan isi artefak.
+6. Setelah alamat preview pada origin berbeda terbukti berjalan, **hapus seluruh langkah preview dari `.github/workflows/pages.yml` produksi**, termasuk unduh/ekstrak artefak preview, pemicu terkait, dan penyalinan ke `dist/preview`. Tidak boleh ada ketergantungan preview yang tersisa di workflow Pages produksi.
 
-**Jalur risiko B — saat aplikasi berjalan:**
+**Kriteria selesai SEC-01A:**
+- Job build produksi tidak checkout, memasang dependensi, atau menjalankan source branch preview.
+- Job build (produksi maupun preview) hanya memiliki `contents: read`.
+- `pages: write` dan `id-token: write` hanya ada pada job deploy.
+- `persist-credentials: false` diterapkan pada checkout yang tidak memerlukan kredensial lanjutan.
+- Setelah origin preview baru tervalidasi, workflow produksi tidak lagi memuat langkah preview apa pun.
+- Diff dan log Actions menunjukkan pemisahan tersebut.
 
-`/preview/` dan aplikasi utama memakai origin yang sama. Perbedaan path bukan batas keamanan browser. Kode yang dijalankan pada origin sama dapat memiliki akses ke penyimpanan origin yang sama, termasuk IndexedDB, localStorage, dan Cache Storage, bergantung pada API dan konfigurasi yang digunakan.
+### SEC-01B — Preview berbagi origin dengan aplikasi produksi
 
-Awalan nama seperti `preview_` atau `pratinjau_` hanya konvensi penamaan, bukan isolasi keamanan.
+**Prioritas: P0 — Kritis | Status: risiko runtime terbuka selama `/preview/` masih disajikan dari origin produksi**
 
-**Syarat kejadian:** ada pihak/otomasi yang dapat mengubah branch preview atau dependensi yang dijalankan di sana. Pengunjung biasa tidak otomatis memperoleh kemampuan push ke branch.
+**Bukti konfigurasi (A):** aplikasi utama dan preview `/preview/` diterbitkan di origin GitHub Pages yang sama. Perbedaan path bukan batas keamanan browser. Kode yang berjalan pada origin sama dapat berinteraksi dengan storage origin yang sama, termasuk IndexedDB, localStorage, dan Cache Storage, sesuai API yang digunakan.
 
-**Dampak potensial:** data produksi dapat dibaca, dimodifikasi, atau dihapus oleh kode yang berjalan pada origin sama; hasil build produksi juga berpotensi terpengaruh oleh kode yang dieksekusi dalam job bersama.
+**Dampak potensial:** kode preview dapat membaca, mengubah, atau menghapus data lokal aplikasi produksi. Prefix key seperti `preview_` bukan isolasi keamanan. Tidak ada bukti bahwa penyalahgunaan telah terjadi.
 
-**Mitigasi yang direkomendasikan:**
+**Rencana transisi dan desain akhir:**
+1. Ikuti panduan `docs/PRATINJAU-TERPISAH.md` untuk menerbitkan preview pada **origin berbeda**. Organisasi GitHub terpisah adalah opsi yang disarankan dalam panduan; repo kedua pada akun yang sama tetapi tetap pada origin yang sama tidak menyelesaikan risiko. Yang menentukan adalah origin hasil akhir (skema, host, dan port), bukan nama repo atau organisasi semata.
+2. Uji alamat baru pada browser/profil terpisah dengan data sintetis. Verifikasi host, origin, deployment, refresh deep-link, aset, dan tidak adanya akses ke storage produksi.
+3. Selama alamat baru belum terbukti berjalan, jangan buka `/preview/` pada browser/profil yang menyimpan data produksi. Profil terpisah adalah mitigasi sementara berbasis prosedur, bukan penyelesaian risiko runtime.
+4. **Artefak preview yang disalin ke produksi hanya boleh menjadi jembatan transisi.** Setelah origin baru terverifikasi, hapus seluruh jalur preview dari `pages.yml` produksi dan hentikan publikasi `/preview/` pada origin produksi.
+5. Catat URL/origin baru dan hasil verifikasi dalam PR terpisah atau catatan rilis. Jangan menyatakan SEC-01B selesai hanya karena build job sudah dipisah.
 
-1. Ubah CI preview agar menjalankan pemeriksaan dan menghasilkan artefak statis preview pada workflow preview.
-2. Workflow produksi tidak boleh checkout, memasang dependensi, atau menjalankan kode sumber dari branch `preview`.
-3. Bila artefak preview tetap disertakan pada Pages produksi, workflow produksi hanya boleh mengambil artefak hasil pemeriksaan dan menyalin berkas statis ke direktori `preview/`. Validasi nama artefak, run yang menjadi sumber, dan jalur hasil ekstraksi. Jangan menjalankan skrip atau executable dari artefak.
-4. Batasi izin `pages: write` dan `id-token: write` pada job deploy saja; job build diberi izin minimum.
-5. Batasi siapa yang boleh push/menyetujui perubahan workflow dan branch preview. Pertahankan proteksi `main`.
-6. Tambahkan pemeriksaan CI yang mencari pola akses storage yang tidak memakai helper namespace proyek. Pemeriksaan ini hanya pagar regresi, bukan sandbox keamanan.
-7. Untuk pemakaian preview sementara, buka preview pada browser atau profil browser terpisah dari browser/profil yang menyimpan data produksi. Gunakan data contoh saja.
+**Kriteria selesai SEC-01B:**
+- Preview aktif pada origin yang berbeda dari aplikasi produksi.
+- URL baru diuji langsung dan hasilnya dicatat.
+- Tidak ada lagi halaman atau aset preview yang diterbitkan di origin produksi.
+- Pemilik memastikan profil/browser produksi tidak digunakan untuk preview.
+- Uji memastikan data lokal produksi tidak dapat diakses dari origin preview.
 
-**Catatan penting tentang mitigasi origin:**
+**Catatan organisasi dan kepemilikan:** organisasi GitHub gratis dapat menjadi cara praktis mengelola repo preview pada host Pages terpisah. Pembuatan organisasi dan konfigurasi DNS/Pages membutuhkan tindakan pemilik. Jangan menyatakan berhasil sebelum URL aktual dapat dibuka dan diuji.
 
-Browser kedua/profil terpisah mengisolasi penyimpanan antar-profil sebagai mitigasi operasional. Namun, ini tetap bergantung pada kebiasaan pemilik dan bukan pengganti pemisahan origin. Isolasi teknis yang lebih kuat memerlukan origin berbeda. Pembuatan organisasi GitHub terpisah tidak diwajibkan oleh revisi ini; biaya operasional dan pengelolaannya perlu dibandingkan terlebih dahulu.
+### T-01 — State UI berubah sebelum commit; retry berisiko menggandakan transaksi
 
-**Kriteria selesai:**
-- Workflow Pages produksi tidak menjalankan kode sumber dari branch `preview`.
-- Job build tidak memiliki izin deploy yang tidak diperlukan.
-- Artefak preview diperlakukan sebagai input tidak tepercaya dan hanya disalin sebagai berkas statis.
-- Preview tidak dibuka pada browser/profil yang berisi data produksi sampai isolasi origin yang memadai tersedia.
-- Pemilik menguji alur preview dan situs asli secara terpisah.
-- Bukti berupa diff workflow, log Actions, dan hasil uji disertakan dalam PR.
+**Prioritas: P1 — Tinggi | Status: perlu perbaikan dan reproduksi kegagalan**
 
-### T-01 — Status “Tersimpan” mendahului commit
+Audit kode yang dilaporkan menunjukkan jalur saat ini memanggil `dispatch` sehingga state UI berubah sebelum efek penyimpanan IndexedDB menyelesaikan commit. Notifikasi sukses dapat muncul terlalu awal. **Mempertahankan isian form setelah kegagalan saja tidak cukup:** jika pengguna menekan Simpan lagi dan reducer menghitung/menerapkan transaksi terhadap state yang sudah berubah, transaksi dapat tercatat dua kali.
 
-**Prioritas: P1 — Tinggi**
+**Prinsip desain wajib:** untuk aksi simpan yang berasal dari form, jangan ubah state aplikasi optimistis sebelum commit. Urutannya harus:
 
-Audit awal melaporkan bahwa dispatch memperbarui state UI dan notifikasi sukses muncul sebelum penulisan IndexedDB yang berjalan setelahnya. Dampak yang mungkin terjadi: pemilik melihat sukses atau mengeluarkan struk, tetapi penulisan persisten kemudian gagal.
+**validasi dan hitung hasil dari state terkini → commit persisten → baru setState/perbarui UI dan efek sukses.**
 
-**Perlu dibuktikan:** reproduksi dengan penyimpanan yang sengaja dibuat gagal, kuota penuh, atau penutupan aplikasi pada waktu yang tepat. Jangan menyebut skenario ini sebagai insiden yang sudah terjadi sebelum ada bukti.
+**Rancangan perbaikan yang disarankan (tanpa mengubah seluruh `dispatch`):**
+1. Buat jalur simpan khusus pada lapisan konteks/penyimpanan yang meniru pola `commitReplacement`: ambil snapshot state terkini, hitung next state/hasil transaksi secara deterministik tanpa menerapkannya ke UI, lalu tunggu operasi commit persisten.
+2. Hanya setelah commit berhasil, terapkan next state ke state React/UI. Notifikasi sukses, struk, reset form, dan penutupan dialog hanya boleh berjalan setelah tahap ini.
+3. Saat operasi simpan berlangsung, pasang mutex/flag transaksi di lapisan bersama agar **semua mutasi lain** yang dapat mengubah buku ditolak atau ditahan sampai commit selesai. Penguncian tombol Simpan saja tidak cukup bila ada jalur mutasi lain.
+4. Kunci tombol Simpan untuk mencegah klik ganda. Gunakan identitas operasi/idempotency key atau pemeriksaan transaksi ekuivalen agar retry setelah timeout/hasil tidak pasti tidak membuat transaksi ganda.
+5. Jika commit gagal, jangan terapkan next state ke UI. Pertahankan draft/input form untuk pemulihan, tampilkan kegagalan yang jelas, dan izinkan retry hanya setelah memastikan operasi sebelumnya tidak commit. Bila hasil commit tidak pasti, lakukan rekonsiliasi berdasarkan identitas operasi sebelum mengulang.
+6. Pertahankan kontrak `dispatch` lama untuk aksi yang tidak berasal dari form dan migrasikan hanya jalur form yang perlu jaminan commit. Jangan mengubah semua pemanggilan `dispatch` menjadi async secara massal.
 
-**Perbaikan:**
-1. Sediakan jalur simpan yang menunggu Promise commit dari lapisan penyimpanan.
-2. Notifikasi sukses, struk, penghapusan nota tertahan, dan reset formulir hanya dilakukan setelah commit berhasil.
-3. Saat menyimpan, cegah klik ganda; gunakan identitas aksi/idempotensi agar retry tidak membuat transaksi ganda.
-4. Bila gagal, pertahankan input pengguna dan tampilkan pesan yang bisa ditindaklanjuti.
-5. Tambahkan tes untuk penulisan gagal, retry, klik ganda, dan pemulihan state UI.
+**Tes wajib:**
+- Commit sukses: state UI berubah satu kali setelah commit; struk/notifikasi/reset terjadi sesudahnya.
+- Commit gagal: state buku tidak berubah, draft form tetap ada, tidak ada notifikasi sukses atau struk.
+- Klik Simpan berulang saat pending: hanya satu operasi yang diterima.
+- Mutasi lain saat pending: ditolak/ditahan sesuai kontrak, tidak ada lost update.
+- Retry setelah gagal: tepat satu transaksi tercatat.
+- Hasil commit tidak pasti (misalnya timeout setelah transaksi tersimpan): rekonsiliasi idempotensi mencegah duplikasi.
+- Dua aksi simpan yang berkompetisi: serialisasi/mutex menjaga urutan dan konsistensi state.
 
-**Kriteria selesai:** tes kegagalan membuktikan tidak ada klaim sukses sebelum commit; transaksi tidak hilang diam-diam dan retry tidak menggandakan catatan.
+**Kriteria selesai:** bukti tes menunjukkan urutan hitung → commit → setState, tidak ada mutasi bersamaan selama commit, dan retry/klik ganda tidak menghasilkan transaksi ganda.
 
 ### T-02 — Empat cacat pembukuan yang telah disetujui pemilik
 
@@ -472,15 +514,16 @@ Catat tugas yang gagal, waktu penyelesaian, kesalahan input, dan bagian yang mem
 ### P0 — Gerbang keamanan produksi
 
 - [ ] Cadangkan data kedua HP dan simpan di luar perangkat.
-- [ ] Pisahkan workflow build preview dari workflow build produksi.
-- [ ] Pastikan workflow produksi tidak menjalankan kode sumber preview.
-- [ ] Pindahkan izin deploy ke job deploy saja.
-- [ ] Tetapkan mitigasi browser/profil terpisah untuk preview sampai origin terisolasi.
+- [ ] Pisahkan job/workflow build preview dan produksi.
+- [ ] Pastikan semua job build (produksi dan preview) hanya memiliki `contents: read`.
+- [ ] Pindahkan `pages: write` dan `id-token: write` ke job deploy saja; gunakan `persist-credentials: false` pada checkout build yang tidak memerlukan kredensial lanjutan.
+- [ ] Terbitkan preview pada origin berbeda sesuai `PRATINJAU-TERPISAH.md`; browser/profil terpisah hanya mitigasi sementara.
+- [ ] Setelah origin baru terbukti berjalan, hapus seluruh langkah preview dari `pages.yml` produksi, termasuk penyalinan artefak preview.
 - [ ] Perbarui panduan kerja AI, publikasi, dan uji HP agar konsisten.
 - [ ] Uji situs asli dan preview secara terpisah.
 - [ ] Pemilik menyetujui PR sebelum merge.
 
-**Gerbang:** jangan lanjut ke migrasi skema besar sebelum K-01 ditangani dan cadangan kedua HP diverifikasi.
+**Gerbang:** jangan lanjut ke migrasi skema besar sebelum SEC-01 ditangani dan cadangan kedua HP diverifikasi.
 
 ### P1 — Gerbang integritas data dan angka
 
@@ -603,7 +646,7 @@ Jangan memberikan izin Administration jika pekerjaan tidak memerlukannya. Izin W
 PSA Business baru dapat dipertimbangkan sebagai catatan usaha utama setelah seluruh gerbang berikut terpenuhi:
 
 ### Keamanan
-- [ ] K-01 selesai dan diverifikasi.
+- [ ] SEC-01 selesai dan diverifikasi.
 - [ ] Tidak ada jalur preview yang mengeksekusi kode di job produksi.
 - [ ] Akses branch, token, dan workflow dibatasi.
 
