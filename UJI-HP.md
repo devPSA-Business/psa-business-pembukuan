@@ -280,3 +280,13 @@ Catatan uang masuk/keluar lewat formulir lama sekarang ada di **Kasir > Lainnya*
 | Kasir: simpan nota tunai dengan uang lebih, ketuk **Simpan** dua kali cepat | Hanya satu catatan; tanda centang dan Kembalian besar |
 | Simpan yang ditolak (mis. stok kurang) | Tidak ada tanda centang |
 | Aktifkan "Hapus animasi" di Android, ulangi simpan dan buka dialog | Tanpa gerak, semua tetap berfungsi |
+
+## Tampilan hidup Tahap B dan C (2 Januari 2027)
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Kasir: isi keranjang, pindah ke Beranda, kembali | Isi keranjang dan isian tetap; halaman memudar masuk singkat |
+| Ketuk barang yang sama dua kali | Jumlah bertambah; tombol "Lihat keranjang" berdenyut; baris disorot sebentar |
+| Beranda > Grafik 6 Bulan > **Tampilkan** | Batang tumbuh sekali; ketuk batang tetap bekerja |
+| Buku kosong: buka Stok, Kontak, Peralatan | Ada ikon dan tombol tambah yang membuka formulir |
+| Ulangi di HP termurah toko | Tidak tersendat |

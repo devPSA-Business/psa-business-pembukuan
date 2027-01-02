@@ -550,5 +550,13 @@ Permintaan pemilik: pencatatan utama seperti kasir (penjualan, jasa, buyback ema
 - Tidak dikerjakan: getar (perlu pengaturan baru dan hanya andal di Android); animasi `InfoHint`.
 - Diuji: lint, 258 tes, build; peramban Chromium 360 px (gerak aktif dan "kurangi gerakan", Kembali sekali tekan pada menu dan Pengaturan, ketuk ganda Simpan Kasir = 1 catatan). JS 189,13 → 189,21 KB gzip.
 - Belum diuji: HP Android asli, keyboard HP, angka layar dibanding CSV.
-- Tahap B (pindah halaman, tab aktif, sorotan keranjang) menunggu hasil uji HP Tahap A.
+- Tahap B dan C dikerjakan hari yang sama atas permintaan pemilik (bagian di bawah).
 - Rilis: perubahan ini ikut PR #28 bersama perbaikan audit; commit terpisah sehingga bisa di-revert sendiri.
+
+## Tampilan hidup Tahap B dan C (2 Januari 2027)
+
+- Dikerjakan: isi halaman memudar masuk (tanpa memasang ulang halaman); transisi warna tab Kasir; sorot baris keranjang dan denyut tombol "Lihat keranjang"; batang grafik tumbuh saat dibuka; ikon pada daftar kosong Stok, Kontak, Peralatan dan tombol tambah (filter/pencarian tanpa tombol).
+- Penyesuaian dari rencana: grafik ada di Beranda di balik tombol "Tampilkan", bukan di Laporan. Penanda navigasi bawah sudah punya transisi warna, jadi tidak diubah. Tagihan tidak diberi tombol kedua karena tombol catat tepat di atas daftar. Penyeragaman sudut/bayangan/warna massal tidak dikerjakan (`DESIGN.md`: hanya saat layarnya dikerjakan).
+- Keterbatasan: di HP keranjang berada di bawah daftar barang, jadi sorot baris sering di luar layar; yang terlihat adalah denyut tombol. Dengan "kurangi gerakan" sorot tidak tampil.
+- Diuji: lint, 258 tes, build; Chromium 360 px (keranjang tetap setelah pindah halaman, sorot hilang sendiri, tombol daftar kosong membuka dialog, dialog Batalkan pada tinggi 420 px, Kembali sekali tekan). Peninjau terpisah membaca kode PR #28: tanpa temuan yang menghalangi. Belum diuji: HP asli.
+- Temuan ringan belum diperbaiki (tampaknya sudah ada sebelum PR #28): pesan gagal batal di Riwayat masih tampil saat dialog Batalkan transaksi lain dibuka, bila ditutup dengan Kembali/Escape (`HistoryView.tsx`).
