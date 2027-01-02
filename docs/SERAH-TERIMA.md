@@ -569,3 +569,10 @@ Permintaan pemilik: pencatatan utama seperti kasir (penjualan, jasa, buyback ema
 - Belum diuji: HP asli (rasa gerak, getar tidak dibuat, keyboard pada dialog, lembar Bagikan).
 - Batas: di HP, sorotan baris keranjang sering di luar layar; yang terlihat adalah denyut tombol **Lihat keranjang**.
 - PR #28 kini memuat perbaikan data dan tampilan sekaligus; revert merge membatalkan keduanya.
+
+## 11. Lanjutan 2 Januari 2027: SEC-01A dan T-01 (bagian pertama)
+
+- **SEC-01A** (`pages.yml`): build asli, build pratinjau, dan penerbitan dipisah ke tiga job. Izin terbit hanya di job `deploy`; artefak asli diperiksa sidik SHA-256. Baru berlaku setelah digabung ke `main`, dan **belum pernah dijalankan** di GitHub Actions dalam bentuk ini.
+- **SEC-01B masih terbuka:** pratinjau masih satu origin dengan versi asli. Perlu tindakan pemilik (`docs/PRATINJAU-TERPISAH.md`).
+- **T-01 sebagian:** bila simpan gagal, notifikasi sukses ditarik, muncul peringatan dengan tombol "Coba simpan lagi", tanpa mencatat ulang. Tes: `src/context/__tests__/gagalSimpan.test.tsx`.
+- **Sisa T-01:** formulir sudah kosong dan struk Kasir bisa sudah tampil sebelum hasil simpan diketahui. Jalur "commit dulu, baru ubah layar" belum dikerjakan.
