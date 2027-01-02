@@ -560,3 +560,12 @@ Permintaan pemilik: pencatatan utama seperti kasir (penjualan, jasa, buyback ema
 - Keterbatasan: di HP keranjang berada di bawah daftar barang, jadi sorot baris sering di luar layar; yang terlihat adalah denyut tombol. Dengan "kurangi gerakan" sorot tidak tampil.
 - Diuji: lint, 258 tes, build; Chromium 360 px (keranjang tetap setelah pindah halaman, sorot hilang sendiri, tombol daftar kosong membuka dialog, dialog Batalkan pada tinggi 420 px, Kembali sekali tekan). Peninjau terpisah membaca kode PR #28: tanpa temuan yang menghalangi. Belum diuji: HP asli.
 - Temuan ringan belum diperbaiki (tampaknya sudah ada sebelum PR #28): pesan gagal batal di Riwayat masih tampil saat dialog Batalkan transaksi lain dibuka, bila ditutup dengan Kembali/Escape (`HistoryView.tsx`).
+
+## Audit tampilan hidup Tahap A–C (2 Januari 2027)
+
+- Ditambahkan: ikon pada daftar kosong Tagihan dan Riwayat (Tagihan juga mendapat tombol tambah); jeda 0,6 detik pada **Bagikan struk** setelah simpan agar ketuk ganda tidak membukanya.
+- Dijalankan: lint, 259 tes, build; Chromium headless 360 px (data contoh): tidak ada geser samping di Beranda, Kasir, Riwayat; ketuk ganda Simpan menambah satu catatan; Kembali menutup menu; mode kurangi gerakan mematikan animasi menu.
+- Ukuran gzip dibanding `main`: JS 188,99 → 189,82 kB; CSS 11,50 → 11,86 kB.
+- Belum diuji: HP asli (rasa gerak, getar tidak dibuat, keyboard pada dialog, lembar Bagikan).
+- Batas: di HP, sorotan baris keranjang sering di luar layar; yang terlihat adalah denyut tombol **Lihat keranjang**.
+- PR #28 kini memuat perbaikan data dan tampilan sekaligus; revert merge membatalkan keduanya.

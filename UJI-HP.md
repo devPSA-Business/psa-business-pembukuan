@@ -277,7 +277,7 @@ Catatan uang masuk/keluar lewat formulir lama sekarang ada di **Kasir > Lainnya*
 | Gulir daftar panjang dengan jari di atas tombol | Tidak terasa seperti menekan dan tidak ada aksi |
 | Buka menu ☰, lalu tekan tombol Kembali HP | Menu meluncur dari kiri; sekali tekan tertutup |
 | Buka Pengaturan, Batalkan, dan Koreksi; ketuk isian sampai keyboard muncul | Dialog muncul halus; isian tidak tertutup; Kembali sekali tekan menutup |
-| Kasir: simpan nota tunai dengan uang lebih, ketuk **Simpan** dua kali cepat | Hanya satu catatan; tanda centang dan Kembalian besar |
+| Kasir: simpan nota tunai dengan uang lebih, ketuk **Simpan** dua kali cepat | Hanya satu catatan; tanda centang dan Kembalian besar; lembar **Bagikan** tidak ikut terbuka |
 | Simpan yang ditolak (mis. stok kurang) | Tidak ada tanda centang |
 | Aktifkan "Hapus animasi" di Android, ulangi simpan dan buka dialog | Tanpa gerak, semua tetap berfungsi |
 
@@ -288,5 +288,5 @@ Catatan uang masuk/keluar lewat formulir lama sekarang ada di **Kasir > Lainnya*
 | Kasir: isi keranjang, pindah ke Beranda, kembali | Isi keranjang dan isian tetap; halaman memudar masuk singkat |
 | Ketuk barang yang sama dua kali | Jumlah bertambah; tombol "Lihat keranjang" berdenyut; baris disorot sebentar |
 | Beranda > Grafik 6 Bulan > **Tampilkan** | Batang tumbuh sekali; ketuk batang tetap bekerja |
-| Buku kosong: buka Stok, Kontak, Peralatan | Ada ikon dan tombol tambah yang membuka formulir |
+| Buku kosong: buka Stok, Kontak, Peralatan, Tagihan, Riwayat | Ada ikon dan tombol tambah yang membuka formulir |
 | Ulangi di HP termurah toko | Tidak tersendat |
