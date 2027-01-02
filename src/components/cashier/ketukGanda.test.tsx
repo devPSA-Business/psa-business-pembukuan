@@ -8,7 +8,7 @@ import { CartPanel } from './CartPanel';
 
 const notify = vi.fn();
 vi.mock('../../context/BookkeepingContext', () => ({
-  useBookkeeping: () => ({ state: createEmptyState(), dispatch: () => ({ ok: true, reference: 'K-1' }) }),
+  useBookkeeping: () => ({ state: createEmptyState(), dispatch: () => ({ ok: true, reference: 'K-1' }), saveFailed: false, afterSaved: (fn: () => void) => fn() }),
 }));
 vi.mock('../../context/ToastContext', () => ({ useToast: () => ({ notify }) }));
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

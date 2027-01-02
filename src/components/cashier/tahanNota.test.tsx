@@ -9,7 +9,7 @@ import { holdCart, readHeldCarts } from './held';
 
 const dispatch = vi.fn();
 vi.mock('../../context/BookkeepingContext', () => ({
-  useBookkeeping: () => ({ state: createEmptyState(), dispatch }),
+  useBookkeeping: () => ({ state: createEmptyState(), dispatch, saveFailed: false, afterSaved: (fn: () => void) => fn() }),
 }));
 vi.mock('../../context/ToastContext', () => ({ useToast: () => ({ notify: vi.fn() }) }));
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

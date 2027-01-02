@@ -13,7 +13,7 @@ Diperbarui: 31 Desember 2026, setelah penambahan paket dokumentasi fondasi. Untu
 
 Label keyakinan: **[Tinggi]** diverifikasi lewat tes atau dijalankan; **[Sedang]** dibaca dari kode atau diuji sebagian; **[Rendah]** perlu verifikasi.
 
-> **Kondisi terbaru ada di bagian paling akhir (PR #27).** Tabel di atas dan bagian 3 ditulis sebelum PR #21 dan #22 digabung.
+> **Kondisi terbaru ada di bagian 12 (paling akhir).** Tabel di atas dan bagian 3 ditulis sebelum PR #21 dan #22 digabung.
 
 ## 0. Mulai di sini
 
@@ -569,3 +569,21 @@ Permintaan pemilik: pencatatan utama seperti kasir (penjualan, jasa, buyback ema
 - Belum diuji: HP asli (rasa gerak, getar tidak dibuat, keyboard pada dialog, lembar Bagikan).
 - Batas: di HP, sorotan baris keranjang sering di luar layar; yang terlihat adalah denyut tombol **Lihat keranjang**.
 - PR #28 kini memuat perbaikan data dan tampilan sekaligus; revert merge membatalkan keduanya.
+
+## 11. Lanjutan 2 Januari 2027: SEC-01A dan T-01 (bagian pertama)
+
+- **SEC-01A** (`pages.yml`): build asli, build pratinjau, dan penerbitan dipisah ke tiga job. Izin terbit hanya di job `deploy`; artefak asli diperiksa sidik SHA-256. Baru berlaku setelah digabung ke `main`, dan **belum pernah dijalankan** di GitHub Actions dalam bentuk ini.
+- **SEC-01B masih terbuka:** pratinjau masih satu origin dengan versi asli. Perlu tindakan pemilik (`docs/PRATINJAU-TERPISAH.md`).
+- **T-01 sebagian:** bila simpan gagal, notifikasi sukses ditarik, muncul peringatan dengan tombol "Coba simpan lagi", tanpa mencatat ulang. Tes: `src/context/__tests__/gagalSimpan.test.tsx`.
+- **Sisa T-01:** formulir sudah kosong dan struk Kasir bisa sudah tampil sebelum hasil simpan diketahui. Jalur "commit dulu, baru ubah layar" belum dikerjakan.
+
+## 12. Lanjutan 2 Januari 2027: T-01 di Kasir
+
+Keadaan repo saat diperiksa: `main` = `b2876cf` (PR #28 sudah digabung); `preview` = `main` + PR #30.
+
+- **Cacat diperbaiki:** Kasir menulis "tersimpan" dan menghapus salinan nota ditahan sebelum penulisan selesai. Bila simpan gagal lalu aplikasi ditutup, nota dan salinannya hilang.
+- Sekarang keduanya menunggu simpan berhasil; saat gagal tertulis "BELUM tersimpan", struk disembunyikan, nota ditahan tidak bisa dibuka atau dihapus, dan spanduk punya tombol "Coba simpan lagi". Tanpa perubahan data, skema, atau rumus.
+- Diuji: lint, 261 tes, build; Chromium 360 px dengan penulisan IndexedDB dipaksa gagal, lalu dicoba lagi (tercatat satu kali). Belum diuji: HP asli.
+- **Masih tersisa dari T-01:** formulir selain Kasir tetap dikosongkan sebelum hasil simpan diketahui; isian hilang bila aplikasi ditutup saat simpan gagal. Jalur "commit dulu" menyeluruh sengaja tidak dikerjakan: mengubah semua formulir untuk kasus yang jarang dan sudah diberi peringatan.
+- Branch belum digabung, jangan dihapus: `feat/pesanan-jasa` (skema 7), `feat/pesanan-reparasi` (satu-satunya tempat ADR-001), `docs/audit-master-revisi-2027-01-02` (PR #29, draft).
+- PR #29: status SEC-01A dan T-01 di dalamnya ditulis sebelum PR #30; sesuaikan sebelum digabung.

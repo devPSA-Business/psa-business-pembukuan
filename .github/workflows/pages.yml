@@ -1,5 +1,6 @@
 name: Terbitkan ke GitHub Pages
 # Alamat utama = branch main (versi asli). Alamat /preview/ = branch preview (uji coba).
+# Kode preview dibangun di runner terpisah tanpa izin terbit (docs/PRATINJAU-TERPISAH.md).
 on:
   push:
     branches: [main]
@@ -10,60 +11,95 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
   group: pages
   cancel-in-progress: false
 jobs:
-  build:
+  asli:
     if: github.event_name != 'workflow_run' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
+    outputs:
+      sidik: ${{ steps.bungkus.outputs.sidik }}
     steps:
       - uses: actions/checkout@v7
         with:
           ref: main
+          persist-credentials: false
+      # Tanpa cache npm: cache dipakai bersama dan bisa diisi oleh build pratinjau.
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-          cache: npm
+          package-manager-cache: false
       - run: npm ci
       - run: npm run lint
       - run: npm test
       - run: npm run build
-      # Pratinjau bersifat opsional: kegagalannya tidak boleh menghentikan versi asli.
-      - id: cek
+      - id: bungkus
         run: |
-          if git ls-remote --exit-code --heads origin preview >/dev/null; then echo "ada=ya" >> "$GITHUB_OUTPUT"; fi
-      - if: steps.cek.outputs.ada == 'ya'
-        uses: actions/checkout@v7
+          tar -czf asli.tar.gz -C dist .
+          echo "sidik=$(sha256sum asli.tar.gz | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: asli
+          path: asli.tar.gz
+
+  # Opsional: kegagalannya tidak boleh menghentikan versi asli.
+  pratinjau:
+    needs: asli
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
         with:
           ref: preview
-          path: pratinjau
-      - id: bangun_pratinjau
-        if: steps.cek.outputs.ada == 'ya'
-        continue-on-error: true
-        working-directory: pratinjau
-        run: |
-          # Tolak branch lama yang belum memisahkan data.
-          test -f src/utils/namespace.ts
-          npm ci
-          npx vite build --mode preview --outDir ../pratinjau-dist
-          cp -r ../pratinjau-dist ../dist/preview
-      - if: steps.cek.outputs.ada == 'ya' && steps.bangun_pratinjau.outcome == 'failure'
-        run: |
-          echo "::warning::Build pratinjau (/preview/) gagal. Versi asli tetap diterbitkan."
-          echo "### Peringatan Pratinjau" >> "$GITHUB_STEP_SUMMARY"
-          echo 'Build branch `preview` untuk `/preview/` **gagal**. Periksa log langkah sebelumnya.' >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-pages-artifact@v5
+          persist-credentials: false
+      - uses: actions/setup-node@v7
         with:
+          node-version: 22
+          package-manager-cache: false
+      # Tolak branch lama yang belum memisahkan data.
+      - run: test -f src/utils/namespace.ts
+      - run: npm ci
+      - run: npx vite build --mode preview
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pratinjau
           path: dist
+
   deploy:
-    needs: build
+    needs: [asli, pratinjau]
+    if: ${{ !cancelled() && needs.asli.result == 'success' }}
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: asli
+      # Sidik dari job asli tidak bisa diubah job lain: artefak yang ditukar akan ditolak.
+      - run: |
+          echo "${{ needs.asli.outputs.sidik }}  asli.tar.gz" | sha256sum -c -
+          mkdir dist
+          tar -xzf asli.tar.gz -C dist
+      - id: unduh_pratinjau
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: pratinjau
+          path: pratinjau-dist
+      # Isi pratinjau hanya disalin sebagai file statis, tidak pernah dijalankan.
+      - if: steps.unduh_pratinjau.outcome == 'success'
+        run: |
+          rm -rf dist/preview
+          cp -r pratinjau-dist dist/preview
+      - if: steps.unduh_pratinjau.outcome != 'success'
+        run: echo "::warning::Pratinjau (/preview/) gagal dibangun. Versi asli tetap diterbitkan."
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
       - id: deployment
         uses: actions/deploy-pages@v5

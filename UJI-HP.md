@@ -290,3 +290,12 @@ Catatan uang masuk/keluar lewat formulir lama sekarang ada di **Kasir > Lainnya*
 | Beranda > Grafik 6 Bulan > **Tampilkan** | Batang tumbuh sekali; ketuk batang tetap bekerja |
 | Buku kosong: buka Stok, Kontak, Peralatan, Tagihan, Riwayat | Ada ikon dan tombol tambah yang membuka formulir |
 | Ulangi di HP termurah toko | Tidak tersendat |
+
+## Status simpan Kasir (2 Januari 2027)
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Kasir: simpan nota tunai dengan uang lebih | Segera tertulis "Nota ... tersimpan", Kembalian dan **Bagikan struk** tampil |
+| Kasir: **Tahan nota**, **Lanjutkan**, **Simpan** | Nota hilang dari **Nota ditahan** |
+
+Kegagalan simpan tidak bisa dipicu aman di HP; diuji otomatis dan di peramban komputer.
