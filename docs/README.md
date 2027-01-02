@@ -45,6 +45,10 @@ Dokumen kebijakan menjelaskan apa yang seharusnya terjadi; kode menjelaskan apa 
 - Jangan menambahkan keputusan bisnis hanya karena implementasi saat ini melakukannya.
 - Jangan mengubah kebijakan akuntansi sebagai bagian dari refaktor yang diklaim hanya merapikan kode.
 
+## Audit dan rencana perbaikan
+
+- `AUDIT-MASTER-2027-01-02.md` — audit risiko dan rencana perbaikan; memisahkan bukti, temuan awal, inferensi, dan rekomendasi. Dokumen ini **bukan** pengganti kebijakan bisnis dan tidak menyatakan temuan selesai tanpa bukti.
+
 ## Dokumen terkait
 
 - `DECISIONS/README.md` — daftar keputusan teknis dan format catatan keputusan.
