@@ -174,7 +174,7 @@ function initialTab(): RealTab {
 }
 
 function AppShell() {
-  const { state, storageWarning, isFirstRun, exportBackupJSON, lastBackupAt } = useBookkeeping();
+  const { state, storageWarning, saveFailed, retrySave, isFirstRun, exportBackupJSON, lastBackupAt } = useBookkeeping();
   const derived = useBookkeepingDerived();
   const keyboardOpen = useKeyboardOpen();
   const { pinEnabled, lockNow } = useLock();
@@ -534,6 +534,11 @@ function AppShell() {
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{storageWarning}</span>
               </div>
+              {saveFailed && (
+                <button type="button" onClick={retrySave} className="btn-inline shrink-0 whitespace-nowrap font-semibold underline underline-offset-4">
+                  Coba simpan lagi
+                </button>
+              )}
               <button
                 type="button"
                 onClick={exportBackupJSON}

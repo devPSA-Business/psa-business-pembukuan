@@ -87,6 +87,11 @@ interface BookkeepingContextValue {
   state: BookkeepingState;
   derived: BookkeepingDerived;
   storageWarning: string | null;
+  /** true bila simpan terakhir gagal: catatan masih di layar, belum di perangkat. */
+  saveFailed: boolean;
+  /** Jalankan setelah catatan terakhir benar-benar tersimpan. Tidak dijalankan bila simpan gagal terus. */
+  afterSaved: (fn: () => void) => void;
+  retrySave: () => void;
   /** true jika buku yang sama diubah di tab/jendela lain; penyimpanan ditahan agar data tidak tertimpa. */
   externalChange: boolean;
   isFirstRun: boolean;
@@ -227,7 +232,13 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
 
   // Hanya anggap data tersimpan setelah transaksi penyimpanan benar-benar selesai.
   const saveAttemptRef = useRef(0);
+  const [saveFailed, setSaveFailed] = useState(false);
   const saveFailedRef = useRef(false);
+  const afterSavedRef = useRef<{ minAttempt: number; fn: () => void }[]>([]);
+  const afterSaved = useCallback((fn: () => void) => {
+    // Hanya simpan yang dimulai sesudah pendaftaran yang memuat catatan ini.
+    afterSavedRef.current.push({ minAttempt: saveAttemptRef.current + 1, fn });
+  }, []);
   // Selama buku diganti, perubahan baru ditolak agar tidak tertimpa isi pengganti.
   const replacingRef = useRef(false);
   const persist = useCallback(
@@ -240,6 +251,7 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
         if (attempt !== saveAttemptRef.current) return;
         if (!res.ok) {
           saveFailedRef.current = true;
+          setSaveFailed(true);
           setStorageWarning(res.error);
           clearSuccess();
           // Catatan masih ada di layar: mencatat ulang akan menggandakannya.
@@ -250,7 +262,11 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
         } else {
           if (saveFailedRef.current) clearErrors();
           saveFailedRef.current = false;
+          setSaveFailed(false);
           setStorageWarning(null);
+          const ready = afterSavedRef.current.filter((w) => w.minAttempt <= attempt);
+          afterSavedRef.current = afterSavedRef.current.filter((w) => w.minAttempt > attempt);
+          ready.forEach((w) => w.fn());
         }
       });
     },
@@ -272,6 +288,10 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
     replacingRef.current = true;
     try {
       await commitBookReplacement(...args);
+      // Buku sudah diganti: catatan yang menunggu tersimpan tidak ikut terbawa.
+      afterSavedRef.current = [];
+      saveFailedRef.current = false;
+      setSaveFailed(false);
     } finally {
       replacingRef.current = false;
     }
@@ -764,6 +784,9 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
       state,
       derived,
       storageWarning,
+      saveFailed,
+      afterSaved,
+      retrySave: persist,
       externalChange,
       isFirstRun,
       lastBackupAt,
@@ -813,6 +836,9 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
       state,
       derived,
       storageWarning,
+      saveFailed,
+      afterSaved,
+      persist,
       externalChange,
       isFirstRun,
       lastBackupAt,

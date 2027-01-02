@@ -25,10 +25,11 @@ interface Done {
   total: number;
   change: number;
   at: number;
+  saved: boolean;
 }
 
 export function CartPanel({ flash, onFlashEnd, lines, onLinesChange, draft, onDraftChange }: CartPanelProps) {
-  const { state, dispatch } = useBookkeeping();
+  const { state, dispatch, saveFailed, afterSaved } = useBookkeeping();
   const { notify } = useToast();
   const { accountId, customer, date, received } = draft;
   const set = (change: Partial<CheckoutDraft>) => onDraftChange((d) => ({ ...d, ...change }));
@@ -40,10 +41,15 @@ export function CartPanel({ flash, onFlashEnd, lines, onLinesChange, draft, onDr
   const [done, setDone] = useState<Done | null>(null);
   const [held, setHeld] = useState<HeldCart[]>(readHeldCarts);
 
-  // Setelah nota tersimpan, bawa kembalian dan tombol struk ke layar.
+  // Setelah Simpan, bawa kembalian dan tombol struk ke layar.
   useEffect(() => {
-    if (done) document.getElementById('keranjang')?.scrollIntoView({ block: 'center' });
-  }, [done]);
+    if (done?.reference) document.getElementById('keranjang')?.scrollIntoView({ block: 'center' });
+  }, [done?.reference]);
+
+  // Salinan tahan bisa terhapus lewat "Coba simpan lagi" setelah layar ini dibuka ulang.
+  useEffect(() => {
+    setHeld(readHeldCarts());
+  }, [saveFailed]);
 
   const account = state.accounts.find((a) => a.id === accountId) ?? state.accounts[0];
   const total = cartTotal(lines);
@@ -78,13 +84,19 @@ export function CartPanel({ flash, onFlashEnd, lines, onLinesChange, draft, onDr
       { silentError: true }
     );
     if (!result.ok) return setError(result.error ?? 'Nota tidak tersimpan.');
-    setDone({ reference: result.reference ?? '', total, change: isCash && cash > total ? cash - total : 0, at: Date.now() });
-    if (draft.heldId) {
-      if (!removeHeldCart(draft.heldId)) {
-        notify('Nota tersimpan, tetapi salinan tahannya tidak terhapus. Hapus dari Nota ditahan agar tidak tercatat dua kali.', 'error');
+    const reference = result.reference ?? '';
+    const heldId = draft.heldId;
+    setDone({ reference, total, change: isCash && cash > total ? cash - total : 0, at: Date.now(), saved: false });
+    // Salinan tahan baru dihapus setelah nota benar-benar ada di perangkat.
+    afterSaved(() => {
+      if (heldId) {
+        if (!removeHeldCart(heldId)) {
+          notify('Nota tersimpan, tetapi salinan tahannya tidak terhapus. Hapus dari Nota ditahan agar tidak tercatat dua kali.', 'error');
+        }
+        setHeld(readHeldCarts());
       }
-      setHeld(readHeldCarts());
-    }
+      setDone((d) => (d?.reference === reference ? { ...d, saved: true, at: Date.now() } : d));
+    });
     onLinesChange(() => []);
     resetForm();
   };
@@ -145,14 +157,18 @@ export function CartPanel({ flash, onFlashEnd, lines, onLinesChange, draft, onDr
       {done && lines.length === 0 && (
         <div role="status" className="muncul-notifikasi space-y-2 rounded-lg bg-accent-soft p-3 text-sm text-ink">
           <p className="flex items-start gap-2 font-semibold">
-            <CircleCheck className="h-5 w-5 shrink-0 text-positive" aria-hidden="true" />
-            Nota {done.reference} tersimpan: {formatRp(done.total)}
+            {done.saved && <CircleCheck className="h-5 w-5 shrink-0 text-positive" aria-hidden="true" />}
+            Nota {done.reference} {done.saved ? 'tersimpan' : saveFailed ? 'BELUM tersimpan' : 'sedang disimpan'}: {formatRp(done.total)}
           </p>
           {done.change > 0 && <p className="num-tabular text-2xl font-bold">Kembalian {formatRp(done.change)}</p>}
-          <button type="button" onClick={share} className="inline-flex items-center gap-1.5 rounded-lg border border-accent bg-surface px-3 py-2 text-sm font-semibold text-accent">
-            <Share2 className="h-4 w-4" /> Bagikan struk
-          </button>
-          <p className="text-xs text-ink-muted">Salah catat? Batalkan lewat Riwayat.</p>
+          {done.saved && (
+            <>
+              <button type="button" onClick={share} className="inline-flex items-center gap-1.5 rounded-lg border border-accent bg-surface px-3 py-2 text-sm font-semibold text-accent">
+                <Share2 className="h-4 w-4" /> Bagikan struk
+              </button>
+              <p className="text-xs text-ink-muted">Salah catat? Batalkan lewat Riwayat.</p>
+            </>
+          )}
         </div>
       )}
 
@@ -280,6 +296,7 @@ export function CartPanel({ flash, onFlashEnd, lines, onLinesChange, draft, onDr
       {waiting.length > 0 && (
         <div className="border-t border-line pt-3">
           <h3 className="text-xs font-semibold text-ink">Nota ditahan ({waiting.length})</h3>
+          {saveFailed && <p className="text-xs text-negative">Simpan yang gagal harus diselesaikan dulu sebelum membuka nota ditahan.</p>}
           {lines.length > 0 && <p className="text-xs text-ink-muted">Simpan atau tahan nota ini dulu untuk membuka yang lain.</p>}
           <ul className="divide-y divide-line">
             {waiting.map((cart) => (
@@ -290,10 +307,10 @@ export function CartPanel({ flash, onFlashEnd, lines, onLinesChange, draft, onDr
                     {formatTimeID(cart.heldAt)}{cart.date ? ` · tgl nota ${formatDateID(cart.date)}` : ''} · {cart.lines.length} baris · {formatRp(cartTotal(cart.lines))}
                   </span>
                 </p>
-                <button type="button" disabled={lines.length > 0} onClick={() => resume(cart)} className="rounded-lg border border-accent px-3 py-2 text-sm font-semibold text-accent disabled:opacity-40">
+                <button type="button" disabled={lines.length > 0 || saveFailed} onClick={() => resume(cart)} className="rounded-lg border border-accent px-3 py-2 text-sm font-semibold text-accent disabled:opacity-40">
                   Lanjutkan
                 </button>
-                <button type="button" onClick={() => discard(cart)} className="rounded-lg px-3 py-2 text-sm font-semibold text-negative">
+                <button type="button" disabled={saveFailed} onClick={() => discard(cart)} className="rounded-lg px-3 py-2 text-sm font-semibold text-negative disabled:opacity-40">
                   Hapus
                 </button>
               </li>
