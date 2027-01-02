@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Pencil, Search, Trash2, X } from 'lucide-react';
+import { Pencil, Search, Trash2, Users, X } from 'lucide-react';
 import { useContacts } from '../../context/BookkeepingContext';
 import { Contact, ContactType } from '../../types/bookkeeping';
 import { formatRp, isActiveRecord } from '../../utils/format';
 import { contactKey, getContactStats } from '../../utils/contactStats';
 import { whatsappLink } from '../../utils/contacts';
 import { ConfirmDialog } from '../ConfirmDialog';
+import { EmptyState } from '../EmptyState';
 import { useModalA11y } from '../../hooks/useModalA11y';
 
 interface ContactsSectionProps {
@@ -121,12 +122,12 @@ export function ContactsSection({ addTrigger, onOpenDebts }: ContactsSectionProp
 
       <div className="overflow-hidden rounded-xl border border-line bg-white">
         {visibleContacts.length === 0 ? (
-          <div className="px-6 py-12 text-center">
-            <p className="text-sm font-medium text-ink">Belum ada kontak di kategori ini</p>
-            <p className="mt-1 text-xs text-ink-muted">
-              Simpan data pelanggan tetap atau pemasok agar pencatatan lebih cepat dan terhubung.
-            </p>
-          </div>
+          <EmptyState
+            icon={Users}
+            title="Belum ada kontak di kategori ini"
+            hint="Simpan data pelanggan tetap atau pemasok agar pencatatan lebih cepat dan terhubung."
+            action={{ label: 'Tambah Kontak', onClick: openAdd }}
+          />
         ) : (
           <div className="overflow-x-auto">
             <table className="kartu-hp kartu-kontak w-full min-w-[660px] border-collapse text-left">

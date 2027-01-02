@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { History, Minus, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import { History, Minus, Package, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { useInventory } from '../../context/BookkeepingContext';
 import { INVENTORY_GROUP_LABELS } from '../../data/categories';
 import { InventoryGroup, InventoryItem } from '../../types/bookkeeping';
@@ -12,6 +12,7 @@ import {
   toDateInputValue,
 } from '../../utils/format';
 import { ConfirmDialog } from '../ConfirmDialog';
+import { EmptyState } from '../EmptyState';
 import { StockHistoryDialog } from './StockHistoryDialog';
 import { useModalA11y } from '../../hooks/useModalA11y';
 
@@ -212,12 +213,12 @@ export function InventorySection({ addTrigger }: InventorySectionProps) {
 
       <div className="overflow-hidden rounded-xl border border-line bg-white">
         {visibleInventory.length === 0 ? (
-          <div className="px-6 py-12 text-center">
-            <p className="text-sm font-medium text-ink">{search.trim() ? 'Barang tidak ditemukan' : lowOnly ? 'Tidak ada barang menipis' : 'Belum ada data stok di kelompok ini'}</p>
-            <p className="mt-1 text-xs text-ink-muted">
-              Tambahkan barang paling penting dulu secara bertahap.
-            </p>
-          </div>
+          <EmptyState
+            icon={Package}
+            title={search.trim() ? 'Barang tidak ditemukan' : lowOnly ? 'Tidak ada barang menipis' : 'Belum ada data stok di kelompok ini'}
+            hint="Tambahkan barang paling penting dulu secara bertahap."
+            action={search.trim() || lowOnly ? undefined : { label: 'Tambah Stok', onClick: openAdd }}
+          />
         ) : (
           <div className="overflow-x-auto">
             <table className="kartu-hp kartu-stok w-full min-w-[700px] border-collapse text-left">
