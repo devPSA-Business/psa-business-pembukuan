@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useLayoutEffect } from 'react';
 import {
   AlertTriangle,
   BookOpen,
@@ -314,6 +314,17 @@ function AppShell() {
     };
   }, [hasToast]);
 
+  // Isi halaman memudar masuk saat pindah. Memakai Web Animations agar halaman tidak dipasang
+  // ulang (keranjang dan isian tetap) dan hanya opacity agar elemen menempel tidak bergeser.
+  const mainRef = useRef<HTMLElement>(null);
+  const shownTabRef = useRef(activeTab);
+  useLayoutEffect(() => {
+    if (shownTabRef.current === activeTab) return;
+    shownTabRef.current = activeTab;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    mainRef.current?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: 'ease-out' });
+  }, [activeTab]);
+
   const activeNav = NAV[activeTab];
   const mobileHighlight = (id: RealTab) =>
     activeTab === id || Boolean(MOBILE_CHILDREN[id]?.includes(activeTab));
@@ -513,7 +524,7 @@ function AppShell() {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 pt-4 sm:px-8 lg:pt-6">
+        <main ref={mainRef} className="mx-auto w-full max-w-[1200px] flex-1 px-4 pt-4 sm:px-8 lg:pt-6">
           {storageWarning && (
             <div
               className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#F3B5B0] bg-[#FEF2F2] px-4 py-3 text-sm text-[#991B1B]"
