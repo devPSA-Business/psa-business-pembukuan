@@ -89,7 +89,7 @@ export function CashierView({ tab, onTabChange, lines, onLinesChange, draft, onD
             role="tab"
             aria-selected={tab === id}
             onClick={() => onTabChange(id)}
-            className={`flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-xs font-semibold ${
+            className={`flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-xs font-semibold transition-colors ${
               tab === id ? 'bg-surface text-accent shadow-sm' : 'text-ink-muted'
             }`}
           >
