@@ -608,6 +608,10 @@ AI boleh menyiapkan pilihan dan menjelaskan konsekuensi, tetapi tidak boleh memu
 
 ## 9. Tata kerja AI dan alur persetujuan
 
+### Pengecualian branch untuk revisi PR #29
+
+PR #29 dan revisi dokumen audit ini dikerjakan pada branch `docs/audit-master-revisi-2027-01-02`, bukan branch kerja normal `preview`. Ini adalah **pengecualian yang disetujui pemilik untuk pekerjaan dokumentasi saja**, agar PR #29 yang sudah ada diperbarui tanpa membuat PR pengganti. Pengecualian ini tidak mengubah aturan branch untuk implementasi kode berikutnya. Tidak ada kode aplikasi atau workflow yang diubah melalui pengecualian ini.
+
 ### Alur standar
 
 | Langkah | Penanggung jawab | Ketentuan |
