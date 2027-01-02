@@ -164,7 +164,7 @@ const STALE_MESSAGE = 'Buku ini diubah di tab lain. Muat ulang dulu; isian ini b
 const BookkeepingContext = createContext<BookkeepingContextValue | null>(null);
 
 export function BookkeepingProvider({ children }: { children: React.ReactNode }) {
-  const { notify, clearErrors } = useToast();
+  const { notify, clearErrors, clearSuccess } = useToast();
   const initialRef = useRef<ReturnType<typeof loadStateFromStorage> | null>(null);
   if (initialRef.current === null) {
     initialRef.current = loadStateFromStorage(createSampleState());
@@ -227,28 +227,47 @@ export function BookkeepingProvider({ children }: { children: React.ReactNode })
 
   // Hanya anggap data tersimpan setelah transaksi penyimpanan benar-benar selesai.
   const saveAttemptRef = useRef(0);
-  useEffect(() => {
-    const attempt = ++saveAttemptRef.current;
-    // State yang baru saja disimpan secara atomik tidak perlu ditulis ulang oleh efek.
-    if (isFirstRun || recoveryRef.current || lastCommittedStateRef.current === state) return;
-    // Jangan menimpa data yang baru disimpan dari tab lain.
-    if (externalChangeRef.current) return;
+  const saveFailedRef = useRef(false);
+  // Selama buku diganti, perubahan baru ditolak agar tidak tertimpa isi pengganti.
+  const replacingRef = useRef(false);
+  const persist = useCallback(
+    function persist() {
+      // Jangan menimpa data yang baru disimpan dari tab lain.
+      if (externalChangeRef.current || replacingRef.current) return;
+      const attempt = ++saveAttemptRef.current;
+      void saveStateToStorage(stateRef.current).then((res) => {
+        // Abaikan hasil simpan lama bila state yang lebih baru sudah mulai disimpan.
+        if (attempt !== saveAttemptRef.current) return;
+        if (!res.ok) {
+          saveFailedRef.current = true;
+          setStorageWarning(res.error);
+          clearSuccess();
+          // Catatan masih ada di layar: mencatat ulang akan menggandakannya.
+          notify(`${res.error} Catatan terakhir BELUM tersimpan. Jangan catat ulang atau tutup aplikasi.`, 'error', {
+            label: 'Coba simpan lagi',
+            onClick: persist,
+          });
+        } else {
+          if (saveFailedRef.current) clearErrors();
+          saveFailedRef.current = false;
+          setStorageWarning(null);
+        }
+      });
+    },
+    [notify, clearErrors, clearSuccess]
+  );
 
-    void saveStateToStorage(state).then((res) => {
-      // Abaikan hasil simpan lama bila state yang lebih baru sudah mulai disimpan.
-      if (attempt !== saveAttemptRef.current) return;
-      if (!res.ok) {
-        setStorageWarning(res.error);
-        notify(res.error, 'error');
-      } else {
-        setStorageWarning(null);
-      }
-    });
+  useEffect(() => {
+    // State yang baru saja disimpan secara atomik tidak perlu ditulis ulang oleh efek.
+    if (isFirstRun || recoveryRef.current || lastCommittedStateRef.current === state) {
+      // Hasil simpan yang lebih lama tidak boleh lagi mengubah status.
+      saveAttemptRef.current++;
+      return;
+    }
+    persist();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, isFirstRun, recovery]);
 
-  // Selama buku diganti, perubahan baru ditolak agar tidak tertimpa isi pengganti.
-  const replacingRef = useRef(false);
   const commitReplacement = useCallback(async (...args: Parameters<typeof commitBookReplacement>) => {
     replacingRef.current = true;
     try {
