@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Minus, Plus, Share2, Trash2 } from 'lucide-react';
+import { CircleCheck, Minus, Plus, Share2, Trash2 } from 'lucide-react';
 import { useBookkeeping } from '../../context/BookkeepingContext';
 import { useToast } from '../../context/ToastContext';
 import { CATEGORIES_BY_KIND } from '../../data/categories';
@@ -138,9 +138,12 @@ export function CartPanel({ lines, onLinesChange, draft, onDraftChange }: CartPa
       <h2 className="text-sm font-semibold text-ink">Keranjang</h2>
 
       {done && lines.length === 0 && (
-        <div role="status" className="space-y-2 rounded-lg bg-accent-soft p-3 text-sm text-ink">
-          <p className="font-semibold">Nota {done.reference} tersimpan: {formatRp(done.total)}</p>
-          {done.change > 0 && <p className="num-tabular text-lg font-bold">Kembalian {formatRp(done.change)}</p>}
+        <div role="status" className="muncul-notifikasi space-y-2 rounded-lg bg-accent-soft p-3 text-sm text-ink">
+          <p className="flex items-start gap-2 font-semibold">
+            <CircleCheck className="h-5 w-5 shrink-0 text-positive" aria-hidden="true" />
+            Nota {done.reference} tersimpan: {formatRp(done.total)}
+          </p>
+          {done.change > 0 && <p className="num-tabular text-2xl font-bold">Kembalian {formatRp(done.change)}</p>}
           <button type="button" onClick={share} className="inline-flex items-center gap-1.5 rounded-lg border border-accent bg-surface px-3 py-2 text-sm font-semibold text-accent">
             <Share2 className="h-4 w-4" /> Bagikan struk
           </button>

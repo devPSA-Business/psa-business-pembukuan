@@ -78,6 +78,14 @@ button:not(:disabled, .fixed):active {
   }
 }
 
+/* Gerak masuk saja (tanpa animasi keluar, tanpa fill) agar fokus dan tombol Kembali tidak terganggu. */
+@keyframes muncul-notifikasi {
+  from { opacity: 0; transform: translateY(-8px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .muncul-notifikasi { animation: muncul-notifikasi 160ms ease-out; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

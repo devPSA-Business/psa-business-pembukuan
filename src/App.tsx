@@ -18,6 +18,7 @@ import {
   Wallet,
   Wrench,
   X,
+  CircleCheck,
 } from 'lucide-react';
 import { ToastProvider, useToast } from './context/ToastContext';
 import { BookkeepingProvider, useBookkeeping, useBookkeepingDerived } from './context/BookkeepingContext';
@@ -682,7 +683,7 @@ function AppShell() {
             <div
               key={toast.id}
               role={toast.tone === 'error' ? 'alert' : 'status'}
-              className={`flex items-start justify-between gap-3 rounded-lg border px-4 py-3 text-sm font-medium shadow-lg ${
+              className={`muncul-notifikasi flex items-start justify-between gap-3 rounded-lg border px-4 py-3 text-sm font-medium shadow-lg ${
                 toast.tone === 'error'
                   ? 'border-[#F3B5B0] bg-[#FEF2F2] text-[#991B1B]'
                   : toast.tone === 'warning'
@@ -690,6 +691,9 @@ function AppShell() {
                     : 'border-[#D3E4DF] bg-white text-[#14171A]'
               }`}
             >
+              {toast.tone === 'success' && (
+                <CircleCheck className="mt-0.5 h-5 w-5 shrink-0 text-positive" aria-hidden="true" />
+              )}
               <div className="min-w-0 flex-1 leading-relaxed">
                 <span>{toast.text}</span>
                 {toast.action && (
