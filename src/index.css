@@ -67,6 +67,17 @@
   text-wrap: balance;
 }
 
+/* Umpan balik tekan. Redup selalu tampil; mengecil hanya bila gerak diizinkan.
+   Latar penutup berupa tombol (.fixed) dikecualikan agar tidak ikut menyusut. */
+button:not(:disabled, .fixed):active {
+  opacity: 0.8;
+}
+@media (prefers-reduced-motion: no-preference) {
+  button:not(:disabled, .fixed):active {
+    scale: 0.97;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
