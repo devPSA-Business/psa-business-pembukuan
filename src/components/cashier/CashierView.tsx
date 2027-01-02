@@ -45,7 +45,11 @@ interface CashierViewProps {
 export function CashierView({ tab, onTabChange, lines, onLinesChange, draft, onDraftChange, other, onExpense, onHistory }: CashierViewProps) {
   const { state } = useBookkeeping();
   const [added, setAdded] = useState('');
+  // Baris yang baru masuk atau bertambah disorot sebentar; hanya tampilan.
+  const [flash, setFlash] = useState<{ key: string; n: number } | null>(null);
   const add = (line: CartLine) => {
+    const existing = line.inventoryItemId && lines.find((l) => l.inventoryItemId === line.inventoryItemId);
+    setFlash((f) => ({ key: existing ? existing.key : line.key, n: (f?.n ?? 0) + 1 }));
     onLinesChange((current) => {
       const same = line.inventoryItemId && current.find((l) => l.inventoryItemId === line.inventoryItemId);
       return same
@@ -89,7 +93,7 @@ export function CashierView({ tab, onTabChange, lines, onLinesChange, draft, onD
             role="tab"
             aria-selected={tab === id}
             onClick={() => onTabChange(id)}
-            className={`flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-xs font-semibold ${
+            className={`flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-xs font-semibold transition-colors ${
               tab === id ? 'bg-surface text-accent shadow-sm' : 'text-ink-muted'
             }`}
           >
@@ -110,7 +114,7 @@ export function CashierView({ tab, onTabChange, lines, onLinesChange, draft, onD
           {tab === 'jasa' && <ServicePicker onAdd={add} />}
         </div>
         <div className="min-w-0 lg:col-span-5">
-          <CartPanel lines={lines} onLinesChange={onLinesChange} draft={draft} onDraftChange={onDraftChange} />
+          <CartPanel flash={flash} onFlashEnd={() => setFlash(null)} lines={lines} onLinesChange={onLinesChange} draft={draft} onDraftChange={onDraftChange} />
         </div>
       </div>
 
@@ -120,7 +124,9 @@ export function CashierView({ tab, onTabChange, lines, onLinesChange, draft, onD
           onClick={() => document.getElementById('keranjang')?.scrollIntoView({ behavior: 'smooth' })}
           className="sticky bottom-24 z-20 w-full rounded-xl bg-accent px-4 py-3 text-sm font-semibold text-white shadow-lg lg:hidden"
         >
-          Lihat keranjang ({lines.length}) · {formatRp(cartTotal(lines))}
+          <span key={flash?.n ?? 0} className={flash ? 'denyut inline-block' : 'inline-block'}>
+            Lihat keranjang ({lines.length}) · {formatRp(cartTotal(lines))}
+          </span>
         </button>
       )}
     </div>

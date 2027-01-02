@@ -158,7 +158,7 @@ export function useRestorePicker(onRestored?: () => void, options: RestorePicker
       )}
       {followUp && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-[#14171A]/40 p-4 backdrop-blur-[1px]"
+          className="lapisan-dialog fixed inset-0 z-[60] flex items-center justify-center bg-[#14171A]/40 p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="merge-followup-title"

@@ -67,6 +67,50 @@
   text-wrap: balance;
 }
 
+/* Umpan balik tekan. Redup selalu tampil; mengecil hanya bila gerak diizinkan.
+   Latar penutup berupa tombol (.fixed) dikecualikan agar tidak ikut menyusut. */
+button:not(:disabled, .fixed):active {
+  opacity: 0.8;
+}
+@media (prefers-reduced-motion: no-preference) {
+  button:not(:disabled, .fixed):active {
+    scale: 0.97;
+  }
+}
+
+/* Gerak masuk saja (tanpa animasi keluar, tanpa fill) agar fokus dan tombol Kembali tidak terganggu. */
+@keyframes muncul-notifikasi {
+  from { opacity: 0; transform: translateY(-8px); }
+}
+@keyframes muncul-pudar {
+  from { opacity: 0; }
+}
+@keyframes muncul-panel {
+  from { transform: translateY(16px); }
+}
+@keyframes muncul-laci {
+  from { transform: translateX(-100%); }
+}
+@keyframes sorot-baris {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes denyut-sekali {
+  50% { transform: scale(1.06); }
+}
+@keyframes tumbuh-batang {
+  from { transform: scaleY(0); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .batang-tumbuh { animation: tumbuh-batang 200ms ease-out; }
+  .sorot { animation: sorot-baris 800ms ease-in; }
+  .denyut { animation: denyut-sekali 200ms ease-out; }
+  .lapisan-dialog, .laci-latar { animation: muncul-pudar 150ms ease-out; }
+  .lapisan-dialog > :not(.lapisan-dialog) { animation: muncul-panel 180ms ease-out; }
+  .laci-panel { animation: muncul-laci 180ms ease-out; }
+  .muncul-notifikasi { animation: muncul-notifikasi 160ms ease-out; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

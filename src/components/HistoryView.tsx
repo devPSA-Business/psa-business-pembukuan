@@ -1,7 +1,8 @@
 import { GoldHistory } from './GoldHistory';
+import { EmptyState } from './EmptyState';
 import { isCashAdjustment } from '../utils/analytics';
 import { useMemo, useState } from 'react';
-import { Ban, Download, Lock, Pencil, Plus, Search, Share2, SlidersHorizontal, X } from 'lucide-react';
+import { Ban, BookOpen, Download, Lock, Pencil, Plus, Search, Share2, SlidersHorizontal, X } from 'lucide-react';
 import { useBookkeeping } from '../context/BookkeepingContext';
 import { filterGoldLedger, getGoldLedger } from '../domain/bookkeeping/gold';
 import { KIND_LABELS } from '../data/categories';
@@ -20,6 +21,7 @@ import { buildReceiptFor, canShareReceipt, shareText } from '../utils/receipt';
 import { useToast } from '../context/ToastContext';
 import { CsvPeriod, monthCsvPeriod } from '../utils/csv';
 import { negativeBalanceWarning } from '../domain/bookkeeping/negativeBalance';
+import { voidNotice } from '../domain/bookkeeping/voidNotice';
 
 interface HistoryViewProps {
   onOpenQuickEntry: (preset?: QuickEntryPreset) => void;
@@ -362,22 +364,12 @@ export function HistoryView({ onOpenQuickEntry, onOpenGold }: HistoryViewProps) 
       /* Ledger list */
       <div className="overflow-hidden rounded-xl border border-line bg-surface">
         {filtered.length === 0 ? (
-          <div className="px-6 py-14 text-center">
-            <p className="text-sm font-medium text-ink">
-              Tidak ada transaksi yang cocok
-            </p>
-            <p className="mt-1 text-xs text-ink-muted">
-              Ubah filter atau catat transaksi baru.
-            </p>
-            <button
-              type="button"
-              onClick={() => onOpenQuickEntry({ kind: 'masuk' })}
-              className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-xs font-medium text-white hover:bg-accent-hover"
-            >
-              <Plus className="h-4 w-4" />
-              Catat Transaksi
-            </button>
-          </div>
+          <EmptyState
+            icon={BookOpen}
+            title="Tidak ada transaksi yang cocok"
+            hint="Ubah filter atau catat transaksi baru."
+            action={{ label: 'Catat Transaksi', onClick: () => onOpenQuickEntry({ kind: 'masuk' }) }}
+          />
         ) : (
           <div className="overflow-x-auto">
             <table className="kartu-hp kartu-riwayat w-full min-w-[620px] border-collapse text-left">
@@ -510,7 +502,7 @@ export function HistoryView({ onOpenQuickEntry, onOpenGold }: HistoryViewProps) 
       {/* Void with reason modal */}
       {voidTarget && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4 backdrop-blur-[1px]"
+          className="lapisan-dialog fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="void-tx-title"
@@ -554,6 +546,11 @@ export function HistoryView({ onOpenQuickEntry, onOpenGold }: HistoryViewProps) 
                   : accountName(voidTarget.accountId)}
               </p>
             </div>
+            {voidNotice(voidTarget) && (
+              <p className="mt-3 rounded-lg border border-warning-line bg-warning-soft px-3 py-2 text-xs font-medium text-warning-ink">
+                {voidNotice(voidTarget)}
+              </p>
+            )}
             {voidWarning && (
               <p className="mt-3 rounded-lg border border-warning-line bg-warning-soft px-3 py-2 text-xs font-medium text-warning-ink">
                 {voidWarning}

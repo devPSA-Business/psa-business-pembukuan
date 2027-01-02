@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Pencil, Trash2, X } from 'lucide-react';
+import { Pencil, Trash2, Wrench, X } from 'lucide-react';
 import { useBookkeeping, useBookkeepingDerived } from '../../context/BookkeepingContext';
 import { FIXED_ASSET_CATEGORIES } from '../../data/categories';
 import { FixedAsset } from '../../types/bookkeeping';
@@ -12,6 +12,7 @@ import {
   toDateInputValue,
 } from '../../utils/format';
 import { ConfirmDialog } from '../ConfirmDialog';
+import { EmptyState } from '../EmptyState';
 import { useModalA11y } from '../../hooks/useModalA11y';
 
 interface FixedAssetsSectionProps {
@@ -105,12 +106,12 @@ export function FixedAssetsSection({ addTrigger }: FixedAssetsSectionProps) {
       </div>
       <div className="overflow-hidden rounded-xl border border-line bg-white">
         {visibleAssets.length === 0 ? (
-          <div className="px-6 py-12 text-center">
-            <p className="text-sm font-medium text-ink">{conditionFilter === 'Semua' ? 'Belum ada peralatan usaha' : `Tidak ada peralatan berkondisi ${conditionFilter}`}</p>
-            <p className="mt-1 text-xs text-ink-muted">
-              Catat etalase, mesin ultrasonic, unit sepuh, atau timbangan untuk memantau harta usaha.
-            </p>
-          </div>
+          <EmptyState
+            icon={Wrench}
+            title={conditionFilter === 'Semua' ? 'Belum ada peralatan usaha' : `Tidak ada peralatan berkondisi ${conditionFilter}`}
+            hint="Catat etalase, mesin ultrasonic, unit sepuh, atau timbangan untuk memantau harta usaha."
+            action={conditionFilter === 'Semua' ? { label: 'Tambah Peralatan', onClick: openAdd } : undefined}
+          />
         ) : (
           <div className="overflow-x-auto">
             <table className="kartu-hp kartu-aset w-full min-w-[640px] border-collapse text-left">
@@ -177,7 +178,7 @@ export function FixedAssetsSection({ addTrigger }: FixedAssetsSectionProps) {
 
       {showModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4 backdrop-blur-[1px]"
+          className="lapisan-dialog fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="asset-form-title"

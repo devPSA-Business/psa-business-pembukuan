@@ -535,3 +535,37 @@ Permintaan pemilik: pencatatan utama seperti kasir (penjualan, jasa, buyback ema
 - Cacat: **Lanjutkan** langsung menghapus salinan (nota hilang bila aplikasi ditutup sebelum disimpan); tanggal nota tidak ikut ditahan; isian pembayaran (akun, pelanggan, tanggal) kembali ke bawaan setelah pindah halaman.
 - Perbaikan: salinan dihapus hanya setelah nota tersimpan; ditahan lagi memperbarui salinan yang sama; tanggal ikut ditahan; isian disimpan di `App` bersama keranjang. Tanpa perubahan skema atau rumus.
 - Diketahui: bila semua baris nota yang dibuka dihapus, salinan tahannya tetap ada (hapus manual bila tidak dipakai).
+
+## Audit 1 Januari 2027: perbaikan tanpa ubah skema (branch preview)
+
+- Diperbaiki: total piutang barang tidak bisa diubah bila pembayarannya ada di bulan terkunci; koreksi ganti barang memakai modal barang baru; dialog batal Beli Peralatan mengingatkan bahwa peralatan tidak ikut terhapus (tautan transaksi-aset belum ada).
+- Diuji: CI `Periksa` pada `c71b75a` lulus (lint, 258 tes, build). Belum diuji di HP dan di 360 px.
+- Koreksi catatan: commit `9755a54` gagal di CI pada lint (field wajib `InventoryItem` hilang di tes baru) walau tertulis lulus; diperbaiki di `c71b75a`.
+- Skema 7 ada di branch `feat/pesanan-jasa`, **belum** digabung ke `preview`/`main`. Catatan di branch itu: disetujui pemilik 1 Jan 2027. Jangan dikerjakan ulang. Syarat sebelum gabung: pratinjau dipisah alamatnya dan kedua HP dicadangkan.
+- Disetujui pemilik 1 Januari 2027 (K-1 sampai K-4, `ATURAN-BISNIS.md` 4.3): **belum dikerjakan**. Urutan: PR #28 diuji dan digabung; alamat pratinjau dipisah; kedua HP dicadangkan; lalu migrasi (dikoordinasikan dengan skema 7 di `feat/pesanan-jasa`).
+
+## Tampilan hidup Tahap A (2 Januari 2027)
+
+- Dikerjakan: umpan balik tekan; centang pada notifikasi berhasil dan panel selesai Kasir, Kembalian diperbesar; gerak masuk menu geser, dialog, dan notifikasi. Blur latar dialog dihapus agar animasi ringan di HP murah. Tanpa pustaka, skema, atau rumus baru.
+- Tidak dikerjakan: getar (perlu pengaturan baru dan hanya andal di Android); animasi `InfoHint`.
+- Diuji: lint, 258 tes, build; peramban Chromium 360 px (gerak aktif dan "kurangi gerakan", Kembali sekali tekan pada menu dan Pengaturan, ketuk ganda Simpan Kasir = 1 catatan). JS 189,13 → 189,21 KB gzip.
+- Belum diuji: HP Android asli, keyboard HP, angka layar dibanding CSV.
+- Tahap B dan C dikerjakan hari yang sama atas permintaan pemilik (bagian di bawah).
+- Rilis: perubahan ini ikut PR #28 bersama perbaikan audit; commit terpisah sehingga bisa di-revert sendiri.
+
+## Tampilan hidup Tahap B dan C (2 Januari 2027)
+
+- Dikerjakan: isi halaman memudar masuk (tanpa memasang ulang halaman); transisi warna tab Kasir; sorot baris keranjang dan denyut tombol "Lihat keranjang"; batang grafik tumbuh saat dibuka; ikon pada daftar kosong Stok, Kontak, Peralatan dan tombol tambah (filter/pencarian tanpa tombol).
+- Penyesuaian dari rencana: grafik ada di Beranda di balik tombol "Tampilkan", bukan di Laporan. Penanda navigasi bawah sudah punya transisi warna, jadi tidak diubah. Tagihan tidak diberi tombol kedua karena tombol catat tepat di atas daftar. Penyeragaman sudut/bayangan/warna massal tidak dikerjakan (`DESIGN.md`: hanya saat layarnya dikerjakan).
+- Keterbatasan: di HP keranjang berada di bawah daftar barang, jadi sorot baris sering di luar layar; yang terlihat adalah denyut tombol. Dengan "kurangi gerakan" sorot tidak tampil.
+- Diuji: lint, 258 tes, build; Chromium 360 px (keranjang tetap setelah pindah halaman, sorot hilang sendiri, tombol daftar kosong membuka dialog, dialog Batalkan pada tinggi 420 px, Kembali sekali tekan). Peninjau terpisah membaca kode PR #28: tanpa temuan yang menghalangi. Belum diuji: HP asli.
+- Temuan ringan belum diperbaiki (tampaknya sudah ada sebelum PR #28): pesan gagal batal di Riwayat masih tampil saat dialog Batalkan transaksi lain dibuka, bila ditutup dengan Kembali/Escape (`HistoryView.tsx`).
+
+## Audit tampilan hidup Tahap A–C (2 Januari 2027)
+
+- Ditambahkan: ikon pada daftar kosong Tagihan dan Riwayat (Tagihan juga mendapat tombol tambah); jeda 0,6 detik pada **Bagikan struk** setelah simpan agar ketuk ganda tidak membukanya.
+- Dijalankan: lint, 259 tes, build; Chromium headless 360 px (data contoh): tidak ada geser samping di Beranda, Kasir, Riwayat; ketuk ganda Simpan menambah satu catatan; Kembali menutup menu; mode kurangi gerakan mematikan animasi menu.
+- Ukuran gzip dibanding `main`: JS 188,99 → 189,82 kB; CSS 11,50 → 11,86 kB.
+- Belum diuji: HP asli (rasa gerak, getar tidak dibuat, keyboard pada dialog, lembar Bagikan).
+- Batas: di HP, sorotan baris keranjang sering di luar layar; yang terlihat adalah denyut tombol **Lihat keranjang**.
+- PR #28 kini memuat perbaikan data dan tampilan sekaligus; revert merge membatalkan keduanya.

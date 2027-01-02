@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Minus, Plus, Share2, Trash2 } from 'lucide-react';
+import { CircleCheck, Minus, Plus, Share2, Trash2 } from 'lucide-react';
 import { useBookkeeping } from '../../context/BookkeepingContext';
 import { useToast } from '../../context/ToastContext';
 import { CATEGORIES_BY_KIND } from '../../data/categories';
@@ -12,6 +12,8 @@ const RETAIL_TYPES = CATEGORIES_BY_KIND.masuk.find((c) => c.name === RETAIL_CATE
 const field = 'w-full rounded-lg border border-line-strong bg-surface px-3 py-2.5 text-base text-ink';
 
 interface CartPanelProps {
+  flash?: { key: string; n: number } | null;
+  onFlashEnd?: () => void;
   lines: CartLine[];
   onLinesChange: (update: (lines: CartLine[]) => CartLine[]) => void;
   draft: CheckoutDraft;
@@ -22,9 +24,10 @@ interface Done {
   reference: string;
   total: number;
   change: number;
+  at: number;
 }
 
-export function CartPanel({ lines, onLinesChange, draft, onDraftChange }: CartPanelProps) {
+export function CartPanel({ flash, onFlashEnd, lines, onLinesChange, draft, onDraftChange }: CartPanelProps) {
   const { state, dispatch } = useBookkeeping();
   const { notify } = useToast();
   const { accountId, customer, date, received } = draft;
@@ -75,7 +78,7 @@ export function CartPanel({ lines, onLinesChange, draft, onDraftChange }: CartPa
       { silentError: true }
     );
     if (!result.ok) return setError(result.error ?? 'Nota tidak tersimpan.');
-    setDone({ reference: result.reference ?? '', total, change: isCash && cash > total ? cash - total : 0 });
+    setDone({ reference: result.reference ?? '', total, change: isCash && cash > total ? cash - total : 0, at: Date.now() });
     if (draft.heldId) {
       if (!removeHeldCart(draft.heldId)) {
         notify('Nota tersimpan, tetapi salinan tahannya tidak terhapus. Hapus dari Nota ditahan agar tidak tercatat dua kali.', 'error');
@@ -125,6 +128,8 @@ export function CartPanel({ lines, onLinesChange, draft, onDraftChange }: CartPa
   const waiting = held.filter((h) => lines.length === 0 || h.id !== draft.heldId);
 
   const share = async () => {
+    // Tombol ini muncul di tempat Simpan: abaikan ketukan kedua dari ketuk ganda.
+    if (Date.now() - done!.at < 600) return;
     const txs = state.transactions.filter((t) => t.reference === done!.reference);
     const text = buildSaleReceiptText(txs, state.businessName, (id) => state.inventory.find((i) => i.id === id)?.name);
     if (!text) return notify('Nota ini sudah dibatalkan.', 'error');
@@ -138,9 +143,12 @@ export function CartPanel({ lines, onLinesChange, draft, onDraftChange }: CartPa
       <h2 className="text-sm font-semibold text-ink">Keranjang</h2>
 
       {done && lines.length === 0 && (
-        <div role="status" className="space-y-2 rounded-lg bg-accent-soft p-3 text-sm text-ink">
-          <p className="font-semibold">Nota {done.reference} tersimpan: {formatRp(done.total)}</p>
-          {done.change > 0 && <p className="num-tabular text-lg font-bold">Kembalian {formatRp(done.change)}</p>}
+        <div role="status" className="muncul-notifikasi space-y-2 rounded-lg bg-accent-soft p-3 text-sm text-ink">
+          <p className="flex items-start gap-2 font-semibold">
+            <CircleCheck className="h-5 w-5 shrink-0 text-positive" aria-hidden="true" />
+            Nota {done.reference} tersimpan: {formatRp(done.total)}
+          </p>
+          {done.change > 0 && <p className="num-tabular text-2xl font-bold">Kembalian {formatRp(done.change)}</p>}
           <button type="button" onClick={share} className="inline-flex items-center gap-1.5 rounded-lg border border-accent bg-surface px-3 py-2 text-sm font-semibold text-accent">
             <Share2 className="h-4 w-4" /> Bagikan struk
           </button>
@@ -156,7 +164,10 @@ export function CartPanel({ lines, onLinesChange, draft, onDraftChange }: CartPa
             {lines.map((line) => {
               const stock = state.inventory.find((i) => i.id === line.inventoryItemId)?.stock;
               return (
-                <li key={line.key} className="space-y-2 py-3">
+                <li key={line.key} className="relative space-y-2 py-3">
+                  {flash?.key === line.key && (
+                    <span key={flash.n} aria-hidden="true" onAnimationEnd={onFlashEnd} className="sorot pointer-events-none absolute inset-0 m-0 rounded-lg bg-accent/15 opacity-0" />
+                  )}
                   <div className="flex items-start justify-between gap-2">
                     <p className="min-w-0 break-words text-sm font-medium text-ink">
                       {line.label}

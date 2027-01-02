@@ -77,3 +77,9 @@ Nilai tersimpan sengaja dibiarkan walau ejaannya lama, agar data 2 HP tetap coco
 - Aksi berisiko (jual, batal, pulihkan, tutup buku) selalu lewat dialog konfirmasi yang
   menyebut angkanya.
 - Semua uang ditulis dengan `formatRp`; ekspor CSV lewat `csvText()`.
+
+## 8. Gerak (Tahap A, 2 Januari 2027)
+- Gerak hanya untuk memberi tahu: ketukan diterima, tersimpan, atau asal panel. Durasi 100–200 ms.
+- Hanya saat muncul; tanpa animasi keluar. Hanya `transform`/`scale` dan `opacity`. Angka uang tidak dianimasikan.
+- Aturan ada di `src/index.css`. Dialog baru: tambahkan `lapisan-dialog` pada lapisan luarnya, tanpa blur latar.
+- Gerak hanya aktif bila HP tidak meminta "kurangi gerakan"; redup saat ditekan tetap tampil.

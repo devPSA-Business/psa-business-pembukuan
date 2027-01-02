@@ -382,8 +382,12 @@ export function applyBookkeepingAction(
             : existing.inventoryItemId,
         quantity:
           action.patch.quantity !== undefined ? action.patch.quantity : existing.quantity,
+        // Barang diganti: modal lama tidak berlaku, ambil modal barang baru.
         unitCost:
-          action.patch.unitCost !== undefined ? action.patch.unitCost : existing.unitCost,
+          action.patch.unitCost ??
+          (action.patch.inventoryItemId !== undefined && action.patch.inventoryItemId !== existing.inventoryItemId
+            ? undefined
+            : existing.unitCost),
         isReturn:
           action.patch.isReturn !== undefined
             ? action.patch.isReturn

@@ -260,3 +260,33 @@ Catatan uang masuk/keluar lewat formulir lama sekarang ada di **Kasir > Lainnya*
 | **Lanjutkan**, jangan simpan. Tutup aplikasi sepenuhnya, buka lagi | Nota masih ada di **Nota ditahan** |
 | **Lanjutkan**, pindah ke Beranda, kembali ke Kasir | Tanggal kemarin, pelanggan, dan kas pilihan tetap |
 | **Simpan** nota itu | Riwayat bertanggal kemarin; nota hilang dari daftar tahan |
+
+## Perbaikan audit 1 Januari 2027 (kunci bulan dan peralatan)
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Tagihan > Catat Piutang berbarang, lalu **Bayar / Cicil**. Tagihan dibuat dua bulan lalu, cicilannya bulan lalu. Kunci bulan lalu saja, lalu **Koreksi** total | Ditolak dengan pesan; ubah keterangan saja tetap bisa |
+| Riwayat > **Koreksi** penjualan barang A, ganti ke barang B yang modalnya berbeda | Laporan memakai modal barang B |
+| Riwayat > **Batalkan** catatan Beli Peralatan | Dialog mengingatkan bahwa peralatan tidak ikut terhapus |
+
+## Tampilan hidup Tahap A (2 Januari 2027)
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Ketuk Kasir, ubin Kantor, dan navigasi bawah | Tombol meredup dan mengecil sedikit; tombol mati tetap diam |
+| Gulir daftar panjang dengan jari di atas tombol | Tidak terasa seperti menekan dan tidak ada aksi |
+| Buka menu ☰, lalu tekan tombol Kembali HP | Menu meluncur dari kiri; sekali tekan tertutup |
+| Buka Pengaturan, Batalkan, dan Koreksi; ketuk isian sampai keyboard muncul | Dialog muncul halus; isian tidak tertutup; Kembali sekali tekan menutup |
+| Kasir: simpan nota tunai dengan uang lebih, ketuk **Simpan** dua kali cepat | Hanya satu catatan; tanda centang dan Kembalian besar; lembar **Bagikan** tidak ikut terbuka |
+| Simpan yang ditolak (mis. stok kurang) | Tidak ada tanda centang |
+| Aktifkan "Hapus animasi" di Android, ulangi simpan dan buka dialog | Tanpa gerak, semua tetap berfungsi |
+
+## Tampilan hidup Tahap B dan C (2 Januari 2027)
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Kasir: isi keranjang, pindah ke Beranda, kembali | Isi keranjang dan isian tetap; halaman memudar masuk singkat |
+| Ketuk barang yang sama dua kali | Jumlah bertambah; tombol "Lihat keranjang" berdenyut; baris disorot sebentar |
+| Beranda > Grafik 6 Bulan > **Tampilkan** | Batang tumbuh sekali; ketuk batang tetap bekerja |
+| Buku kosong: buka Stok, Kontak, Peralatan, Tagihan, Riwayat | Ada ikon dan tombol tambah yang membuka formulir |
+| Ulangi di HP termurah toko | Tidak tersendat |

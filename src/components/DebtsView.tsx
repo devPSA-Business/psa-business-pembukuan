@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Archive, ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react';
+import { Archive, ChevronDown, ChevronUp, NotebookPen, Plus, Trash2 } from 'lucide-react';
 import { useBookkeeping, useBookkeepingDerived, useDebts } from '../context/BookkeepingContext';
 import { getContactSuggestions } from '../utils/contacts';
 import { DebtDirection, DebtItem } from '../types/bookkeeping';
@@ -11,6 +11,7 @@ import {
   isDebtActive,
 } from '../utils/format';
 import { ConfirmDialog } from './ConfirmDialog';
+import { EmptyState } from './EmptyState';
 import { DebtFormModal } from './debts/DebtFormModal';
 import { DebtCorrectionModal } from './debts/DebtCorrectionModal';
 import { DebtPaymentModal } from './debts/DebtPaymentModal';
@@ -179,20 +180,30 @@ export function DebtsView({ embedded = false }: { embedded?: boolean }) {
 
       <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-white">
         {activeList.length === 0 ? (
-          <div className="px-6 py-14 text-center">
-            <p className="text-sm font-medium text-ink">
-              {tab === 'piutang'
+          <EmptyState
+            icon={NotebookPen}
+            title={
+              tab === 'piutang'
                 ? 'Tidak ada pelanggan yang masih menunggak'
                 : tab === 'hutang'
                   ? 'Tidak ada utang yang belum dibayar'
                   : tab === 'lunas'
                     ? 'Belum ada riwayat tagihan yang lunas'
-                    : 'Belum ada catatan yang diarsipkan'}
-            </p>
-            <p className="mt-1 text-xs text-ink-muted">
-              Saat Anda mencatat cicilan atau pelunasan di sini, saldo kas &amp; Riwayat akan terisi otomatis.
-            </p>
-          </div>
+                    : 'Belum ada catatan yang diarsipkan'
+            }
+            hint="Saat Anda mencatat cicilan atau pelunasan di sini, saldo kas & Riwayat akan terisi otomatis."
+            action={
+              tab === 'piutang' || tab === 'hutang'
+                ? {
+                    label: tab === 'hutang' ? 'Tambah Utang' : 'Tambah Piutang',
+                    onClick: () => {
+                      setAddDirection(tab);
+                      setShowAdd(true);
+                    },
+                  }
+                : undefined
+            }
+          />
         ) : (
           activeList.map((debt) => {
             const paid = getDebtPaidAmount(debt.payments);
